@@ -1377,6 +1377,9 @@ describe('图文配图指令', () => {
     expect(prompt).not.toContain('中性感受');
     expect(prompt).not.toContain('面部放松、日常保健');
     expect(prompt).toContain('疗效承诺');
+    expect(prompt).toContain('不得保留「健」');
+    expect(prompt).toContain('「健脾和胃」写成「补脾和胃」');
+    expect(prompt).toContain('「健脾养胃」写成「补脾养胃」');
     expect(prompt).toContain('本条高于用户额外要求与正文');
     expect(prompt).toContain('冲突时先中性改写，无法改写再删除');
     expect(prompt).not.toContain('不得出现任何病名或诊断名');
