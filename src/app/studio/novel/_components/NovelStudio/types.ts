@@ -1,4 +1,7 @@
-import type { NovelReasoningEffort } from '@/app/api/studio/novel/_shared/constants';
+import type {
+  NovelReasoningEffort,
+  NovelWritingModelId,
+} from '@/app/api/studio/novel/_shared/constants';
 import type {
   NovelCast,
   NovelChapterCard,
@@ -113,12 +116,13 @@ export type WritingUnit = {
   body: string;
 };
 
-/** 正文写作步骤落盘快照。人称、聚焦在 styleSelections 里。 */
+/** 正文写作步骤落盘快照。人称、聚焦在 styleSelections 里。modelId 仅在覆盖对话模型时存在。 */
 export type WritingSnapshot = {
   units: WritingUnit[];
   styleSelections?: StyleDimensionSelections;
   selectedUnitIds?: string[];
   focusUnitId?: string;
+  modelId?: NovelWritingModelId;
 };
 
 /** 角色设定步骤落盘快照。 */

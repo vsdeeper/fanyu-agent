@@ -7,7 +7,9 @@ import {
   NOVEL_DEFAULT_VOLUME_CHARS,
   NOVEL_WRITING_PREVIOUS_BODY_COUNT,
   readNovelVolumeChars,
+  readNovelWritingModelId,
   type NovelReasoningEffort,
+  type NovelWritingModelId,
 } from '@/app/api/studio/novel/_shared/constants';
 import type {
   NovelIdeaFile,
@@ -1476,6 +1478,7 @@ export function useNovelStudio(task: NovelTaskDetail) {
             ...(resolved.next
               ? { nextChapter: { title: resolved.next.title, hook: resolved.next.hook } }
               : {}),
+            ...(currentWriting.modelId ? { modelId: currentWriting.modelId } : {}),
           }),
         ),
         signal: controller.signal,
@@ -1553,6 +1556,7 @@ export function useNovelStudio(task: NovelTaskDetail) {
             event: resolved.chapter.event,
             hook: resolved.chapter.hook,
             ...(stylePrompt ? { stylePrompt } : {}),
+            ...(currentWriting.modelId ? { modelId: currentWriting.modelId } : {}),
           }),
         ),
         signal: controller.signal,
@@ -1615,6 +1619,19 @@ export function useNovelStudio(task: NovelTaskDetail) {
     void persistWrite(nextWriting);
   }
 
+  /** 写作步模型覆盖。空值删掉字段，出调回到对话设置的 pro 模型。 */
+  function updateWritingModel(modelId: NovelWritingModelId | undefined) {
+    const prev = writingRef.current;
+    if (!prev) return;
+    const next = readNovelWritingModelId(modelId);
+    if (next === prev.modelId) return;
+    const nextWriting: WritingSnapshot = { ...prev };
+    if (next) nextWriting.modelId = next;
+    else delete nextWriting.modelId;
+    commitWriting(nextWriting);
+    void persistWrite(nextWriting);
+  }
+
   return {
     panelForm,
     panelInitialValues,
@@ -1662,6 +1679,7 @@ export function useNovelStudio(task: NovelTaskDetail) {
     toggleWritingUnit,
     updateWritingBody,
     updateStyleSelections,
+    updateWritingModel,
   };
 }
 

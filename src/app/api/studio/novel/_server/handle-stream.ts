@@ -4,6 +4,7 @@ import { streamText } from 'ai';
 import { getChatProvider, getModelId } from '@/app/api/chat/_server/providers/config';
 import { DEEPSEEK_MAX_OUTPUT_TOKENS } from '@/app/api/chat/_server/providers/deepseek/constants';
 import { getChatProviderRuntimeFor } from '@/app/api/chat/_server/providers/resolve';
+import { resolveChatProviderByModelId } from '@/app/api/chat/_server/providers/resolve-by-model-id';
 import { INVALID_JSON } from '@/app/api/studio/_server/constants';
 import {
   settingsFailResponse,
@@ -31,6 +32,7 @@ import {
   MISSING_VOLUMES_INPUT,
   MISSING_WORLDVIEW_INPUT,
   MISSING_WRITING_INPUT,
+  NOVEL_ARK_WRITING_MAX_OUTPUT_TOKENS,
   PLAN_FAILED,
   PLAN_TRUNCATED,
   POLISH_FAILED,
@@ -134,8 +136,15 @@ function createProStream(params: {
   abortSignal: AbortSignal;
   /** 附件说明。有 PDF 时写在正文之前。 */
   attachmentIntro?: string;
+  /** 写作步白名单模型。有则按模型 id 选供应商，不再用对话设置的 pro 模型。 */
+  modelId?: string;
 }) {
-  const provider = getChatProvider();
+  const overrideId = params.modelId?.trim();
+  const overrideProvider = overrideId ? resolveChatProviderByModelId(overrideId) : null;
+  if (overrideId && !overrideProvider) {
+    throw new Error('无法识别写作模型');
+  }
+  const provider = overrideProvider ?? getChatProvider();
   const runtime = getChatProviderRuntimeFor(provider);
   const capabilities = runtime.getCapabilities();
   // 左栏覆盖对话设置里的 reasoningEffort；方舟不传该字段。
@@ -158,12 +167,13 @@ function createProStream(params: {
         ]
       : params.prompt;
   return streamText({
-    model: runtime.getMainModel(getModelId(provider, 'pro')),
+    model: runtime.getMainModel(overrideId ?? getModelId(provider, 'pro')),
     instructions: params.instructions,
     messages: [{ role: 'user', content }],
     abortSignal: params.abortSignal,
-    // 各步共用官方输出顶。思考与正文同一额度，分档会在写完可见内容前被截断。
-    maxOutputTokens: DEEPSEEK_MAX_OUTPUT_TOKENS,
+    // 未指定写作模型时沿用 DeepSeek 输出顶。豆包默认只出 4K，且不接受 384K，白名单豆包用方舟最大回答 256K。
+    maxOutputTokens:
+      overrideProvider === 'ark' ? NOVEL_ARK_WRITING_MAX_OUTPUT_TOKENS : DEEPSEEK_MAX_OUTPUT_TOKENS,
     providerOptions: { openai: openaiOptions },
   });
 }
@@ -460,6 +470,7 @@ export async function handleNovelWriting(req: Request): Promise<Response> {
         prompt: buildWritingPrompt(body),
         abortSignal: req.signal,
         reasoningEffort: requestReasoningEffort(split.rest),
+        modelId: body.modelId,
       });
       await pipeTextStream(
         result,
@@ -495,6 +506,7 @@ export async function handleNovelPolish(req: Request): Promise<Response> {
         prompt: buildPolishPrompt(body),
         abortSignal: req.signal,
         reasoningEffort: requestReasoningEffort(split.rest),
+        modelId: body.modelId,
       });
       await pipeTextStream(
         result,

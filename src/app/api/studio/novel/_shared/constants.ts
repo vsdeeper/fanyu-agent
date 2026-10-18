@@ -69,3 +69,25 @@ export function readNovelVolumeChars(value: unknown): number | undefined {
 export function novelChapterCountForVolume(volumeChars: number): number {
   return Math.max(1, Math.round(volumeChars / NOVEL_CHAPTER_TARGET_CHARS));
 }
+
+/**
+ * 写作步可覆盖对话设置的模型。
+ * 未选择时不传，正文与润色仍用对话设置的 pro 模型。
+ */
+export const NOVEL_WRITING_MODEL_IDS = [
+  'deepseek-flash',
+  'doubao-seed-2-1-lite-260915',
+  'doubao-seed-2-1-pro-260915',
+] as const;
+
+export type NovelWritingModelId = (typeof NOVEL_WRITING_MODEL_IDS)[number];
+
+/** 读取写作步模型覆盖。命中白名单才返回；缺省或非法表示继续用对话设置。 */
+export function readNovelWritingModelId(value: unknown): NovelWritingModelId | undefined {
+  if (typeof value !== 'string') return undefined;
+  const id = value.trim();
+  if ((NOVEL_WRITING_MODEL_IDS as readonly string[]).includes(id)) {
+    return id as NovelWritingModelId;
+  }
+  return undefined;
+}

@@ -10,6 +10,7 @@ import {
   NOVEL_DEFAULT_VOLUME_CHARS,
   readNovelReasoningEffort,
   readNovelVolumeChars,
+  readNovelWritingModelId,
   readOptionalNovelReasoningEffort,
 } from '@/app/api/studio/novel/_shared/constants';
 import {
@@ -196,21 +197,28 @@ export function syncWritingUnits(
     ...(prev?.styleSelections && Object.keys(prev.styleSelections).length
       ? { styleSelections: prev.styleSelections }
       : {}),
+    ...(prev?.modelId ? { modelId: prev.modelId } : {}),
     ...(selectedUnitIds.length ? { selectedUnitIds } : {}),
     ...(focusUnitId ? { focusUnitId } : {}),
   };
 }
 
 /**
- * 卷纲重排后章卡和正文作废，只留下写作步的文风。
- * 没有文风时返回 undefined，调用方可以删掉写作步。
+ * 卷纲重排后章卡和正文作废，只留下写作步的文风和已选模型。
+ * 两者都没有时返回 undefined，调用方可以删掉写作步。
  */
 export function writingStyleOnly(
   writing: WritingSnapshot | undefined,
 ): WritingSnapshot | undefined {
   const styleSelections = writing?.styleSelections;
-  if (!styleSelections || Object.keys(styleSelections).length === 0) return undefined;
-  return { units: [], styleSelections };
+  const hasStyle = Boolean(styleSelections && Object.keys(styleSelections).length > 0);
+  const modelId = writing?.modelId;
+  if (!hasStyle && !modelId) return undefined;
+  return {
+    units: [],
+    ...(hasStyle && styleSelections ? { styleSelections } : {}),
+    ...(modelId ? { modelId } : {}),
+  };
 }
 
 /** 写作快照是否与上次落盘一致。 */
@@ -229,6 +237,7 @@ function snapshotKey(snapshot: WritingSnapshot) {
     styleSelections: snapshot.styleSelections ?? null,
     selectedUnitIds: snapshot.selectedUnitIds ?? [],
     focusUnitId: snapshot.focusUnitId ?? null,
+    modelId: snapshot.modelId ?? null,
   };
 }
 
@@ -898,11 +907,13 @@ export function readWriteStepSnapshot(data: unknown): WriteStepSnapshot | undefi
       )
     : [];
   const focusUnitId = asString(record.focusUnitId);
+  const modelId = readNovelWritingModelId(record.modelId);
   return {
     units,
     ...(Object.keys(styleSelections).length ? { styleSelections } : {}),
     ...(selectedUnitIds.length ? { selectedUnitIds } : {}),
     ...(focusUnitId && selectedUnitIds.includes(focusUnitId) ? { focusUnitId } : {}),
+    ...(modelId ? { modelId } : {}),
   };
 }
 

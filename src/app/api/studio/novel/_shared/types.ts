@@ -1,3 +1,5 @@
+import type { NovelWritingModelId } from './constants';
+
 /** 人物在故事中的位置。 */
 export type NovelCharacterRole = 'protagonist' | 'antagonist' | 'supporting';
 
@@ -256,6 +258,8 @@ export type NovelWritingRequest = {
     title: string;
     hook: string;
   };
+  /** 写作步模型覆盖。不传则用对话设置的 pro 模型。 */
+  modelId?: NovelWritingModelId;
 };
 
 /** 整章通顺润色：改句读、衔接与用词，不改情节。 */
@@ -267,6 +271,8 @@ export type NovelPolishRequest = {
   hook?: string;
   /** 文风提示；有则润色时保留语气质地。 */
   stylePrompt?: string;
+  /** 写作步模型覆盖。不传则用对话设置的 pro 模型。 */
+  modelId?: NovelWritingModelId;
 };
 
 export type NovelSseTextEvent = {

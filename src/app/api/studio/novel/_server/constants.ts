@@ -23,3 +23,9 @@ export const MISSING_VOLUMES_INPUT = '请先完成角色设定';
 export const MISSING_VOLUME_CHAPTERS_INPUT = '请提供有效的卷信息';
 export const MISSING_WRITING_INPUT = '请提供有效的章节写作信息';
 export const MISSING_POLISH_INPUT = '请先写好要润色的正文';
+
+/**
+ * 豆包 Seed 2.1 最大回答。方舟默认只出 4K；DeepSeek 的 384K 超出方舟上限。
+ * 官方「256k」按 256×1024。lite 与 pro 相同。
+ */
+export const NOVEL_ARK_WRITING_MAX_OUTPUT_TOKENS = 262_144;

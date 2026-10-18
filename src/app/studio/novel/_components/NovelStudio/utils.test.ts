@@ -21,6 +21,7 @@ import {
   readResearchStepSnapshot,
   readVolumesStepSnapshot,
   readWorldviewStepSnapshot,
+  readWriteStepSnapshot,
   resolveGenerateUnitIds,
   resolveInitialPhase,
   resolveWorldviewSections,
@@ -167,6 +168,15 @@ describe('syncWritingUnits', () => {
       { unitId: 'ch-3', body: '' },
     ]);
     expect(synced.selectedUnitIds).toBeUndefined();
+    expect(synced.modelId).toBeUndefined();
+  });
+
+  it('换卷时保留已选写作模型', () => {
+    const prev: WritingSnapshot = {
+      units: [{ unitId: 'ch-1', body: '第一段' }],
+      modelId: 'deepseek-flash',
+    };
+    expect(syncWritingUnits(chapters, prev).modelId).toBe('deepseek-flash');
   });
 
   it('卷纲重排后只留文风，正文和选中章节丢掉', () => {
@@ -181,7 +191,34 @@ describe('syncWritingUnits', () => {
       units: [],
       styleSelections: { narrativeStance: ['first-person'] },
     });
+    expect(
+      writingStyleOnly({
+        units: [{ unitId: 'ch-1', body: '第一段' }],
+        modelId: 'doubao-seed-2-1-lite-260915',
+        selectedUnitIds: ['ch-1'],
+      }),
+    ).toEqual({
+      units: [],
+      modelId: 'doubao-seed-2-1-lite-260915',
+    });
     expect(writingStyleOnly({ units: [{ unitId: 'ch-1', body: '第一段' }] })).toBeUndefined();
+  });
+});
+
+describe('readWriteStepSnapshot', () => {
+  it('只保留白名单里的写作模型', () => {
+    expect(
+      readWriteStepSnapshot({
+        units: [{ unitId: 'ch-1', body: '第一段' }],
+        modelId: 'doubao-seed-2-1-pro-260915',
+      })?.modelId,
+    ).toBe('doubao-seed-2-1-pro-260915');
+    expect(
+      readWriteStepSnapshot({
+        units: [{ unitId: 'ch-1', body: '' }],
+        modelId: 'gpt-4',
+      })?.modelId,
+    ).toBeUndefined();
   });
 });
 

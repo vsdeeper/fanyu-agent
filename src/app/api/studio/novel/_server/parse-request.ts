@@ -1,7 +1,11 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { NOVEL_VOLUME_CHARS_MAX, NOVEL_VOLUME_CHARS_MIN } from '../_shared/constants';
+import {
+  NOVEL_VOLUME_CHARS_MAX,
+  NOVEL_VOLUME_CHARS_MIN,
+  NOVEL_WRITING_MODEL_IDS,
+} from '../_shared/constants';
 import { isNovelIdeaFile, NOVEL_MAX_IDEA_FILES } from '../_shared/idea-file';
 import { normalizeNovelPlan, parseSections } from '../_shared/normalize-plan';
 import type {
@@ -188,6 +192,7 @@ const writingSchema = z.object({
       hook: z.string().trim().min(1),
     })
     .optional(),
+  modelId: z.enum(NOVEL_WRITING_MODEL_IDS).optional(),
 });
 
 const polishSchema = z.object({
@@ -197,6 +202,7 @@ const polishSchema = z.object({
   event: z.string().trim().min(1).optional(),
   hook: z.string().trim().min(1).optional(),
   stylePrompt: z.string().trim().min(1).optional(),
+  modelId: z.enum(NOVEL_WRITING_MODEL_IDS).optional(),
 });
 
 /** 解析世界观设定请求体；失败返回 null。 */

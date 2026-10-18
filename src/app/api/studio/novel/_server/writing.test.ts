@@ -9,7 +9,7 @@ import type {
   NovelTopicCard,
   NovelWritingRequest,
 } from '../_shared/types';
-import { parseWritingBody } from './parse-request';
+import { parsePolishBody, parseWritingBody } from './parse-request';
 import { buildWritingPrompt } from './prompt';
 
 const topic: NovelTopicCard = {
@@ -124,6 +124,25 @@ describe('parseWritingBody', () => {
       '信被说开',
     );
     expect(parsed?.plan.threads?.[0]).toEqual({ id: 't1', name: '旧信', core: '一封没寄出的信' });
+  });
+
+  it('白名单模型可以覆盖对话设置，名单外的模型整单拒绝', () => {
+    expect(parseWritingBody({ ...writingBody, modelId: 'deepseek-flash' })?.modelId).toBe(
+      'deepseek-flash',
+    );
+    expect(
+      parseWritingBody({ ...writingBody, modelId: 'doubao-seed-2-1-pro-260915' })?.modelId,
+    ).toBe('doubao-seed-2-1-pro-260915');
+    expect(parseWritingBody({ ...writingBody, modelId: 'gpt-4' })).toBeNull();
+  });
+
+  it('润色同样只接受白名单模型，不传则保持原请求', () => {
+    const polish = { body: '她把信折好。' };
+    expect(parsePolishBody(polish)).toEqual(polish);
+    expect(parsePolishBody({ ...polish, modelId: 'doubao-seed-2-1-lite-260915' })?.modelId).toBe(
+      'doubao-seed-2-1-lite-260915',
+    );
+    expect(parsePolishBody({ ...polish, modelId: 'deepseek-chat' })).toBeNull();
   });
 
   it('拒绝缺场景的当前章', () => {

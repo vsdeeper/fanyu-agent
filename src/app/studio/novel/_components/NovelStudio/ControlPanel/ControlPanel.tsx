@@ -6,7 +6,10 @@ import {
 } from '@/app/api/chat/_shared/chat-settings';
 import {
   isNovelVolumeCharsInRange,
+  NOVEL_WRITING_MODEL_IDS,
+  readNovelWritingModelId,
   type NovelReasoningEffort,
+  type NovelWritingModelId,
 } from '@/app/api/studio/novel/_shared/constants';
 import { useChatSettingsStore } from '@/stores/chat-settings';
 import StyleDimensionPicker, {
@@ -35,6 +38,7 @@ import {
   SELECTED_TOPIC_EMPTY,
   SELECTED_TOPIC_LABEL,
   STYLE_LABEL,
+  WRITE_MODEL_LABEL,
   VOLUME_CHARS_INVALID_WARNING,
   VOLUME_CHARS_LABEL,
   VOLUME_CHARS_MAX,
@@ -76,6 +80,7 @@ type ControlPanelProps = {
   selectedUnitIds: string[];
   focusUnitId?: string;
   styleSelections: StyleDimensionSelections;
+  writingModelId?: NovelWritingModelId;
   writeBusy?: boolean;
   onGenerateWorldview: () => void;
   onResearch: () => void;
@@ -84,6 +89,7 @@ type ControlPanelProps = {
   onGenerateVolumes: () => void;
   onToggleWritingUnit: (unitId: string) => void;
   onStyleSelectionsChange: (next: StyleDimensionSelections) => void;
+  onWritingModelChange: (modelId: NovelWritingModelId | undefined) => void;
 };
 
 /** 小说左栏：世界观、选题、方案、角色、卷章、写作共用一个 Form。 */
@@ -101,6 +107,7 @@ export default function ControlPanel({
   selectedUnitIds,
   focusUnitId,
   styleSelections,
+  writingModelId,
   writeBusy = false,
   onGenerateWorldview,
   onResearch,
@@ -109,8 +116,11 @@ export default function ControlPanel({
   onGenerateVolumes,
   onToggleWritingUnit,
   onStyleSelectionsChange,
+  onWritingModelChange,
 }: ControlPanelProps) {
   const chatProvider = useChatSettingsStore((state) => state.settings?.chatProvider);
+  const modelPro =
+    useChatSettingsStore((state) => state.settings?.chatModels.modelPro)?.trim() ?? '';
   const settingsHydrated = useChatSettingsStore((state) => state.hydrated);
   useEffect(() => {
     if (!settingsHydrated) useChatSettingsStore.getState().hydrate();
@@ -304,6 +314,21 @@ export default function ControlPanel({
 
         {writeStep && volumes ? (
           <>
+            <Form.Item label={WRITE_MODEL_LABEL}>
+              <Select
+                className={styles.modelSelect}
+                value={writingModelId ?? ''}
+                disabled={writeBusy}
+                options={[
+                  { value: '', label: modelPro || '对话设置' },
+                  ...NOVEL_WRITING_MODEL_IDS.filter((id) => id !== modelPro).map((id) => ({
+                    value: id,
+                    label: id,
+                  })),
+                ]}
+                onChange={(value: string) => onWritingModelChange(readNovelWritingModelId(value))}
+              />
+            </Form.Item>
             <div className={styles.styleRow}>
               <Form.Item label={STYLE_LABEL}>
                 <StyleDimensionPicker

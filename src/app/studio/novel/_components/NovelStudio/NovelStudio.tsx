@@ -63,6 +63,7 @@ export default function NovelStudio({ task }: NovelStudioProps) {
             selectedUnitIds={studio.selectedUnitIds}
             focusUnitId={studio.focusUnitId}
             styleSelections={studio.writing?.styleSelections ?? {}}
+            writingModelId={studio.writing?.modelId}
             writeBusy={studio.generatingUnitIds.length > 0 || Boolean(studio.polishingUnitId)}
             onGenerateWorldview={studio.handleGenerateWorldview}
             onResearch={studio.handleResearch}
@@ -71,6 +72,7 @@ export default function NovelStudio({ task }: NovelStudioProps) {
             onGenerateVolumes={studio.handleGenerateVolumes}
             onToggleWritingUnit={studio.toggleWritingUnit}
             onStyleSelectionsChange={studio.updateStyleSelections}
+            onWritingModelChange={studio.updateWritingModel}
           />
           <ResultPanel
             phase={studio.phase}

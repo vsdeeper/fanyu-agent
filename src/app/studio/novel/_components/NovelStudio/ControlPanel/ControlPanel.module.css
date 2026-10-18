@@ -41,3 +41,7 @@
   align-items: center;
   height: 22px;
 }
+
+.modelSelect {
+  width: 100%;
+}

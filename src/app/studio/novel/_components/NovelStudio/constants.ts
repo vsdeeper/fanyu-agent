@@ -117,6 +117,7 @@ export const VOLUME_CHARS_INVALID_WARNING = `每卷字数要在 ${VOLUME_CHARS_M
 export const SELECTED_TOPIC_LABEL = '选定选题';
 export const SELECTED_TOPIC_EMPTY = '尚未选择选题';
 export const STYLE_LABEL = '文风';
+export const WRITE_MODEL_LABEL = '模型';
 export const REASONING_EFFORT_LABEL = '思考强度';
 export const REASONING_EFFORT_OPTION_LABEL: Record<'none' | 'low' | 'high' | 'max', string> = {
   none: '关闭',
