@@ -10,6 +10,7 @@ import {
 import {
   generateImageViaRouter,
   resolveImageModelId,
+  resolveImageProviderId,
   resolveImageQualitySetting,
 } from '@/app/api/images/_server/router';
 import {
@@ -282,7 +283,7 @@ function createGenerateImageTool(
 
         const profile = getImageModelProfile(modelId);
         console.info(
-          `[generate_image] model=${modelId} provider=${profile?.provider ?? '未知'} label=${profile?.label ?? '?'} mode=${mode} strategy=${strategy ?? (mode === 'edit' && refs.dataUrls.length > 1 ? 'merge' : '-')} refs=${refs.dataUrls.length} size=${resolvedSize ?? '默认'} aspectRatio=${normalizedAspectRatio ?? IMAGE_ASPECT_RATIO_AUTO} quality=${resolvedQuality ?? '默认'}`,
+          `[generate_image] model=${modelId} provider=${resolveImageProviderId(modelId, mode)} label=${profile?.label ?? '?'} mode=${mode} strategy=${strategy ?? (mode === 'edit' && refs.dataUrls.length > 1 ? 'merge' : '-')} refs=${refs.dataUrls.length} size=${resolvedSize ?? '默认'} aspectRatio=${normalizedAspectRatio ?? IMAGE_ASPECT_RATIO_AUTO} quality=${resolvedQuality ?? '默认'}`,
         );
 
         // batch：多张各出一张。每张单独走一次 i2i，parentId 挂各自源；中断即停。

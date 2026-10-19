@@ -74,12 +74,15 @@ describe('resolveImageSize', () => {
     expect(parseAspectRatio('0:1')).toBeNull();
   });
 
-  it('GPT Image 2 quality 仅三档，非法回落 high', () => {
-    const spec = getImageSpec('gpt-image-2-vip');
-    expect(spec.quality?.presets).toEqual(['low', 'medium', 'high']);
-    expect(resolveImageQuality('medium', spec)).toBe('medium');
-    expect(resolveImageQuality('xhigh', spec)).toBe('high');
-    expect(resolveImageQuality(undefined, spec)).toBe('high');
+  it('GPT Image 2.5 官转缺省 high，xhigh 仍可指定；官逆缺省 xhigh', () => {
+    const official = getImageSpec('gpt-image-2.5-flare');
+    expect(official.quality?.presets).toEqual(['low', 'medium', 'high', 'xhigh', 'max']);
+    expect(resolveImageQuality(undefined, official)).toBe('high');
+    expect(resolveImageQuality('xhigh', official)).toBe('xhigh');
+    expect(resolveImageQuality('ultra', official)).toBe('high');
+
+    const vip = getImageSpec('gpt-image-2.5-flare-vip');
+    expect(resolveImageQuality(undefined, vip)).toBe('xhigh');
   });
 
   it('枚举外的比例吸附到最近的枚举值', () => {

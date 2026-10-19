@@ -10,7 +10,7 @@ import {
   isImageSafetyRejectedError,
 } from '@/app/api/images/_server/image-utils';
 import { resolveExplicitImageModelId } from '@/app/api/images/_server/registry';
-import { generateImageViaRouter } from '@/app/api/images/_server/router';
+import { generateImageViaRouter, resolveImageProviderId } from '@/app/api/images/_server/router';
 import { GENERATE_TIMEOUT } from './constants';
 
 export type GenerateOneResult = { ok: true; url: string } | { ok: false; error: string };
@@ -50,11 +50,11 @@ export async function generateStudioImage(input: {
         : spec.size.default;
     const resolvedQuality = resolveImageQuality(input.quality, spec);
     const refs = input.referenceImageDataUrls?.filter(Boolean) ?? [];
-    const mode = refs.length > 0 ? 'edit' : 'generate';
     console.info('[studio/generate] image-request', {
       requestedModelId: input.model,
       modelId,
-      mode,
+      mode: 'generate',
+      provider: resolveImageProviderId(modelId, 'generate'),
       clarity: input.clarity,
       resolvedSize,
       aspectRatio: input.aspectRatio,
@@ -65,7 +65,7 @@ export async function generateStudioImage(input: {
     const result = await generateImageViaRouter({
       modelId,
       prompt: input.prompt,
-      mode,
+      mode: 'generate',
       ...(refs.length > 0 ? { referenceImageDataUrls: refs } : {}),
       size: resolvedSize,
       quality: resolvedQuality,

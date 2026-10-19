@@ -1,6 +1,6 @@
 export type ImageCapability = 't2i' | 'i2i';
 
-export type ImageProviderId = 'ark' | 'laozhang';
+export type ImageProviderId = 'ark' | 'laozhang' | 'apiyi';
 
 export type ImageSpec = {
   /** 尺寸规格：预设档位 + 默认档 */
@@ -33,7 +33,9 @@ export type ImageModelProfile = {
 export type ImageGenerateRequest = {
   modelId: string;
   prompt: string;
+  /** 生图或改图。是否附图看 referenceImageDataUrls，不靠把生图改记成 edit。 */
   mode: 'generate' | 'edit';
+  /** 有值就传给上游。工作台的视觉参考也放这里，mode 仍是 generate。 */
   referenceImageDataUrls?: string[];
   size?: string;
   /** 生图质量档位；仅支持 quality 的模型会透传上游，缺省由 spec 默认值决定 */

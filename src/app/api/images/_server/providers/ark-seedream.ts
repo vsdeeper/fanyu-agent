@@ -42,8 +42,8 @@ export const arkSeedreamProvider: ImageProvider = {
       body.output_format = req.transparent ? 'png' : 'jpeg';
     }
 
-    // 改图用本地 data URL/base64，勿依赖方舟返回的临时 CDN URL（易过期）
-    const refs = req.mode === 'edit' ? (req.referenceImageDataUrls ?? []) : [];
+    // 有参考图就带上。用本地 data URL/base64，勿依赖方舟返回的临时 CDN URL（易过期）。
+    const refs = (req.referenceImageDataUrls ?? []).filter(Boolean);
     // Seedream 多参考能力未验证：多张先按数组试发，上游 400 拒绝数组时降级仅首图重试，其余靠 prompt 描述。
     // 单张/无则保持标量 body.image，行为不回归。
     if (refs.length === 1) {

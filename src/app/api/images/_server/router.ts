@@ -1,14 +1,54 @@
+import {
+  IMAGE_MODELS_BY_PROVIDER,
+  type ImageSettingsProvider,
+} from '@/app/api/chat/_shared/chat-settings';
+import { getChatSettings } from '@/app/api/chat/_server/request-settings';
 import { inheritEditSourceGeometry } from './edit-geometry';
-import { getImageModelProfile } from './registry';
+import { apiyiProvider } from './providers/apiyi';
 import { arkSeedreamProvider } from './providers/ark-seedream';
 import { laozhangProvider } from './providers/laozhang';
-import type { ImageGenerateRequest, ImageGenerateResult, ImageProvider } from './types';
-import { getChatSettings } from '@/app/api/chat/_server/request-settings';
+import { getImageModelProfile } from './registry';
+import type {
+  ImageGenerateRequest,
+  ImageGenerateResult,
+  ImageProvider,
+  ImageProviderId,
+} from './types';
 
 function getProvider(providerId: string): ImageProvider {
   if (providerId === 'ark') return arkSeedreamProvider;
   if (providerId === 'laozhang') return laozhangProvider;
+  if (providerId === 'apiyi') return apiyiProvider;
   throw new Error(`未知生图 Provider: ${providerId}`);
+}
+
+function isImageSettingsProvider(value: string): value is ImageSettingsProvider {
+  return value === 'laozhang' || value === 'ark' || value === 'apiyi';
+}
+
+/**
+ * 生图供应商：本轮设置里的生图/改图供应商若登记了该模型，用它的凭据；
+ * 否则回退 registry（四款 GPT Image 2.5 的回退是老张）。
+ */
+export function resolveImageProviderId(
+  modelId: string,
+  mode: 'generate' | 'edit',
+): ImageProviderId {
+  const settings = getChatSettings();
+  const configured =
+    mode === 'edit' ? settings?.editImage.provider : settings?.generateImage.provider;
+  if (
+    configured &&
+    isImageSettingsProvider(configured) &&
+    IMAGE_MODELS_BY_PROVIDER[configured].some((item) => item.id === modelId)
+  ) {
+    return configured;
+  }
+  const profile = getImageModelProfile(modelId);
+  if (!profile) {
+    throw new Error('不支持的生图模型');
+  }
+  return profile.provider;
 }
 
 /**
@@ -45,8 +85,9 @@ export async function generateImageViaRouter(
     throw new Error('不支持的生图模型');
   }
 
-  if (req.mode === 'edit' && !profile.capabilities.includes('i2i')) {
-    throw new Error('当前模型不支持改图');
+  const hasReference = (req.referenceImageDataUrls?.length ?? 0) > 0;
+  if ((req.mode === 'edit' || hasReference) && !profile.capabilities.includes('i2i')) {
+    throw new Error(req.mode === 'edit' ? '当前模型不支持改图' : '当前模型不支持参考图');
   }
 
   // 改图未指定尺寸/比例时继承源图（详见 edit-geometry），生图与非改图请求不受影响
@@ -59,6 +100,6 @@ export async function generateImageViaRouter(
     });
   }
 
-  const provider = getProvider(profile.provider);
+  const provider = getProvider(resolveImageProviderId(profile.id, req.mode));
   return provider.generate({ ...req, ...geometry, modelId: profile.id });
 }

@@ -1,16 +1,19 @@
 /** 对话请求可覆盖的供应商与能力选型（Client + Server 共用契约） */
 
-export type ProviderKind = 'deepseek' | 'ark' | 'zhipu' | 'laozhang';
+export type ProviderKind = 'deepseek' | 'ark' | 'zhipu' | 'laozhang' | 'apiyi';
 export type ProviderCapability = 'chat' | 'generate' | 'edit';
 export type ChatProviderId = 'deepseek' | 'ark' | 'zhipu';
+/** 可出现在生图/改图设置里的供应商 */
+export type ImageSettingsProvider = 'laozhang' | 'ark' | 'apiyi';
 
-export const PROVIDER_KINDS: ProviderKind[] = ['deepseek', 'ark', 'zhipu', 'laozhang'];
+export const PROVIDER_KINDS: ProviderKind[] = ['deepseek', 'ark', 'zhipu', 'laozhang', 'apiyi'];
 
 export const PROVIDER_LABELS: Record<ProviderKind, string> = {
   deepseek: 'DeepSeek',
   ark: '方舟 Ark',
   zhipu: '智谱',
   laozhang: '老张',
+  apiyi: 'API易',
 };
 
 /** 各供应商已接入能力（非用户勾选） */
@@ -19,6 +22,7 @@ export const PROVIDER_CAPABILITIES: Record<ProviderKind, readonly ProviderCapabi
   ark: ['chat', 'generate', 'edit'],
   zhipu: ['chat'],
   laozhang: ['generate', 'edit'],
+  apiyi: ['generate', 'edit'],
 };
 
 export const CHAT_PROVIDER_IDS: ChatProviderId[] = ['deepseek', 'ark', 'zhipu'];
@@ -55,25 +59,54 @@ export type ImageModelOption = {
   supportsQuality?: boolean;
   /** 该模型可用 quality 子集；缺省=全量 IMAGE_QUALITY_VALUES */
   qualityPresets?: readonly ImageQualityValue[];
+  /**
+   * 缺省 quality。官转按 token，未指定时用 high，避免落到全局 xhigh。
+   * 不填则仍用 DEFAULT_IMAGE_QUALITY（VIP 为 xhigh）。
+   */
+  defaultQuality?: ImageQualityValue;
 };
 
-export const IMAGE_MODELS_BY_PROVIDER: Record<'ark' | 'laozhang', ImageModelOption[]> = {
+/** 老张与 API易共用的 GPT Image 2.5。官转缺省 high，官逆 VIP 缺省 xhigh。 */
+const GPT_IMAGE_2_5_MODEL_OPTIONS: ImageModelOption[] = [
+  {
+    id: 'gpt-image-2.5-flare',
+    label: 'GPT Image 2.5 Flare（官转）',
+    supportsQuality: true,
+    defaultQuality: 'high',
+  },
+  {
+    id: 'gpt-image-2.5-sunburst',
+    label: 'GPT Image 2.5 Sunburst（官转）',
+    supportsQuality: true,
+    defaultQuality: 'high',
+  },
+  {
+    id: 'gpt-image-2.5-flare-vip',
+    label: 'GPT Image 2.5 Flare VIP（官逆）',
+    supportsQuality: true,
+  },
+  {
+    id: 'gpt-image-2.5-sunburst-vip',
+    label: 'GPT Image 2.5 Sunburst VIP（官逆）',
+    supportsQuality: true,
+  },
+];
+
+/** 已下线模型 → 生图/改图回落。整份拒绝会让本地设置 hydrate 失败。 */
+const RETIRED_IMAGE_MODEL_FALLBACK: Record<string, Record<'generate' | 'edit', string>> = {
+  'gpt-image-2-vip': {
+    generate: 'gpt-image-2.5-flare-vip',
+    edit: 'gpt-image-2.5-sunburst-vip',
+  },
+};
+
+export const IMAGE_MODELS_BY_PROVIDER: Record<ImageSettingsProvider, ImageModelOption[]> = {
   laozhang: [
-    { id: 'gpt-image-2.5-flare-vip', label: 'GPT Image 2.5 Flare VIP', supportsQuality: true },
-    {
-      id: 'gpt-image-2.5-sunburst-vip',
-      label: 'GPT Image 2.5 Sunburst VIP',
-      supportsQuality: true,
-    },
-    {
-      id: 'gpt-image-2-vip',
-      label: 'GPT Image 2 VIP',
-      supportsQuality: true,
-      qualityPresets: ['low', 'medium', 'high'],
-    },
+    ...GPT_IMAGE_2_5_MODEL_OPTIONS,
     { id: 'gemini-3.1-flash-image', label: 'Gemini Flash Image' },
     { id: 'gemini-3.1-flash-lite-image', label: 'Gemini Flash Lite Image' },
   ],
+  apiyi: [...GPT_IMAGE_2_5_MODEL_OPTIONS],
   ark: [
     { id: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5' },
     { id: 'doubao-seedream-5-0-lite-260128', label: 'Seedream 5.0 Lite' },
@@ -93,7 +126,7 @@ export type ChatModelsConfig = {
 };
 
 export type ImageCapabilityConfig = {
-  provider: 'laozhang' | 'ark';
+  provider: ImageSettingsProvider;
   modelId: string;
   /** 仅 supportsQuality 的模型有值；不支持时省略 */
   quality?: ImageQualityValue;
@@ -130,11 +163,15 @@ export function imageModelQualityPresets(modelId: string): readonly ImageQuality
 }
 
 /**
- * 模型缺省 quality：统一以 DEFAULT_IMAGE_QUALITY 为基准；
- * 若该值不在模型 presets 内（如 Image 2）则回落 high。
+ * 模型缺省 quality：选项上的 defaultQuality 优先（官转为 high）；
+ * 未声明时以 DEFAULT_IMAGE_QUALITY 为基准，不在档位内再回落 high。
  */
 export function defaultImageQualityForModel(modelId: string): ImageQualityValue {
+  const option = findImageModelOption(modelId);
   const presets = imageModelQualityPresets(modelId);
+  if (option?.defaultQuality && presets.includes(option.defaultQuality)) {
+    return option.defaultQuality;
+  }
   if (presets.includes(DEFAULT_IMAGE_QUALITY)) return DEFAULT_IMAGE_QUALITY;
   if (presets.includes('high')) return 'high';
   return presets[0] ?? DEFAULT_IMAGE_QUALITY;
@@ -174,8 +211,8 @@ function isChatProviderId(value: unknown): value is ChatProviderId {
   return typeof value === 'string' && (CHAT_PROVIDER_IDS as string[]).includes(value);
 }
 
-function isImageProvider(value: unknown): value is 'laozhang' | 'ark' {
-  return value === 'laozhang' || value === 'ark';
+function isImageProvider(value: unknown): value is ImageSettingsProvider {
+  return value === 'laozhang' || value === 'ark' || value === 'apiyi';
 }
 
 function nonEmptyString(value: unknown): string | null {
@@ -304,10 +341,11 @@ function parseImageCapability(
   if (!findCredential(configs, record.provider)) {
     return { ok: false, message: `${label}供应商未在上方配置` };
   }
-  const modelId = nonEmptyString(record.modelId);
-  if (!modelId) {
+  const requestedModelId = nonEmptyString(record.modelId);
+  if (!requestedModelId) {
     return { ok: false, message: `请填写${label}模型` };
   }
+  const modelId = RETIRED_IMAGE_MODEL_FALLBACK[requestedModelId]?.[capability] ?? requestedModelId;
   const allowed = IMAGE_MODELS_BY_PROVIDER[record.provider].some((item) => item.id === modelId);
   if (!allowed) {
     return { ok: false, message: `${label}模型与供应商不匹配` };

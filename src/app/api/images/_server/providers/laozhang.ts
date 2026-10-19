@@ -2,23 +2,20 @@ import { resolveCredentialFromSettings } from '@/app/api/chat/_server/request-se
 import {
   buildImagePrompt,
   createRequestAbortSignal,
-  decodeBase64Image,
   downloadImage,
   ImageSafetyRejectedError,
-  readImageDimensions,
-  sniffImageMime,
 } from '../image-utils';
-import type { ImageGenerateRequest, ImageGenerateResult, ImageProvider, ImageSpec } from '../types';
+import type { ImageGenerateRequest, ImageGenerateResult, ImageProvider } from '../types';
 import {
   getImageSpec,
   IMAGE_ASPECT_RATIO_AUTO,
   IMAGE_ASPECT_RATIOS,
   nearestSupportedAspectRatio,
   parseAspectRatio,
-  resolveImageQuality,
   resolveOutboundImageSize,
 } from '../image-spec';
 import { extractGeminiImage, type GeminiGenerateResponse } from './gemini-response';
+import { generateOpenAIImage, isGptImageModel } from './openai-images';
 
 /** Gemini generateContent 图片段：请求用 snake `inline_data`，响应可能回 camel `inlineData`，两种都认。 */
 type GeminiRequestPart = { text?: string; inline_data?: { mime_type?: string; data?: string } };
@@ -94,166 +91,10 @@ function logLaozhangFailure(
   console.error(`[laozhang] ${reason}`, fields);
 }
 
-/** OpenAI images 通道的响应项：gpt-image 系列默认只回 b64_json，兼容 url。 */
-type OpenAIImageItem = { b64_json?: string; url?: string };
-type OpenAIImageResponse = {
-  data?: OpenAIImageItem[];
-  error?: { message?: string; code?: string };
-};
-
-/** 上游 451 或 image_safety：图已生成但被安全策略丢掉，不是服务宕机。 */
-function isSafetyRejection(status: number, code?: string, message?: string): boolean {
-  if (status === 451 || code === 'image_safety') return true;
+/** 上游 451 或正文含 safety policy：Gemini 通道把安全拒绝从「服务不可用」里分开。 */
+function isSafetyRejection(status: number, message?: string): boolean {
+  if (status === 451) return true;
   return typeof message === 'string' && message.toLowerCase().includes('safety policy');
-}
-
-/**
- * 走 OpenAI /v1/images/* 通道的 laozhang 模型（非 Gemini generateContent）。
- * 网关按模型上报的通道格式路由；hit 此集合的模型用 OpenAI 载荷/响应，其余仍走 Gemini。
- */
-const OPENAI_IMAGE_MODELS = new Set([
-  'gpt-image-2.5-flare-vip',
-  'gpt-image-2.5-sunburst-vip',
-  'gpt-image-2-vip',
-]);
-
-/** 参考图源 → { bytes, mimeType }：data URL 主路径解码，兜底下载外链。 */
-async function toSourceBytes(source: string): Promise<{ bytes: Uint8Array; mimeType: string }> {
-  // 修复：勿改回 (.+)$——贪婪量词跨多 MB base64 会撑爆 V8 正则栈（Maximum call stack size exceeded）。
-  // 只匹配前缀，payload 用 slice 截取，避免跨超大 payload 做量词回溯。
-  const m = /^data:([^;,]+)?;base64,/.exec(source);
-  if (m)
-    return { bytes: decodeBase64Image(source.slice(m[0].length)), mimeType: m[1] || 'image/jpeg' };
-  return downloadImage(source);
-}
-
-/** 按 mime 取上传文件名后缀（openai edits 的 image 字段），默认 jpg。 */
-function extFromMime(mimeType: string): string {
-  if (mimeType === 'image/png') return 'png';
-  if (mimeType === 'image/webp') return 'webp';
-  return 'jpg';
-}
-
-/**
- * laozhang 的 OpenAI images 通道：生成走 /v1/images/generations，改图走 /v1/images/edits（multipart）。
- * 响应认 data[].b64_json / data[].url。
- * 多图：按上游约定重复 append 同名 `image`（顺序即 prompt 中「图1/图2/…」），最多 16 张；勿降级丢参考。
- */
-async function generateOpenAIImage(
-  req: ImageGenerateRequest,
-  apiKey: string,
-  baseURL: string,
-  spec: ImageSpec,
-): Promise<ImageGenerateResult> {
-  // gpt-image 按模型声明走像素入参：不支持 *K 档位时统一转 WxH，并结合比例 reshape。
-  const outboundSize = resolveOutboundImageSize(req.size, req.aspectRatio, spec);
-  // 仅支持 quality 的模型（gpt-image）透传该档位；不支持时 resolveImageQuality 返回 undefined，payload 不带该字段。
-  const quality = resolveImageQuality(req.quality, spec);
-  const refs = req.mode === 'edit' ? (req.referenceImageDataUrls ?? []) : [];
-
-  const buildPayload = async (sources: string[]) => {
-    const prompt = buildImagePrompt(req.prompt, req.transparent);
-    if (req.mode === 'edit') {
-      // edits 为 multipart：多图重复同名 image 字段（老张 / OpenAI 兼容网关约定）；同样带 size，
-      // 否则改图收不到尺寸、按模型默认比例（如 16:10）出图，表现为 size 失效。
-      const form = new FormData();
-      form.append('model', req.modelId);
-      form.append('prompt', prompt);
-      form.append('size', outboundSize);
-      if (quality) form.append('quality', quality);
-      for (let i = 0; i < sources.length; i++) {
-        const { bytes, mimeType } = await toSourceBytes(sources[i]);
-        // 复制到独立 ArrayBuffer 再喂 Blob：TS lib 的 BlobPart 只认 ArrayBufferView<ArrayBuffer>，
-        // 不接受可能 SharedArrayBuffer 后备的 Uint8Array<ArrayBufferLike>（否则 type-check 失败）。
-        const buffer = new ArrayBuffer(bytes.byteLength);
-        new Uint8Array(buffer).set(bytes);
-        form.append(
-          'image',
-          new Blob([buffer], { type: mimeType }),
-          `ref-${i}.${extFromMime(mimeType)}`,
-        );
-      }
-      return { body: form };
-    }
-    return {
-      body: JSON.stringify({
-        model: req.modelId,
-        prompt,
-        size: outboundSize,
-        ...(quality ? { quality } : {}),
-      }),
-      contentType: 'application/json',
-    };
-  };
-
-  const target = req.mode === 'edit' ? `${baseURL}/images/edits` : `${baseURL}/images/generations`;
-
-  const requestSignal = createRequestAbortSignal(req.abortSignal);
-  const headers: Record<string, string> = { Authorization: `Bearer ${apiKey}` };
-  const payloadBody = await buildPayload(refs);
-  // multipart（FormData）由 fetch 自动带 boundary，勿手设 Content-Type；仅 JSON 分支设置。
-  if (payloadBody.contentType) headers['Content-Type'] = payloadBody.contentType;
-  const response = await fetch(target, {
-    method: 'POST',
-    headers,
-    body: payloadBody.body,
-    signal: requestSignal,
-  });
-  let payload: OpenAIImageResponse = {};
-  try {
-    payload = (await response.json()) as OpenAIImageResponse;
-  } catch {
-    payload = {};
-  }
-
-  if (!response.ok) {
-    logLaozhangFailure('upstream error', {
-      modelId: req.modelId,
-      status: response.status,
-      size: outboundSize,
-      aspectRatio: req.aspectRatio,
-      payload,
-    });
-    if (isSafetyRejection(response.status, payload.error?.code, payload.error?.message)) {
-      throw new ImageSafetyRejectedError();
-    }
-    throw new Error('老张生图服务暂不可用');
-  }
-
-  const items = payload.data ?? [];
-  if (items.length === 0) {
-    logLaozhangFailure('未返回图片', {
-      modelId: req.modelId,
-      status: response.status,
-      size: outboundSize,
-      aspectRatio: req.aspectRatio,
-      payload,
-    });
-    throw new Error('老张生图未返回图片');
-  }
-  const images = await Promise.all(
-    items.map(async (item) => {
-      if (item.b64_json) {
-        const bytes = decodeBase64Image(item.b64_json);
-        return { bytes, mimeType: sniffImageMime(bytes) };
-      }
-      if (item.url) {
-        return downloadImage(item.url, requestSignal);
-      }
-      throw new Error('老张生图结果格式无效');
-    }),
-  );
-  console.info('[laozhang] gpt-image result', {
-    modelId: req.modelId,
-    mode: req.mode,
-    requestedSize: req.size ?? '默认',
-    outboundSize,
-    aspectRatio: req.aspectRatio ?? IMAGE_ASPECT_RATIO_AUTO,
-    quality: quality ?? '默认',
-    refs: refs.length,
-    dimensions: images.map((image) => readImageDimensions(image.bytes) ?? null),
-  });
-  return { images };
 }
 
 function resolveLaozhangCreds(): { apiKey: string; baseURL: string } {
@@ -267,10 +108,9 @@ export const laozhangProvider: ImageProvider = {
     const { apiKey, baseURL } = resolveLaozhangCreds();
     const spec = getImageSpec(req.modelId);
 
-    // gpt-image 等 OpenAI 通道模型：走 /v1/images/generations 与 /v1/images/edits，
-    // 与下方 Gemini generateContent 路径（档位串 imageSize、inline_data）是两套载荷/响应。
-    if (OPENAI_IMAGE_MODELS.has(req.modelId)) {
-      return generateOpenAIImage(req, apiKey, baseURL, spec);
+    // gpt-image 走 /v1/images/*；Gemini 走下方 generateContent（档位串 imageSize、inline_data）。
+    if (isGptImageModel(req.modelId)) {
+      return generateOpenAIImage(req, apiKey, baseURL, spec, 'laozhang');
     }
 
     // Gemini native generateContent 支持 imageSize 档位串（1K/2K/4K），按模型声明直传而非换算 WxH。
@@ -279,10 +119,9 @@ export const laozhangProvider: ImageProvider = {
     // imageSize 仅认模型登记的档位串；WxH 或未知值回退到模型默认档位。
     const imageSize = resolveOutboundImageSize(req.size, undefined, spec);
 
-    // 生成/改图统一：参考图逐个追加 inline_data 段。
+    // 有参考图就追加 inline_data。生图的视觉参考同样要带上，不能只在改图时附图。
     // 官方 generateContent 支持多图 Part；老张 Nano Banana 原生格式亦支持多参考（最多约 14 张）。勿降级丢参考。
-    // req.mode 已由 router 按能力校验；edit 才带上参考图，generate 保持纯文本。
-    const refs = req.mode === 'edit' ? (req.referenceImageDataUrls ?? []) : [];
+    const refs = (req.referenceImageDataUrls ?? []).filter(Boolean);
     const requestSignal = createRequestAbortSignal(req.abortSignal);
 
     const parts: GeminiRequestPart[] = [{ text: buildImagePrompt(req.prompt, req.transparent) }];
@@ -326,7 +165,7 @@ export const laozhangProvider: ImageProvider = {
         payload: summarizeGeminiFailurePayload(payload),
       });
       if (
-        isSafetyRejection(response.status, undefined, payload.error?.message) ||
+        isSafetyRejection(response.status, payload.error?.message) ||
         isGeminiSafetyBlocked(payload)
       ) {
         throw new ImageSafetyRejectedError();

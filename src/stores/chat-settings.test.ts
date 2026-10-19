@@ -126,11 +126,11 @@ describe('useChatSettingsStore', () => {
     expect(rejected.ok).toBe(false);
   });
 
-  it('GPT Image 2 默认 quality 为 high，xhigh 归一为 high', () => {
-    expect(defaultImageQualityForModel('gpt-image-2-vip')).toBe('high');
+  it('官转缺省 high，官逆缺省 xhigh；已下线 gpt-image-2-vip 按用途回落', () => {
+    expect(defaultImageQualityForModel('gpt-image-2.5-flare')).toBe('high');
     expect(defaultImageQualityForModel('gpt-image-2.5-flare-vip')).toBe('xhigh');
 
-    const raw = {
+    const retired = parseChatSettingsPayload({
       ...VALID,
       generateImage: {
         provider: 'laozhang',
@@ -141,11 +141,30 @@ describe('useChatSettingsStore', () => {
         provider: 'laozhang',
         modelId: 'gpt-image-2-vip',
       },
-    };
-    const parsed = parseChatSettingsPayload(raw);
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
-    expect(parsed.settings.generateImage.quality).toBe('high');
-    expect(parsed.settings.editImage.quality).toBe('high');
+    });
+    expect(retired.ok).toBe(true);
+    if (!retired.ok) return;
+    expect(retired.settings.generateImage.modelId).toBe('gpt-image-2.5-flare-vip');
+    expect(retired.settings.generateImage.quality).toBe('xhigh');
+    expect(retired.settings.editImage.modelId).toBe('gpt-image-2.5-sunburst-vip');
+    expect(retired.settings.editImage.quality).toBe('xhigh');
+
+    const official = parseChatSettingsPayload({
+      ...VALID,
+      providerConfigs: [
+        ...VALID.providerConfigs,
+        { provider: 'apiyi', apiKey: 'k', baseUrl: 'https://api.apiyi.com/v1' },
+      ],
+      generateImage: { provider: 'apiyi', modelId: 'gpt-image-2.5-flare' },
+      editImage: {
+        provider: 'apiyi',
+        modelId: 'gpt-image-2.5-sunburst',
+        quality: 'xhigh',
+      },
+    });
+    expect(official.ok).toBe(true);
+    if (!official.ok) return;
+    expect(official.settings.generateImage.quality).toBe('high');
+    expect(official.settings.editImage.quality).toBe('xhigh');
   });
 });

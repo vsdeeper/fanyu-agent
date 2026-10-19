@@ -35,34 +35,35 @@ describe('patchModel', () => {
     expect(next.quality).toBe('xhigh');
   });
 
-  it('从 max/xhigh 切到 GPT Image 2 质量回落 high', () => {
+  it('未知质量切到官转回落 high，切到官逆回落 xhigh', () => {
     expect(
       patchModel(
-        { model: 'gpt-image-2.5-flare-vip', clarity: '2K', quality: 'max' },
-        'gpt-image-2-vip',
+        { model: 'gpt-image-2.5-flare-vip', clarity: '2K', quality: 'unknown' },
+        'gpt-image-2.5-flare',
       ).quality,
     ).toBe('high');
     expect(
       patchModel(
-        { model: 'gpt-image-2.5-flare-vip', clarity: '2K', quality: 'xhigh' },
-        'gpt-image-2-vip',
+        { model: 'gpt-image-2.5-flare', clarity: '2K', quality: 'unknown' },
+        'gpt-image-2.5-flare-vip',
       ).quality,
-    ).toBe('high');
+    ).toBe('xhigh');
   });
 });
 
 describe('resolveQualityForModel', () => {
-  it('默认回落 xhigh', () => {
+  it('官逆默认回落 xhigh', () => {
     expect(resolveQualityForModel('gpt-image-2.5-flare-vip', '')).toBe('xhigh');
   });
 
-  it('GPT Image 2 默认回落 high', () => {
-    expect(resolveQualityForModel('gpt-image-2-vip', '')).toBe('high');
+  it('官转默认回落 high', () => {
+    expect(resolveQualityForModel('gpt-image-2.5-flare', '')).toBe('high');
   });
 });
 
 describe('MODEL_CAPABILITIES', () => {
-  it('包含 GPT Image 2 VIP', () => {
-    expect(MODEL_CAPABILITIES.some((item) => item.id === 'gpt-image-2-vip')).toBe(true);
+  it('包含官转 Flare，不再包含已下线的 gpt-image-2-vip', () => {
+    expect(MODEL_CAPABILITIES.some((item) => item.id === 'gpt-image-2.5-flare')).toBe(true);
+    expect(MODEL_CAPABILITIES.some((item) => item.id === 'gpt-image-2-vip')).toBe(false);
   });
 });

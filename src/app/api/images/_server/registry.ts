@@ -35,28 +35,36 @@ export function listImageModels(): ImageModelProfile[] {
         '谷歌 Nano Banana 2，设计出图主力之一；擅长动漫插画、艺术风格化与色彩表达，画面更有手绘质感与情绪，出图更快（约 5–10 秒）且成本更低，支持 4K 与多角色一致性；适合艺术插画、创意设计、大胆配色的表现力画面。',
     },
     {
+      id: 'gpt-image-2.5-flare',
+      provider: 'laozhang',
+      capabilities: ['t2i', 'i2i'],
+      label: 'GPT Image 2.5 Flare（官转）',
+      description:
+        'OpenAI 官转，按 token 计费，缺省质量 high。速度优先的日常出图；写实、指令遵从与中/日文文字渲染强，支持透明背景。适合要稳定供给的电商产品图、海报与 UI。',
+    },
+    {
+      id: 'gpt-image-2.5-sunburst',
+      provider: 'laozhang',
+      capabilities: ['t2i', 'i2i'],
+      label: 'GPT Image 2.5 Sunburst（官转）',
+      description:
+        'OpenAI 官转，按 token 计费，缺省质量 high。编辑精度优先；在保留源图主体的前提下做局部修改与文字替换，支持 mask 与透明背景。适合多轮改图与精修。',
+    },
+    {
       id: 'gpt-image-2.5-flare-vip',
       provider: 'laozhang',
       capabilities: ['t2i', 'i2i'],
-      label: 'GPT Image 2.5 Flare VIP',
+      label: 'GPT Image 2.5 Flare VIP（官逆）',
       description:
-        'OpenAI 出品，设计出图主力；极致的写实与指令遵从，光影层次、材质物理感与影棚布光模拟出色，复杂布局与中/日文等文字渲染精准；原生支持透明背景（PNG alpha，transparent=true），适合电商产品图、商拍、营销海报、UI 截图、抠图去底与精细文字控制。',
+        'OpenAI 官逆按次线路，速度优先。写实、指令遵从与文字渲染强，支持透明背景；质量档位为渠道行为。适合成本敏感的日常出图，供给紧张时改用官转。',
     },
     {
       id: 'gpt-image-2.5-sunburst-vip',
       provider: 'laozhang',
       capabilities: ['t2i', 'i2i'],
-      label: 'GPT Image 2.5 Sunburst VIP',
+      label: 'GPT Image 2.5 Sunburst VIP（官逆）',
       description:
-        'OpenAI 出品，改图主力；在保留源图主体与构图的前提下做局部修改、风格微调与文字替换，指令遵从与材质一致性出色；同样原生支持透明背景（PNG alpha，transparent=true），适合多轮改图、精修补丁、去底抠图与按参考编辑。',
-    },
-    {
-      id: 'gpt-image-2-vip',
-      provider: 'laozhang',
-      capabilities: ['t2i', 'i2i'],
-      label: 'GPT Image 2 VIP',
-      description:
-        'OpenAI GPT Image 2 按次线路，较 2.5 更稳、质量档位仅 low/medium/high；写实与指令遵从仍强，适合对稳定性优先、可接受三档质量的出图与改图。',
+        'OpenAI 官逆按次线路，编辑精度优先。适合多轮改图与去底；mask 不保证只改蒙版区。供给紧张时改用官转 Sunburst。',
     },
   ];
 }

@@ -17,18 +17,18 @@ import {
 
 import {
   DEEPSEEK_REASONING_EFFORTS,
-  DEFAULT_IMAGE_QUALITY,
+  defaultImageQualityForModel,
   IMAGE_MODELS_BY_PROVIDER,
+  imageModelQualityPresets,
+  imageModelSupportsQuality,
   PROVIDER_CAPABILITIES,
   PROVIDER_KINDS,
   PROVIDER_LABELS,
   ZHIPU_REASONING_EFFORTS,
-  defaultImageQualityForModel,
-  imageModelQualityPresets,
-  imageModelSupportsQuality,
   type ChatProviderId,
   type ChatSettingsPayload,
   type ImageQualityValue,
+  type ImageSettingsProvider,
   type ProviderKind,
 } from '@/app/api/chat/_shared/chat-settings';
 import { listCapabilityProviderOptions, listChatProviderOptions } from '../chat-settings';
@@ -78,6 +78,8 @@ function toImageQualityOptions(modelId: string | undefined) {
   }));
 }
 
+const DEFAULT_LAOZHANG_IMAGE_MODEL = IMAGE_MODELS_BY_PROVIDER.laozhang[0].id;
+
 /** 无本地设置时的空表骨架（用户手动配置） */
 const EMPTY_SETTINGS_FORM: FormValues = {
   providerConfigs: [],
@@ -85,13 +87,13 @@ const EMPTY_SETTINGS_FORM: FormValues = {
   chatModels: { modelPro: '', modelLite: '', modelMini: '' },
   generateImage: {
     provider: 'laozhang',
-    modelId: IMAGE_MODELS_BY_PROVIDER.laozhang[0].id,
-    quality: DEFAULT_IMAGE_QUALITY,
+    modelId: DEFAULT_LAOZHANG_IMAGE_MODEL,
+    quality: defaultImageQualityForModel(DEFAULT_LAOZHANG_IMAGE_MODEL),
   },
   editImage: {
     provider: 'laozhang',
-    modelId: IMAGE_MODELS_BY_PROVIDER.laozhang[0].id,
-    quality: DEFAULT_IMAGE_QUALITY,
+    modelId: DEFAULT_LAOZHANG_IMAGE_MODEL,
+    quality: defaultImageQualityForModel(DEFAULT_LAOZHANG_IMAGE_MODEL),
   },
 };
 
@@ -128,9 +130,9 @@ export default function ChatSettingsModal({
     Form.useWatch('providerConfigs', form) ?? EMPTY_SETTINGS_FORM.providerConfigs;
   const chatProvider = Form.useWatch('chatProvider', form) as ChatProviderId | undefined;
   const generateProvider = Form.useWatch(['generateImage', 'provider'], form) as
-    'laozhang' | 'ark' | undefined;
+    ImageSettingsProvider | undefined;
   const editProvider = Form.useWatch(['editImage', 'provider'], form) as
-    'laozhang' | 'ark' | undefined;
+    ImageSettingsProvider | undefined;
   const generateModelId = Form.useWatch(['generateImage', 'modelId'], form) as string | undefined;
   const editModelId = Form.useWatch(['editImage', 'modelId'], form) as string | undefined;
   const generateSupportsQuality = Boolean(
@@ -165,21 +167,23 @@ export default function ChatSettingsModal({
     [providerConfigs],
   );
 
-  const generateModelOptions =
-    generateProvider === 'ark' || generateProvider === 'laozhang'
-      ? IMAGE_MODELS_BY_PROVIDER[generateProvider].map((item) => ({
-          value: item.id,
-          label: item.label,
-        }))
-      : [];
+  const generateModelOptions = (
+    generateProvider && generateProvider in IMAGE_MODELS_BY_PROVIDER
+      ? IMAGE_MODELS_BY_PROVIDER[generateProvider]
+      : []
+  ).map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
 
-  const editModelOptions =
-    editProvider === 'ark' || editProvider === 'laozhang'
-      ? IMAGE_MODELS_BY_PROVIDER[editProvider].map((item) => ({
-          value: item.id,
-          label: item.label,
-        }))
-      : [];
+  const editModelOptions = (
+    editProvider && editProvider in IMAGE_MODELS_BY_PROVIDER
+      ? IMAGE_MODELS_BY_PROVIDER[editProvider]
+      : []
+  ).map((item) => ({
+    value: item.id,
+    label: item.label,
+  }));
 
   useEffect(() => {
     if (!open) return;
@@ -226,7 +230,7 @@ export default function ChatSettingsModal({
     }
     const genValues = generateOptions.map((item) => item.value);
     if (generateProvider && !genValues.includes(generateProvider)) {
-      const next = genValues[0] as 'laozhang' | 'ark' | undefined;
+      const next = genValues[0] as ImageSettingsProvider | undefined;
       form.setFieldValue(['generateImage', 'provider'], next);
       if (next) {
         form.setFieldValue(['generateImage', 'modelId'], IMAGE_MODELS_BY_PROVIDER[next][0]?.id);
@@ -234,7 +238,7 @@ export default function ChatSettingsModal({
     }
     const editValues = editOptions.map((item) => item.value);
     if (editProvider && !editValues.includes(editProvider)) {
-      const next = editValues[0] as 'laozhang' | 'ark' | undefined;
+      const next = editValues[0] as ImageSettingsProvider | undefined;
       form.setFieldValue(['editImage', 'provider'], next);
       if (next) {
         form.setFieldValue(['editImage', 'modelId'], IMAGE_MODELS_BY_PROVIDER[next][0]?.id);
@@ -335,7 +339,13 @@ export default function ChatSettingsModal({
                                 label={BASE_URL_FIELD}
                                 rules={[{ required: true, message: '请填写 Base URL' }]}
                               >
-                                <Input />
+                                <Input
+                                  placeholder={
+                                    currentProvider === 'apiyi'
+                                      ? 'https://api.apiyi.com/v1'
+                                      : undefined
+                                  }
+                                />
                               </Form.Item>
                             </Col>
                           </Row>
@@ -429,7 +439,7 @@ export default function ChatSettingsModal({
         >
           <Select
             options={generateOptions}
-            onChange={(value: 'laozhang' | 'ark') => {
+            onChange={(value: ImageSettingsProvider) => {
               form.setFieldValue(
                 ['generateImage', 'modelId'],
                 IMAGE_MODELS_BY_PROVIDER[value][0]?.id,
@@ -463,7 +473,7 @@ export default function ChatSettingsModal({
         >
           <Select
             options={editOptions}
-            onChange={(value: 'laozhang' | 'ark') => {
+            onChange={(value: ImageSettingsProvider) => {
               form.setFieldValue(['editImage', 'modelId'], IMAGE_MODELS_BY_PROVIDER[value][0]?.id);
             }}
           />

@@ -14,23 +14,24 @@ const GPT_IMAGE_PIXEL_GEOMETRY = {
   maxPixels: 3840 * 2160,
 };
 
-/** GPT Image 2.5 系列：全量 quality 档位，默认 xhigh。 */
+/** GPT Image 2.5 官逆：全量 quality 档位，默认 xhigh。 */
 const GPT_IMAGE_2_5_SPEC: ImageSpec = {
   ...GPT_IMAGE_PIXEL_GEOMETRY,
   quality: { presets: [...IMAGE_QUALITY_VALUES], default: 'xhigh' },
 };
 
-/** GPT Image 2：仅 low/medium/high，默认 high。 */
-const GPT_IMAGE_2_SPEC: ImageSpec = {
+/** GPT Image 2.5 官转：档位与官逆相同，未指定时用 high，避免按 token 落到 xhigh。 */
+const GPT_IMAGE_2_5_OFFICIAL_SPEC: ImageSpec = {
   ...GPT_IMAGE_PIXEL_GEOMETRY,
-  quality: { presets: ['low', 'medium', 'high'], default: 'high' },
+  quality: { presets: [...IMAGE_QUALITY_VALUES], default: 'high' },
 };
 
 /** 模型 ID → 生图输出规格。新增模型须同时改 registry 与本表，勿只改一处。 */
 export const IMAGE_SPEC_BY_MODEL_ID: Record<string, ImageSpec> = {
+  'gpt-image-2.5-flare': GPT_IMAGE_2_5_OFFICIAL_SPEC,
+  'gpt-image-2.5-sunburst': GPT_IMAGE_2_5_OFFICIAL_SPEC,
   'gpt-image-2.5-flare-vip': GPT_IMAGE_2_5_SPEC,
   'gpt-image-2.5-sunburst-vip': GPT_IMAGE_2_5_SPEC,
-  'gpt-image-2-vip': GPT_IMAGE_2_SPEC,
   'gemini-3.1-flash-lite-image': {
     // 恒定 1K（实测 2K/4K 档位仍返回 1024×1024）。不配 minPixels/maxPixels：
     // Gemini native 只认 imageSize 档位串，配像素上下限会误宣传「支持自定义 WIDTHxHEIGHT」。

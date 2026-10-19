@@ -37,8 +37,24 @@ export type StudioModelCapability = {
 
 export const MODEL_CAPABILITIES: StudioModelCapability[] = [
   {
+    id: 'gpt-image-2.5-flare',
+    label: 'GPT Image 2.5 Flare（官转）',
+    clarityOptions: ['1K', '2K', '4K'],
+    clarityDefault: '2K',
+    qualityOptions: ['low', 'medium', 'high', 'xhigh', 'max'],
+    qualityDefault: 'high',
+  },
+  {
+    id: 'gpt-image-2.5-sunburst',
+    label: 'GPT Image 2.5 Sunburst（官转）',
+    clarityOptions: ['1K', '2K', '4K'],
+    clarityDefault: '2K',
+    qualityOptions: ['low', 'medium', 'high', 'xhigh', 'max'],
+    qualityDefault: 'high',
+  },
+  {
     id: 'gpt-image-2.5-flare-vip',
-    label: 'GPT Image 2.5 Flare VIP',
+    label: 'GPT Image 2.5 Flare VIP（官逆）',
     clarityOptions: ['1K', '2K', '4K'],
     clarityDefault: '2K',
     qualityOptions: ['low', 'medium', 'high', 'xhigh', 'max'],
@@ -46,19 +62,11 @@ export const MODEL_CAPABILITIES: StudioModelCapability[] = [
   },
   {
     id: 'gpt-image-2.5-sunburst-vip',
-    label: 'GPT Image 2.5 Sunburst VIP',
+    label: 'GPT Image 2.5 Sunburst VIP（官逆）',
     clarityOptions: ['1K', '2K', '4K'],
     clarityDefault: '2K',
     qualityOptions: ['low', 'medium', 'high', 'xhigh', 'max'],
     qualityDefault: 'xhigh',
-  },
-  {
-    id: 'gpt-image-2-vip',
-    label: 'GPT Image 2 VIP',
-    clarityOptions: ['1K', '2K', '4K'],
-    clarityDefault: '2K',
-    qualityOptions: ['low', 'medium', 'high'],
-    qualityDefault: 'high',
   },
   {
     id: 'gemini-3.1-flash-image',

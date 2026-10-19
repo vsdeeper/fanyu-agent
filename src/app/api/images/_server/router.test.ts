@@ -7,9 +7,15 @@ vi.mock('@/app/api/chat/_server/request-settings', () => ({
 }));
 
 import { getChatSettings } from '@/app/api/chat/_server/request-settings';
+import { apiyiProvider } from './providers/apiyi';
 import { arkSeedreamProvider } from './providers/ark-seedream';
 import { laozhangProvider } from './providers/laozhang';
-import { generateImageViaRouter, resolveImageModelId, resolveImageQualitySetting } from './router';
+import {
+  generateImageViaRouter,
+  resolveImageModelId,
+  resolveImageProviderId,
+  resolveImageQualitySetting,
+} from './router';
 import type { ImageGenerateRequest, ImageGenerateResult } from './types';
 
 /** 造一张只含 PNG 签名的 24 字节图：够 readImageDimensions 从 IHDR 读出宽高。 */
@@ -27,6 +33,7 @@ const generateResult: ImageGenerateResult = {
 };
 
 let generateSpy: ReturnType<typeof vi.spyOn>;
+let apiyiSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   vi.mocked(getChatSettings).mockReturnValue({
@@ -37,6 +44,7 @@ beforeEach(() => {
     editImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-sunburst-vip', quality: 'xhigh' },
   });
   generateSpy = vi.spyOn(laozhangProvider, 'generate').mockResolvedValue(generateResult);
+  apiyiSpy = vi.spyOn(apiyiProvider, 'generate').mockResolvedValue(generateResult);
   vi.spyOn(arkSeedreamProvider, 'generate').mockResolvedValue(generateResult);
 });
 
@@ -126,6 +134,64 @@ describe('generateImageViaRouter', () => {
     const request = generateSpy.mock.calls[0][0] as ImageGenerateRequest;
     expect(request.size).toBeUndefined();
     expect(request.aspectRatio).toBeUndefined();
+  });
+
+  it('设置供应商登记了该模型时走该供应商凭据', async () => {
+    vi.mocked(getChatSettings).mockReturnValue({
+      providerConfigs: [],
+      chatProvider: 'deepseek',
+      chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
+      generateImage: { provider: 'apiyi', modelId: 'gpt-image-2.5-flare', quality: 'high' },
+      editImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-sunburst-vip', quality: 'xhigh' },
+    });
+
+    expect(resolveImageProviderId('gpt-image-2.5-flare', 'generate')).toBe('apiyi');
+    await generateImageViaRouter({
+      modelId: 'gpt-image-2.5-flare',
+      prompt: '生图',
+      mode: 'generate',
+    });
+    expect(apiyiSpy).toHaveBeenCalled();
+    expect(generateSpy).not.toHaveBeenCalled();
+  });
+
+  it('生图带参考图仍走生图供应商，并带上参考图', async () => {
+    vi.mocked(getChatSettings).mockReturnValue({
+      providerConfigs: [],
+      chatProvider: 'deepseek',
+      chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
+      generateImage: { provider: 'apiyi', modelId: 'gpt-image-2.5-flare-vip', quality: 'xhigh' },
+      editImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-sunburst-vip', quality: 'xhigh' },
+    });
+
+    await generateImageViaRouter({
+      modelId: 'gpt-image-2.5-flare-vip',
+      prompt: '按参考出图',
+      mode: 'generate',
+      referenceImageDataUrls: [pngDataUrl(1536, 2048)],
+      size: '2K',
+      aspectRatio: '3:4',
+    });
+
+    expect(apiyiSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mode: 'generate',
+        modelId: 'gpt-image-2.5-flare-vip',
+        referenceImageDataUrls: [expect.any(String)],
+      }),
+    );
+    expect(generateSpy).not.toHaveBeenCalled();
+  });
+
+  it('设置供应商未登记该模型时回退 registry', () => {
+    vi.mocked(getChatSettings).mockReturnValue({
+      providerConfigs: [],
+      chatProvider: 'deepseek',
+      chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
+      generateImage: { provider: 'ark', modelId: 'doubao-seedream-4-5-251128' },
+      editImage: { provider: 'ark', modelId: 'doubao-seedream-4-5-251128' },
+    });
+    expect(resolveImageProviderId('gpt-image-2.5-flare', 'generate')).toBe('laozhang');
   });
 
   it('调用方已指定比例时不覆盖', async () => {
