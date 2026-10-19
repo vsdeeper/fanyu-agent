@@ -1380,6 +1380,10 @@ describe('图文配图指令', () => {
     expect(prompt).toContain('不得保留「健」');
     expect(prompt).toContain('「健脾和胃」写成「补脾和胃」');
     expect(prompt).toContain('「健脾养胃」写成「补脾养胃」');
+    expect(prompt).toContain('「补肾」为违规表述');
+    expect(prompt).toContain('不得保留「补肾」');
+    expect(prompt).toContain('「调肝补肾」写成「调肝」');
+    expect(prompt).toContain('不要改写成「益肾」「养肾」「温肾」「补益肾」等近义功效');
     expect(prompt).toContain('本条高于用户额外要求与正文');
     expect(prompt).toContain('冲突时先中性改写，无法改写再删除');
     expect(prompt).not.toContain('不得出现任何病名或诊断名');
