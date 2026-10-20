@@ -24,7 +24,7 @@ export function buildPlanPrompt(
 
   if (materialCount > 0) {
     lines.push(
-      `【素材图】共 ${materialCount} 张，见附件。请从图中提炼可讲述的主题与要点，整理进图文卡片正文。`,
+      `【素材图】共 ${materialCount} 张，见附件。请根据图中文字生成图文卡片正文：措辞沿用图中原句，只屏蔽违规点。不要补充图中没有的内容，也不要描述版面。`,
     );
   }
 
@@ -34,7 +34,7 @@ export function buildPlanPrompt(
 
   if (pdfCount > 0) {
     lines.push(
-      `【PDF 素材】共 ${pdfCount} 份，见附件。请直接阅读 PDF 正文，提炼可讲述的主题与要点。`,
+      `【PDF 素材】共 ${pdfCount} 份，见附件。请根据 PDF 正文生成图文卡片内容，措辞沿用原文，只屏蔽违规点。`,
     );
   }
 
@@ -48,15 +48,19 @@ export function buildPlanPrompt(
   }
 
   if (materialCount === 0 && !hasFileMaterials && content) {
-    lines.push('未上传素材图与素材文件：请完全依据【内容】整理图文卡片正文。');
+    lines.push(
+      '未上传素材图与素材文件：请完全依据【内容】生成图文卡片正文，措辞沿用原文，只屏蔽违规点。',
+    );
   } else if (materialCount === 0 && hasFileMaterials && !content) {
-    lines.push('未上传素材图、未填写内容：请只根据素材文件整理图文卡片正文。');
+    lines.push(
+      '未上传素材图、未填写内容：请只根据素材文件生成图文卡片正文，措辞沿用原文，只屏蔽违规点。',
+    );
   } else if (materialCount > 0 && !hasFileMaterials && !content) {
-    lines.push('未上传素材文件、未填写内容：请只根据素材图整理图文卡片正文。');
+    lines.push('未上传素材文件、未填写内容：请只根据素材图生成图文卡片正文。');
   }
 
   lines.push(
-    '请直接输出 Markdown 图文卡片正文：从所给内容自动提取的 # 主标题（穴名后内容不限制）、紧随其后自动提取的 `> 摘要`（写法不限制）、以及 ## 小节；所有标题均不要拼音注音；成品勿出现「素材」二字。不要 JSON，不要视觉风格，不要生图提示词。摘要不属于出图文案。',
+    '请根据上述素材生成 Markdown 图文卡片正文：第一行 # 主标题用素材自己的标题（穴名后的原话一并写入，标题不要拼音）。不要另写摘要或 `>` 引用。按素材层次用 ## 分节，不要自拟素材里没有的小节名。正文用素材原句，只删除违规点。不要 JSON，不要视觉风格，不要生图提示词，成品勿出现「素材」二字。',
   );
   return lines.join('\n');
 }
