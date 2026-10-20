@@ -1384,6 +1384,10 @@ describe('图文配图指令', () => {
     expect(prompt).toContain('不得保留「补肾」');
     expect(prompt).toContain('「调肝补肾」写成「调肝」');
     expect(prompt).toContain('不要改写成「益肾」「养肾」「温肾」「补益肾」等近义功效');
+    expect(prompt).toContain('「排便畅通」「排便通畅」写成「日常排便规律，身体少负担」');
+    expect(prompt).toContain('「消水肿」写成「身体感觉轻盈顺畅」');
+    expect(prompt).toContain('只把违规的那几个字换成「……」');
+    expect(prompt).toContain('「滋阴养血」写成「助力维持轻盈状态」');
     expect(prompt).toContain('本条高于用户额外要求与正文');
     expect(prompt).toContain('冲突时先中性改写，无法改写再删除');
     expect(prompt).not.toContain('不得出现任何病名或诊断名');
