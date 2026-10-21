@@ -22,8 +22,18 @@ describe('getDeepseekReasoningEffort', () => {
       providerConfigs: [],
       chatProvider: 'deepseek',
       chatModels: { modelPro: 'm', modelLite: 'm', modelMini: 'm' },
-      generateImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-flare-vip', quality: 'xhigh' },
-      editImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-sunburst-vip', quality: 'xhigh' },
+      generateImage: {
+        provider: 'laozhang',
+        modelId: 'gpt-image-2.5-flare-vip',
+        size: '2K',
+        quality: 'xhigh',
+      },
+      editImage: {
+        provider: 'laozhang',
+        modelId: 'gpt-image-2.5-sunburst-vip',
+        size: '2K',
+        quality: 'xhigh',
+      },
     });
     expect(getDeepseekReasoningEffort()).toBe(DEFAULT_DEEPSEEK_REASONING_EFFORT);
   });
@@ -34,8 +44,18 @@ describe('getDeepseekReasoningEffort', () => {
       chatProvider: 'deepseek',
       chatModels: { modelPro: 'm', modelLite: 'm', modelMini: 'm' },
       reasoningEffort: 'low',
-      generateImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-flare-vip', quality: 'xhigh' },
-      editImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-sunburst-vip', quality: 'xhigh' },
+      generateImage: {
+        provider: 'laozhang',
+        modelId: 'gpt-image-2.5-flare-vip',
+        size: '2K',
+        quality: 'xhigh',
+      },
+      editImage: {
+        provider: 'laozhang',
+        modelId: 'gpt-image-2.5-sunburst-vip',
+        size: '2K',
+        quality: 'xhigh',
+      },
     });
     expect(getDeepseekReasoningEffort()).toBe('low');
   });
@@ -48,11 +68,13 @@ describe('getDeepseekReasoningEffort', () => {
       generateImage: {
         provider: 'laozhang' as const,
         modelId: 'gpt-image-2.5-flare-vip',
+        size: '2K' as const,
         quality: 'xhigh' as const,
       },
       editImage: {
         provider: 'laozhang' as const,
         modelId: 'gpt-image-2.5-sunburst-vip',
+        size: '2K' as const,
         quality: 'xhigh' as const,
       },
     };
@@ -72,11 +94,13 @@ describe('getDeepseekReasoningEffort', () => {
         generateImage: {
           provider: 'laozhang',
           modelId: 'gpt-image-2.5-flare-vip',
+          size: '2K',
           quality: 'xhigh',
         },
         editImage: {
           provider: 'laozhang',
           modelId: 'gpt-image-2.5-sunburst-vip',
+          size: '2K',
           quality: 'xhigh',
         },
       });

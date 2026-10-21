@@ -37,8 +37,18 @@ const VALID: ChatSettingsPayload = {
   ],
   chatProvider: 'deepseek',
   chatModels: { modelPro: 'm', modelLite: 'm', modelMini: 'm' },
-  generateImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-flare-vip', quality: 'xhigh' },
-  editImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-sunburst-vip', quality: 'xhigh' },
+  generateImage: {
+    provider: 'laozhang',
+    modelId: 'gpt-image-2.5-flare-vip',
+    size: '2K',
+    quality: 'xhigh',
+  },
+  editImage: {
+    provider: 'laozhang',
+    modelId: 'gpt-image-2.5-sunburst-vip',
+    size: '2K',
+    quality: 'xhigh',
+  },
 };
 
 beforeEach(() => {
@@ -166,5 +176,48 @@ describe('useChatSettingsStore', () => {
     if (!official.ok) return;
     expect(official.settings.generateImage.quality).toBe('high');
     expect(official.settings.editImage.quality).toBe('xhigh');
+  });
+
+  it('旧设置无 size 回填模型默认档', () => {
+    const legacy = {
+      ...VALID,
+      generateImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-flare-vip', quality: 'xhigh' },
+      editImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-sunburst-vip', quality: 'xhigh' },
+    };
+    const parsed = parseChatSettingsPayload(legacy);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.settings.generateImage.size).toBe('2K');
+    expect(parsed.settings.editImage.size).toBe('2K');
+  });
+
+  it('未知尺寸拒绝；不在模型子集内的档位回落默认', () => {
+    const rejected = parseChatSettingsPayload({
+      ...VALID,
+      generateImage: { ...VALID.generateImage, size: '8K' },
+    });
+    expect(rejected.ok).toBe(false);
+
+    const fallback = parseChatSettingsPayload({
+      ...VALID,
+      providerConfigs: [
+        ...VALID.providerConfigs,
+        { provider: 'ark', apiKey: 'k', baseUrl: 'https://example.test' },
+      ],
+      generateImage: {
+        provider: 'ark',
+        modelId: 'doubao-seedream-4-5-251128',
+        size: '1K',
+      },
+      editImage: {
+        provider: 'laozhang',
+        modelId: 'gemini-3.1-flash-lite-image',
+        size: '4K',
+      },
+    });
+    expect(fallback.ok).toBe(true);
+    if (!fallback.ok) return;
+    expect(fallback.settings.generateImage.size).toBe('2K');
+    expect(fallback.settings.editImage.size).toBe('1K');
   });
 });

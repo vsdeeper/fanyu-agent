@@ -18,8 +18,10 @@ import {
 import {
   DEEPSEEK_REASONING_EFFORTS,
   defaultImageQualityForModel,
+  defaultImageSizeForModel,
   IMAGE_MODELS_BY_PROVIDER,
   imageModelQualityPresets,
+  imageModelSizePresets,
   imageModelSupportsQuality,
   PROVIDER_CAPABILITIES,
   PROVIDER_KINDS,
@@ -29,6 +31,7 @@ import {
   type ChatSettingsPayload,
   type ImageQualityValue,
   type ImageSettingsProvider,
+  type ImageSizeValue,
   type ProviderKind,
 } from '@/app/api/chat/_shared/chat-settings';
 import { listCapabilityProviderOptions, listChatProviderOptions } from '../chat-settings';
@@ -48,6 +51,8 @@ import {
   IMAGE_PROVIDER_FIELD,
   IMAGE_QUALITY_FIELD,
   IMAGE_QUALITY_LABEL,
+  IMAGE_SIZE_FIELD,
+  IMAGE_SIZE_LABEL,
   MODEL_LITE_FIELD,
   MODEL_MINI_FIELD,
   MODEL_PRO_FIELD,
@@ -69,6 +74,15 @@ type ChatSettingsModalProps = {
 
 type FormValues = ChatSettingsPayload;
 
+/** 按模型 sizePresets 生成尺寸下拉 */
+function toImageSizeOptions(modelId: string | undefined) {
+  if (!modelId) return [];
+  return imageModelSizePresets(modelId).map((value) => ({
+    value,
+    label: IMAGE_SIZE_LABEL[value] ?? value,
+  }));
+}
+
 /** 按模型 qualityPresets 生成质量下拉；不支持时为空 */
 function toImageQualityOptions(modelId: string | undefined) {
   if (!modelId) return [];
@@ -88,11 +102,13 @@ const EMPTY_SETTINGS_FORM: FormValues = {
   generateImage: {
     provider: 'laozhang',
     modelId: DEFAULT_LAOZHANG_IMAGE_MODEL,
+    size: defaultImageSizeForModel(DEFAULT_LAOZHANG_IMAGE_MODEL),
     quality: defaultImageQualityForModel(DEFAULT_LAOZHANG_IMAGE_MODEL),
   },
   editImage: {
     provider: 'laozhang',
     modelId: DEFAULT_LAOZHANG_IMAGE_MODEL,
+    size: defaultImageSizeForModel(DEFAULT_LAOZHANG_IMAGE_MODEL),
     quality: defaultImageQualityForModel(DEFAULT_LAOZHANG_IMAGE_MODEL),
   },
 };
@@ -189,6 +205,25 @@ export default function ChatSettingsModal({
     if (!open) return;
     form.setFieldsValue(settings ?? EMPTY_SETTINGS_FORM);
   }, [open, settings, form]);
+
+  // 尺寸不在当前模型档位内时回填该模型默认档
+  useEffect(() => {
+    if (!open || !generateModelId) return;
+    const current = form.getFieldValue(['generateImage', 'size']) as ImageSizeValue | undefined;
+    const presets = imageModelSizePresets(generateModelId);
+    if (!current || !presets.includes(current)) {
+      form.setFieldValue(['generateImage', 'size'], defaultImageSizeForModel(generateModelId));
+    }
+  }, [open, generateModelId, form]);
+
+  useEffect(() => {
+    if (!open || !editModelId) return;
+    const current = form.getFieldValue(['editImage', 'size']) as ImageSizeValue | undefined;
+    const presets = imageModelSizePresets(editModelId);
+    if (!current || !presets.includes(current)) {
+      form.setFieldValue(['editImage', 'size'], defaultImageSizeForModel(editModelId));
+    }
+  }, [open, editModelId, form]);
 
   // 模型不支持 quality 时清掉表单字段；支持且为空/越界时回填该模型默认档
   useEffect(() => {
@@ -454,6 +489,13 @@ export default function ChatSettingsModal({
         >
           <Select options={generateModelOptions} />
         </Form.Item>
+        <Form.Item
+          name={['generateImage', 'size']}
+          label={IMAGE_SIZE_FIELD}
+          rules={[{ required: true, message: '请选择生图尺寸' }]}
+        >
+          <Select options={toImageSizeOptions(generateModelId)} />
+        </Form.Item>
         {generateSupportsQuality ? (
           <Form.Item
             name={['generateImage', 'quality']}
@@ -484,6 +526,13 @@ export default function ChatSettingsModal({
           rules={[{ required: true, message: '请选择改图模型' }]}
         >
           <Select options={editModelOptions} />
+        </Form.Item>
+        <Form.Item
+          name={['editImage', 'size']}
+          label={IMAGE_SIZE_FIELD}
+          rules={[{ required: true, message: '请选择改图尺寸' }]}
+        >
+          <Select options={toImageSizeOptions(editModelId)} />
         </Form.Item>
         {editSupportsQuality ? (
           <Form.Item

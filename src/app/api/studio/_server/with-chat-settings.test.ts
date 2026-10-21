@@ -12,8 +12,18 @@ const VALID_SETTINGS = {
   ],
   chatProvider: 'deepseek',
   chatModels: { modelPro: 'm', modelLite: 'm', modelMini: 'm' },
-  generateImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-flare-vip', quality: 'xhigh' },
-  editImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-sunburst-vip', quality: 'xhigh' },
+  generateImage: {
+    provider: 'laozhang',
+    modelId: 'gpt-image-2.5-flare-vip',
+    size: '2K',
+    quality: 'xhigh',
+  },
+  editImage: {
+    provider: 'laozhang',
+    modelId: 'gpt-image-2.5-sunburst-vip',
+    size: '2K',
+    quality: 'xhigh',
+  },
 };
 
 describe('splitChatSettings', () => {

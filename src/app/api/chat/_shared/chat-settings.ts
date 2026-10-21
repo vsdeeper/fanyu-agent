@@ -51,10 +51,32 @@ export type ImageQualityValue = (typeof IMAGE_QUALITY_VALUES)[number];
 /** 支持 quality 的模型缺省档；旧本地设置无该字段时回填 */
 export const DEFAULT_IMAGE_QUALITY: ImageQualityValue = 'xhigh';
 
+/** 生图/改图尺寸档位（与 image-spec size.presets 对齐；设置只存档位，不存自定义像素） */
+export const IMAGE_SIZE_VALUES = ['1K', '2K', '4K'] as const;
+export type ImageSizeValue = (typeof IMAGE_SIZE_VALUES)[number];
+/** 多数模型缺省档；旧本地设置无 size 时按模型预设回填，本值只作未登记时的兜底 */
+export const DEFAULT_IMAGE_SIZE: ImageSizeValue = '2K';
+
+/** GPT Image / Gemini Flash 共用的 1K–4K 档位，默认 2K。 */
+const SIZE_1K_TO_4K = {
+  sizePresets: ['1K', '2K', '4K'] as const,
+  defaultSize: '2K' as const,
+};
+
+/** Seedream 不支持 1K。 */
+const SIZE_2K_TO_4K = {
+  sizePresets: ['2K', '4K'] as const,
+  defaultSize: '2K' as const,
+};
+
 /** 生图/改图模型按供应商（须与 images registry / image-spec 同步） */
 export type ImageModelOption = {
   id: string;
   label: string;
+  /** 该模型可用尺寸档位，须与 image-spec size.presets 一致 */
+  sizePresets: readonly ImageSizeValue[];
+  /** 缺省尺寸，须与 image-spec size.default 一致 */
+  defaultSize: ImageSizeValue;
   /** 是否支持上游 quality 档位（目前仅 GPT Image 系列） */
   supportsQuality?: boolean;
   /** 该模型可用 quality 子集；缺省=全量 IMAGE_QUALITY_VALUES */
@@ -71,23 +93,27 @@ const GPT_IMAGE_2_5_MODEL_OPTIONS: ImageModelOption[] = [
   {
     id: 'gpt-image-2.5-flare',
     label: 'GPT Image 2.5 Flare（官转）',
+    ...SIZE_1K_TO_4K,
     supportsQuality: true,
     defaultQuality: 'high',
   },
   {
     id: 'gpt-image-2.5-sunburst',
     label: 'GPT Image 2.5 Sunburst（官转）',
+    ...SIZE_1K_TO_4K,
     supportsQuality: true,
     defaultQuality: 'high',
   },
   {
     id: 'gpt-image-2.5-flare-vip',
     label: 'GPT Image 2.5 Flare VIP（官逆）',
+    ...SIZE_1K_TO_4K,
     supportsQuality: true,
   },
   {
     id: 'gpt-image-2.5-sunburst-vip',
     label: 'GPT Image 2.5 Sunburst VIP（官逆）',
+    ...SIZE_1K_TO_4K,
     supportsQuality: true,
   },
 ];
@@ -103,13 +129,18 @@ const RETIRED_IMAGE_MODEL_FALLBACK: Record<string, Record<'generate' | 'edit', s
 export const IMAGE_MODELS_BY_PROVIDER: Record<ImageSettingsProvider, ImageModelOption[]> = {
   laozhang: [
     ...GPT_IMAGE_2_5_MODEL_OPTIONS,
-    { id: 'gemini-3.1-flash-image', label: 'Gemini Flash Image' },
-    { id: 'gemini-3.1-flash-lite-image', label: 'Gemini Flash Lite Image' },
+    { id: 'gemini-3.1-flash-image', label: 'Gemini Flash Image', ...SIZE_1K_TO_4K },
+    {
+      id: 'gemini-3.1-flash-lite-image',
+      label: 'Gemini Flash Lite Image',
+      sizePresets: ['1K'],
+      defaultSize: '1K',
+    },
   ],
   apiyi: [...GPT_IMAGE_2_5_MODEL_OPTIONS],
   ark: [
-    { id: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5' },
-    { id: 'doubao-seedream-5-0-lite-260128', label: 'Seedream 5.0 Lite' },
+    { id: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5', ...SIZE_2K_TO_4K },
+    { id: 'doubao-seedream-5-0-lite-260128', label: 'Seedream 5.0 Lite', ...SIZE_2K_TO_4K },
   ],
 };
 
@@ -128,6 +159,8 @@ export type ChatModelsConfig = {
 export type ImageCapabilityConfig = {
   provider: ImageSettingsProvider;
   modelId: string;
+  /** 尺寸档位；旧设置缺省时由解析回填模型默认 */
+  size: ImageSizeValue;
   /** 仅 supportsQuality 的模型有值；不支持时省略 */
   quality?: ImageQualityValue;
 };
@@ -175,6 +208,22 @@ export function defaultImageQualityForModel(modelId: string): ImageQualityValue 
   if (presets.includes(DEFAULT_IMAGE_QUALITY)) return DEFAULT_IMAGE_QUALITY;
   if (presets.includes('high')) return 'high';
   return presets[0] ?? DEFAULT_IMAGE_QUALITY;
+}
+
+/** 模型可用尺寸档位；未登记时返回空数组 */
+export function imageModelSizePresets(modelId: string): readonly ImageSizeValue[] {
+  return findImageModelOption(modelId)?.sizePresets ?? [];
+}
+
+/** 模型缺省尺寸：选项上的 defaultSize 优先，否则回落 2K 或该模型第一档 */
+export function defaultImageSizeForModel(modelId: string): ImageSizeValue {
+  const option = findImageModelOption(modelId);
+  const presets = imageModelSizePresets(modelId);
+  if (option?.defaultSize && presets.includes(option.defaultSize)) {
+    return option.defaultSize;
+  }
+  if (presets.includes(DEFAULT_IMAGE_SIZE)) return DEFAULT_IMAGE_SIZE;
+  return presets[0] ?? DEFAULT_IMAGE_SIZE;
 }
 
 export function providerHasCapability(kind: ProviderKind, capability: ProviderCapability): boolean {
@@ -350,9 +399,12 @@ function parseImageCapability(
   if (!allowed) {
     return { ok: false, message: `${label}模型与供应商不匹配` };
   }
+  const size = parseImageSize(record.size, modelId, label);
+  if (!size.ok) return size;
+
   // 不支持 quality 的模型：忽略传入值，不写入 settings
   if (!imageModelSupportsQuality(modelId)) {
-    return { ok: true, value: { provider: record.provider, modelId } };
+    return { ok: true, value: { provider: record.provider, modelId, size: size.value } };
   }
   const presets = imageModelQualityPresets(modelId);
   let quality = defaultImageQualityForModel(modelId);
@@ -368,5 +420,27 @@ function parseImageCapability(
       quality = record.quality as ImageQualityValue;
     }
   }
-  return { ok: true, value: { provider: record.provider, modelId, quality } };
+  return { ok: true, value: { provider: record.provider, modelId, size: size.value, quality } };
+}
+
+/**
+ * 解析尺寸档位：缺省回填模型默认；全局未知值拒绝；
+ * 合法但不在该模型子集内则回落模型默认（如 Seedream + 1K → 2K）。
+ */
+function parseImageSize(
+  raw: unknown,
+  modelId: string,
+  label: string,
+): { ok: true; value: ImageSizeValue } | { ok: false; message: string } {
+  const presets = imageModelSizePresets(modelId);
+  let size = defaultImageSizeForModel(modelId);
+  if (raw != null && raw !== '') {
+    if (typeof raw !== 'string' || !(IMAGE_SIZE_VALUES as readonly string[]).includes(raw)) {
+      return { ok: false, message: `${label}尺寸档位无效` };
+    }
+    if (presets.includes(raw as ImageSizeValue)) {
+      size = raw as ImageSizeValue;
+    }
+  }
+  return { ok: true, value: size };
 }

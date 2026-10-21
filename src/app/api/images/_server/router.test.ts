@@ -15,6 +15,7 @@ import {
   resolveImageModelId,
   resolveImageProviderId,
   resolveImageQualitySetting,
+  resolveImageSizeSetting,
 } from './router';
 import type { ImageGenerateRequest, ImageGenerateResult } from './types';
 
@@ -40,8 +41,18 @@ beforeEach(() => {
     providerConfigs: [],
     chatProvider: 'deepseek',
     chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
-    generateImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-flare-vip', quality: 'xhigh' },
-    editImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-sunburst-vip', quality: 'xhigh' },
+    generateImage: {
+      provider: 'laozhang',
+      modelId: 'gpt-image-2.5-flare-vip',
+      size: '2K',
+      quality: 'xhigh',
+    },
+    editImage: {
+      provider: 'laozhang',
+      modelId: 'gpt-image-2.5-sunburst-vip',
+      size: '2K',
+      quality: 'xhigh',
+    },
   });
   generateSpy = vi.spyOn(laozhangProvider, 'generate').mockResolvedValue(generateResult);
   apiyiSpy = vi.spyOn(apiyiProvider, 'generate').mockResolvedValue(generateResult);
@@ -76,11 +87,13 @@ describe('resolveImageQualitySetting', () => {
       generateImage: {
         provider: 'laozhang',
         modelId: 'gpt-image-2.5-flare-vip',
+        size: '4K',
         quality: 'max',
       },
       editImage: {
         provider: 'laozhang',
         modelId: 'gpt-image-2.5-sunburst-vip',
+        size: '1K',
         quality: 'high',
       },
     });
@@ -93,8 +106,8 @@ describe('resolveImageQualitySetting', () => {
       providerConfigs: [],
       chatProvider: 'deepseek',
       chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
-      generateImage: { provider: 'laozhang', modelId: 'gemini-3.1-flash-image' },
-      editImage: { provider: 'laozhang', modelId: 'gemini-3.1-flash-lite-image' },
+      generateImage: { provider: 'laozhang', modelId: 'gemini-3.1-flash-image', size: '2K' },
+      editImage: { provider: 'laozhang', modelId: 'gemini-3.1-flash-lite-image', size: '1K' },
     });
     expect(resolveImageQualitySetting({ mode: 'generate' })).toBeUndefined();
     expect(resolveImageQualitySetting({ mode: 'edit' })).toBeUndefined();
@@ -103,6 +116,35 @@ describe('resolveImageQualitySetting', () => {
   it('无 settings 时抛错', () => {
     vi.mocked(getChatSettings).mockReturnValue(undefined);
     expect(() => resolveImageQualitySetting({ mode: 'generate' })).toThrow(/对话设置/);
+  });
+});
+
+describe('resolveImageSizeSetting', () => {
+  it('generate / edit 分别读取 settings 尺寸', () => {
+    vi.mocked(getChatSettings).mockReturnValue({
+      providerConfigs: [],
+      chatProvider: 'deepseek',
+      chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
+      generateImage: {
+        provider: 'laozhang',
+        modelId: 'gpt-image-2.5-flare-vip',
+        size: '4K',
+        quality: 'xhigh',
+      },
+      editImage: {
+        provider: 'laozhang',
+        modelId: 'gpt-image-2.5-sunburst-vip',
+        size: '1K',
+        quality: 'xhigh',
+      },
+    });
+    expect(resolveImageSizeSetting({ mode: 'generate' })).toBe('4K');
+    expect(resolveImageSizeSetting({ mode: 'edit' })).toBe('1K');
+  });
+
+  it('无 settings 时抛错', () => {
+    vi.mocked(getChatSettings).mockReturnValue(undefined);
+    expect(() => resolveImageSizeSetting({ mode: 'generate' })).toThrow(/对话设置/);
   });
 });
 
@@ -141,8 +183,18 @@ describe('generateImageViaRouter', () => {
       providerConfigs: [],
       chatProvider: 'deepseek',
       chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
-      generateImage: { provider: 'apiyi', modelId: 'gpt-image-2.5-flare', quality: 'high' },
-      editImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-sunburst-vip', quality: 'xhigh' },
+      generateImage: {
+        provider: 'apiyi',
+        modelId: 'gpt-image-2.5-flare',
+        size: '2K',
+        quality: 'high',
+      },
+      editImage: {
+        provider: 'laozhang',
+        modelId: 'gpt-image-2.5-sunburst-vip',
+        size: '2K',
+        quality: 'xhigh',
+      },
     });
 
     expect(resolveImageProviderId('gpt-image-2.5-flare', 'generate')).toBe('apiyi');
@@ -160,8 +212,18 @@ describe('generateImageViaRouter', () => {
       providerConfigs: [],
       chatProvider: 'deepseek',
       chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
-      generateImage: { provider: 'apiyi', modelId: 'gpt-image-2.5-flare-vip', quality: 'xhigh' },
-      editImage: { provider: 'laozhang', modelId: 'gpt-image-2.5-sunburst-vip', quality: 'xhigh' },
+      generateImage: {
+        provider: 'apiyi',
+        modelId: 'gpt-image-2.5-flare-vip',
+        size: '2K',
+        quality: 'xhigh',
+      },
+      editImage: {
+        provider: 'laozhang',
+        modelId: 'gpt-image-2.5-sunburst-vip',
+        size: '2K',
+        quality: 'xhigh',
+      },
     });
 
     await generateImageViaRouter({
@@ -188,8 +250,8 @@ describe('generateImageViaRouter', () => {
       providerConfigs: [],
       chatProvider: 'deepseek',
       chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
-      generateImage: { provider: 'ark', modelId: 'doubao-seedream-4-5-251128' },
-      editImage: { provider: 'ark', modelId: 'doubao-seedream-4-5-251128' },
+      generateImage: { provider: 'ark', modelId: 'doubao-seedream-4-5-251128', size: '2K' },
+      editImage: { provider: 'ark', modelId: 'doubao-seedream-4-5-251128', size: '2K' },
     });
     expect(resolveImageProviderId('gpt-image-2.5-flare', 'generate')).toBe('laozhang');
   });

@@ -12,6 +12,7 @@ import {
   resolveImageModelId,
   resolveImageProviderId,
   resolveImageQualitySetting,
+  resolveImageSizeSetting,
 } from '@/app/api/images/_server/router';
 import {
   describeImageQuality,
@@ -137,7 +138,7 @@ ${seeSourceLine}
 - 给用户的汇总文字不要出现 assetId、模型 id、图片 URL、/api/images 链接等内部标识；这些仅供工具入参（sourceAssetIds / assetId）内部复用，用户不关心也不懂。确需说明来源或所用模型时用用户能懂的说法（如「你上传的参考图」「写实商拍模型」），不要写出模型 id 或资产 id
 - 用户明确要求透明背景、去底、抠图或 PNG alpha 时：transparent=true（GPT Image 2.5 原生支持透明 PNG）；未要求时不要传 true
 - 生成应用图标 / App Icon / logo / 标志 / 品牌标识等需要「方形满铺」的图时：prompt 必须写明背景为单一纯色、满铺到画布四边、无内缩白边/留白、无圆角或超椭圆、无投影/发光/描边边框、无纹理；图形居中置于中央约 80% 安全区。此类图标默认不透明（勿设 transparent=true），仅用户明确要透明背景时才设 true
-- 只在用户明确要求改变画面尺寸或比例时才传 size / aspectRatio（如「改成横版」「放大到 4K」）；改图不传时服务端会保持源图的尺寸与比例，生图不传时交由模型自选
+- 只在用户明确要求改变画面尺寸或比例时才传 size / aspectRatio（如「改成横版」「放大到 4K」）；不传 size 时用对话设置中的生图/改图尺寸，改图不传 aspectRatio 时仍保持源图比例
 - 当前 skill 需要按类型分组展示图片时，每次调用显式传 type（如 main / detail / marketing）；不需要分组则不要传
 ${modelLine}
 ${sizeLine}`;
@@ -146,7 +147,7 @@ ${sizeLine}`;
 /** size 参数描述：按全局生图模型规格说明 */
 function getSizeFieldDescribe(): string {
   const configured = resolveImageModelId({ mode: 'generate' });
-  return `${describeImageSize(getImageSpec(configured))}；改图不传时沿用源图尺寸，档位以改图模型为准`;
+  return `${describeImageSize(getImageSpec(configured))}；不传时用对话设置中的生图/改图尺寸；改图不传比例时仍保持源图比例`;
 }
 
 /** quality 参数描述：按全局生图模型质量规格说明；仅支持 quality 的模型生效 */
@@ -263,10 +264,18 @@ function createGenerateImageTool(
         modelId = resolveImageModelId({ mode });
 
         const spec = getImageSpec(modelId);
+        // 工具入参优先；未传时用对话设置档位。改图因此不再抄源图像素尺寸，比例仍由后续几何继承补上。
+        const requestedSize = size ?? resolveImageSizeSetting({ mode });
         resolvedSize =
-          size && isValidImageSize(size, spec) ? size.trim() : size ? spec.size.default : undefined;
-        if (size && resolvedSize !== size.trim()) {
-          console.warn(`[generate_image] size 已按模型规格回退: "${size}" -> "${resolvedSize}"`);
+          requestedSize && isValidImageSize(requestedSize, spec)
+            ? requestedSize.trim()
+            : requestedSize
+              ? spec.size.default
+              : undefined;
+        if (requestedSize && resolvedSize !== requestedSize.trim()) {
+          console.warn(
+            `[generate_image] size 已按模型规格回退: "${requestedSize}" -> "${resolvedSize}"`,
+          );
         }
         // 质量档位：工具入参优先，否则用对话设置生图/改图默认；仅支持 quality 的模型透传
         const resolvedQuality = resolveImageQuality(

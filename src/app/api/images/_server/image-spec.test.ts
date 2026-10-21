@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { IMAGE_MODELS_BY_PROVIDER } from '@/app/api/chat/_shared/chat-settings';
 import {
   getImageSpec,
   nearestSupportedAspectRatio,
@@ -72,6 +73,19 @@ describe('resolveImageSize', () => {
     expect(parseAspectRatio('auto')).toBeNull();
     expect(parseAspectRatio('16/9')).toBeNull();
     expect(parseAspectRatio('0:1')).toBeNull();
+  });
+
+  it('对话设置的尺寸档位与 image-spec 一致', () => {
+    const seen = new Set<string>();
+    for (const list of Object.values(IMAGE_MODELS_BY_PROVIDER)) {
+      for (const option of list) {
+        if (seen.has(option.id)) continue;
+        seen.add(option.id);
+        const spec = getImageSpec(option.id);
+        expect([...option.sizePresets]).toEqual([...spec.size.presets]);
+        expect(option.defaultSize).toBe(spec.size.default);
+      }
+    }
   });
 
   it('GPT Image 2.5 官转缺省 high，xhigh 仍可指定；官逆缺省 xhigh', () => {

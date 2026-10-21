@@ -67,11 +67,13 @@ const SETTINGS = {
   generateImage: {
     provider: 'laozhang' as const,
     modelId: 'gpt-image-2.5-flare-vip',
+    size: '2K' as const,
     quality: 'xhigh',
   },
   editImage: {
     provider: 'laozhang' as const,
     modelId: 'gpt-image-2.5-sunburst-vip',
+    size: '2K' as const,
     quality: 'xhigh',
   },
 };

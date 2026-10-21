@@ -17,7 +17,14 @@ export const GENERATE_SECTION = '生图';
 export const EDIT_SECTION = '改图';
 export const IMAGE_PROVIDER_FIELD = '供应商';
 export const IMAGE_MODEL_FIELD = '模型';
+export const IMAGE_SIZE_FIELD = '尺寸';
 export const IMAGE_QUALITY_FIELD = '质量';
+
+export const IMAGE_SIZE_LABEL: Record<string, string> = {
+  '1K': '1K 标准',
+  '2K': '2K 高清',
+  '4K': '4K 超清',
+};
 
 export const IMAGE_QUALITY_LABEL: Record<string, string> = {
   low: '低质量',
