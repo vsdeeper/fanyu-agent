@@ -15,6 +15,8 @@ type GenerateSpecFieldsProps = {
   namePrefix: (string | number)[];
   showCount?: boolean;
   aspectRatioLabel?: string;
+  /** 限定可选模型；缺省为工作室共用清单，不含仅图文的网页版。 */
+  modelIds?: readonly string[];
 };
 
 /**
@@ -25,6 +27,7 @@ export default function GenerateSpecFields({
   namePrefix,
   showCount = true,
   aspectRatioLabel = '比例',
+  modelIds,
 }: GenerateSpecFieldsProps) {
   const form = Form.useFormInstance();
   const model = Form.useWatch([...namePrefix, 'model'], form) as string | undefined;
@@ -48,7 +51,7 @@ export default function GenerateSpecFields({
     <Row gutter={[12, 12]} wrap>
       <Col xs={24} sm={12}>
         <Form.Item name={[...namePrefix, 'model']} label="模型" className={styles.item}>
-          <Select options={toModelOptions()} onChange={onModelChange} />
+          <Select options={toModelOptions(modelIds)} onChange={onModelChange} />
         </Form.Item>
       </Col>
       <Col xs={24} sm={12}>

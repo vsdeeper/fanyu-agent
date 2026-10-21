@@ -129,6 +129,13 @@ const RETIRED_IMAGE_MODEL_FALLBACK: Record<string, Record<'generate' | 'edit', s
 export const IMAGE_MODELS_BY_PROVIDER: Record<ImageSettingsProvider, ImageModelOption[]> = {
   laozhang: [
     ...GPT_IMAGE_2_5_MODEL_OPTIONS,
+    // 仅老张网页版，勿并进上面的共用列表（API易没有该 id）。
+    {
+      id: 'gpt-image-2.5-web',
+      label: 'GPT Image 2.5 网页版',
+      ...SIZE_1K_TO_4K,
+      supportsQuality: true,
+    },
     { id: 'gemini-3.1-flash-image', label: 'Gemini Flash Image', ...SIZE_1K_TO_4K },
     {
       id: 'gemini-3.1-flash-lite-image',

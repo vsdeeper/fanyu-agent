@@ -32,6 +32,8 @@ export const IMAGE_SPEC_BY_MODEL_ID: Record<string, ImageSpec> = {
   'gpt-image-2.5-sunburst': GPT_IMAGE_2_5_OFFICIAL_SPEC,
   'gpt-image-2.5-flare-vip': GPT_IMAGE_2_5_SPEC,
   'gpt-image-2.5-sunburst-vip': GPT_IMAGE_2_5_SPEC,
+  // 网页版按次，五档质量不改价，缺省 xhigh；尺寸沿用同一套像素约束。
+  'gpt-image-2.5-web': GPT_IMAGE_2_5_SPEC,
   'gemini-3.1-flash-lite-image': {
     // 恒定 1K（实测 2K/4K 档位仍返回 1024×1024）。不配 minPixels/maxPixels：
     // Gemini native 只认 imageSize 档位串，配像素上下限会误宣传「支持自定义 WIDTHxHEIGHT」。

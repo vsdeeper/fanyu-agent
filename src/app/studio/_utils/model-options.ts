@@ -69,6 +69,14 @@ export const MODEL_CAPABILITIES: StudioModelCapability[] = [
     qualityDefault: 'xhigh',
   },
   {
+    id: 'gpt-image-2.5-web',
+    label: 'GPT Image 2.5 网页版',
+    clarityOptions: ['1K', '2K', '4K'],
+    clarityDefault: '2K',
+    qualityOptions: ['low', 'medium', 'high', 'xhigh', 'max'],
+    qualityDefault: 'xhigh',
+  },
+  {
     id: 'gemini-3.1-flash-image',
     label: 'Gemini Flash Image',
     clarityOptions: ['1K', '2K', '4K'],
@@ -122,9 +130,23 @@ export function toClarityOptions(id: string): { value: string; label: string }[]
   }));
 }
 
-/** 模型下拉（仅 id + label），供模型 Select 直接使用。 */
-export function toModelOptions(): { value: string; label: string }[] {
-  return MODEL_CAPABILITIES.map((item) => ({ value: item.id, label: item.label }));
+/** 只在图文工作室下拉里出现，不进其它工作室的共用清单。 */
+const IMAGE_TEXT_ONLY_MODEL_IDS = new Set(['gpt-image-2.5-web']);
+
+/**
+ * 模型下拉（仅 id + label）。
+ * 不传 modelIds 时排除仅图文的模型；传入时按该范围过滤，供图文带上网页版。
+ */
+export function toModelOptions(modelIds?: readonly string[]): { value: string; label: string }[] {
+  const allowed = modelIds ? new Set(modelIds) : null;
+  return MODEL_CAPABILITIES.filter((item) =>
+    allowed ? allowed.has(item.id) : !IMAGE_TEXT_ONLY_MODEL_IDS.has(item.id),
+  ).map((item) => ({ value: item.id, label: item.label }));
+}
+
+/** 图文工作室可选模型：共用清单加上仅图文的网页版。 */
+export function imageTextModelIds(): string[] {
+  return MODEL_CAPABILITIES.map((item) => item.id);
 }
 
 /** 工作台生图数量档位 */

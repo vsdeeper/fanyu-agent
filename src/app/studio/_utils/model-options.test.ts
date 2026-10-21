@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { MODEL_CAPABILITIES, patchModel, resolveQualityForModel } from './model-options';
+import {
+  imageTextModelIds,
+  MODEL_CAPABILITIES,
+  patchModel,
+  resolveQualityForModel,
+  toModelOptions,
+} from './model-options';
 
 describe('patchModel', () => {
   it('新模型仍支持当前清晰度时保留', () => {
@@ -65,5 +71,12 @@ describe('MODEL_CAPABILITIES', () => {
   it('包含官转 Flare，不再包含已下线的 gpt-image-2-vip', () => {
     expect(MODEL_CAPABILITIES.some((item) => item.id === 'gpt-image-2.5-flare')).toBe(true);
     expect(MODEL_CAPABILITIES.some((item) => item.id === 'gpt-image-2-vip')).toBe(false);
+  });
+
+  it('网页版只出现在图文范围，不进工作室共用下拉', () => {
+    expect(toModelOptions().some((item) => item.value === 'gpt-image-2.5-web')).toBe(false);
+    expect(
+      toModelOptions(imageTextModelIds()).some((item) => item.value === 'gpt-image-2.5-web'),
+    ).toBe(true);
   });
 });

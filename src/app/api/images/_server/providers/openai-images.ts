@@ -21,12 +21,13 @@ type OpenAIImageResponse = {
   error?: { message?: string; code?: string };
 };
 
-/** 老张与 API易共用的 GPT Image 2.5。官转不带 -vip。 */
+/** 老张与 API易共用的 GPT Image 2.5，外加仅老张的网页版。官转不带 -vip。 */
 const GPT_IMAGE_MODEL_IDS = new Set([
   'gpt-image-2.5-flare',
   'gpt-image-2.5-sunburst',
   'gpt-image-2.5-flare-vip',
   'gpt-image-2.5-sunburst-vip',
+  'gpt-image-2.5-web',
 ]);
 
 /** 是否走 OpenAI /v1/images/*，而不是 Gemini generateContent。 */
@@ -36,10 +37,10 @@ export function isGptImageModel(modelId: string): boolean {
 
 /**
  * 改图 multipart 的图片字段名。
- * 官转按 OpenAI 的 image[] 收多图；官逆沿用重复的 image 字段。
+ * 官转按 OpenAI 的 image[] 收多图；官逆与网页版沿用重复的 image 字段。
  */
 export function gptImageEditFieldName(modelId: string): string {
-  return modelId.endsWith('-vip') ? 'image' : 'image[]';
+  return modelId.endsWith('-vip') || modelId === 'gpt-image-2.5-web' ? 'image' : 'image[]';
 }
 
 /** 上游 451 或 image_safety：图已生成但被安全策略丢掉，不是服务宕机。 */

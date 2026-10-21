@@ -66,6 +66,14 @@ export function listImageModels(): ImageModelProfile[] {
       description:
         'OpenAI 官逆按次线路，编辑精度优先。适合多轮改图与去底；mask 不保证只改蒙版区。供给紧张时改用官转 Sunburst。',
     },
+    {
+      id: 'gpt-image-2.5-web',
+      provider: 'laozhang',
+      capabilities: ['t2i', 'i2i'],
+      label: 'GPT Image 2.5 网页版',
+      description:
+        '老张网页版按次线路，不能指定 Flare 或 Sunburst。支持生成与编辑；质量五档、尺寸 1K/2K/4K，档位不改单价。',
+    },
   ];
 }
 

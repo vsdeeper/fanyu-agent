@@ -8,6 +8,7 @@ import {
   IMAGE_TEXT_MAX_PLAN_REQUIREMENT_LENGTH,
 } from '@/app/api/studio/image-text/_shared/constants';
 import GenerateSpecFields from '@/app/studio/_components/GenerateSpecFields';
+import { imageTextModelIds } from '@/app/studio/_utils/model-options';
 import ProductDocsUpload from '@/app/studio/_components/ProductDocsUpload';
 import StudioControlPanel, {
   studioControlFormClassName,
@@ -159,7 +160,11 @@ export default function ControlPanel({
               </div>
               <p className={styles.switchHint}>{DISCLAIMER_HINT}</p>
             </div>
-            <GenerateSpecFields namePrefix={['spec']} showCount={false} />
+            <GenerateSpecFields
+              namePrefix={['spec']}
+              showCount={false}
+              modelIds={imageTextModelIds()}
+            />
           </>
         ) : (
           <>
