@@ -6,7 +6,7 @@
  *    extractReasoningMiddleware 提取回 reasoning part
  * 3. 内置 web_search 工具（tools 注入形态）在存在任何 function 工具时不触发，而本地
  *    工具常驻注册 → 联网检索不走内置注入，改由本地 web_search 工具调独立 Web Search
- *    API（web-search.ts），来源在 ai 层经 web-search-source-bridge 合成 source part；
+ *    API（catalog/deepseek-web-search.ts），来源在 ai 层经 web-search-source-bridge 合成 source part；
  *    服务端无需解析智谱消息附加的搜索结果字段（sse.ts 不做注解合成）
  */
 

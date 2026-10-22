@@ -2,12 +2,12 @@ import 'server-only';
 
 import { generateImage } from './catalog/generate-image';
 import { saveDesignMd } from './catalog/save-design-md';
-import { webSearch } from './catalog/web-search';
+import { deepseekWebSearch } from './catalog/deepseek-web-search';
 import type { AgentToolContext, AgentToolDefinition } from './types';
 
 // 新增 tool：对照已有 catalog 条目实现 AgentToolDefinition，再在 TOOLS 数组 import 追加。
 // analyze_image 源码暂留于 catalog/，本轮不注册（专用识图 env 已移除，主模型直读图）。
-const TOOLS: AgentToolDefinition[] = [generateImage, webSearch, saveDesignMd];
+const TOOLS: AgentToolDefinition[] = [generateImage, deepseekWebSearch, saveDesignMd];
 
 /**
  * 按 Provider 主模型的能力决定哪些工具对本轮「可见」（创建实例 + 注入提示词），

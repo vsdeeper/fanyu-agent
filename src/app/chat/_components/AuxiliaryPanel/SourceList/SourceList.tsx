@@ -13,7 +13,7 @@ export default function SourceList({ items }: SourceListProps) {
     <div className={styles.list}>
       {items.map((item, index) => {
         const order = index + 1;
-        const siteName = getSiteName(item.url);
+        const siteName = item.siteName || getSiteName(item.url);
         const date = item.publishDate ? formatPublishDate(item.publishDate) : '';
         const clickable = isHttpUrl(item.url);
         const label = getSourceCardLabel(order, item);
@@ -21,7 +21,7 @@ export default function SourceList({ items }: SourceListProps) {
           <>
             <div className={styles.meta}>
               <span className={styles.site}>
-                <SourceFavicon url={item.url} circle />
+                <SourceFavicon url={item.url} iconUrl={item.siteIcon} circle />
                 <span className={styles.siteName}>{siteName}</span>
                 {date ? <span className={styles.date}>{date}</span> : null}
               </span>

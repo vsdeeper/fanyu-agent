@@ -40,7 +40,12 @@ export default function SourceBar({ messageId, items }: SourceBarProps) {
       <span className={styles.icons}>
         {preview.map((item) => (
           <span key={item.key} className={styles.icon}>
-            <SourceFavicon url={item.url} size={SOURCE_BAR_ICON_SIZE} circle />
+            <SourceFavicon
+              url={item.url}
+              iconUrl={item.siteIcon}
+              size={SOURCE_BAR_ICON_SIZE}
+              circle
+            />
           </span>
         ))}
       </span>

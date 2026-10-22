@@ -3,7 +3,7 @@ import 'server-only';
 import { stepCountIs, streamText } from 'ai';
 import { getChatProvider, getModelId } from '@/app/api/chat/_server/providers/config';
 import { getChatProviderRuntimeFor } from '@/app/api/chat/_server/providers/resolve';
-import { webSearch } from '@/app/api/chat/_server/tools/catalog/web-search';
+import { deepseekWebSearch } from '@/app/api/chat/_server/tools/catalog/deepseek-web-search';
 import { INVALID_FORM, INVALID_JSON } from '@/app/api/studio/_server/constants';
 import {
   settingsFailResponse,
@@ -180,9 +180,9 @@ export async function handleLongArticleResearch(req: Request): Promise<Response>
             : `选题调研额外约束（文体=${body.articleGenre}）：web_search 最多 ${maxSearchRounds} 轮且全程最多 ${maxSearchCalls} 次（每轮并行≤${maxParallel} 个关键词，宜少而准）；达上限后立刻写简报与 JSON，禁止继续检索。`;
           const searchHint = usesSdkWebSearch
             ? `\n\n${budgetHint}`
-            : `\n\n${webSearch.getHint()}\n${budgetHint}`;
+            : `\n\n${deepseekWebSearch.getHint()}\n${budgetHint}`;
           const localWebSearch = withWebSearchCallBudget(
-            webSearch.create({ chatId: 'long-article-research' }),
+            deepseekWebSearch.create({ chatId: 'long-article-research' }),
             maxSearchCalls,
           );
           const result = streamText({

@@ -9,6 +9,10 @@ export type SourceListItem = {
   url: string;
   snippet?: string;
   publishDate?: string;
+  /** 搜索结果给出的站点名；缺省时卡片改用域名 */
+  siteName?: string;
+  /** 搜索结果给出的站点图标；缺省时按域名向图标服务取 */
+  siteIcon?: string;
 };
 
 /**

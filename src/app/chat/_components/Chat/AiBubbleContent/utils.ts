@@ -145,10 +145,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-type WebSearchExtra = { title?: string; snippet?: string; publishDate?: string };
+type WebSearchExtra = {
+  title?: string;
+  snippet?: string;
+  publishDate?: string;
+  siteName?: string;
+  siteIcon?: string;
+};
+
+function readText(value: unknown): string | undefined {
+  return typeof value === 'string' && value ? value : undefined;
+}
 
 /**
- * 从 tool-web_search.output.results 按 URL 抽出摘要与日期（智谱链路才有）。
+ * 从 tool-web_search.output.results 按 URL 抽出卡片字段。
+ * 短摘要优先 snippet（DeepSeek）；没有则用 content，兼容已落盘的智谱结果。
  */
 function collectWebSearchExtras(
   messageParts: ReadonlyArray<MessagePart> | undefined,
@@ -160,17 +171,18 @@ function collectWebSearchExtras(
     for (const row of part.output.results) {
       if (!isRecord(row) || typeof row.link !== 'string' || !row.link) continue;
       extras.set(row.link, {
-        title: typeof row.title === 'string' && row.title ? row.title : undefined,
-        snippet: typeof row.content === 'string' && row.content ? row.content : undefined,
-        publishDate:
-          typeof row.publishDate === 'string' && row.publishDate ? row.publishDate : undefined,
+        title: readText(row.title),
+        snippet: readText(row.snippet) ?? readText(row.content),
+        publishDate: readText(row.publishDate),
+        siteName: readText(row.siteName),
+        siteIcon: readText(row.siteIcon),
       });
     }
   }
   return extras;
 }
 
-/** 把智谱检索摘要/日期合并进已去重的来源列表 */
+/** 把检索摘要、日期和站点信息合并进已去重的来源列表 */
 function enrichSourceItems(
   items: SourceListItem[],
   extras: Map<string, WebSearchExtra>,
@@ -183,6 +195,8 @@ function enrichSourceItems(
       ...item,
       snippet: extra.snippet,
       publishDate: extra.publishDate,
+      siteName: extra.siteName,
+      siteIcon: extra.siteIcon,
     };
   });
 }
@@ -210,7 +224,7 @@ function addWebSearchResultLinks(
 }
 
 /**
- * 从消息 parts / 正文「参考来源」区块收集可展示来源；智谱 tool 结果按 URL 补摘要与日期。
+ * 从消息 parts / 正文「参考来源」区块收集可展示来源；tool 结果按 URL 补摘要、日期与站点信息。
  * 有 source-url 时不把 results 并进列表，避免拆掉桥接的域名去重。
  */
 export function getSourceItems(

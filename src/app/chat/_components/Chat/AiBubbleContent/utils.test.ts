@@ -35,7 +35,15 @@ function sourceUrl(url: string, title: string, sourceId: string): MessagePart {
 }
 
 function webSearchResults(
-  results: Array<{ link: string; title?: string; content?: string; publishDate?: string }>,
+  results: Array<{
+    link: string;
+    title?: string;
+    content?: string;
+    snippet?: string;
+    publishDate?: string;
+    siteName?: string;
+    siteIcon?: string;
+  }>,
 ): MessagePart {
   return {
     type: 'tool-web_search',
@@ -71,6 +79,41 @@ describe('getSourceItems', () => {
         publishDate: '2024-01-15',
       },
     ]);
+  });
+
+  it('有 snippet 与站点字段时优先用于卡片，否则短摘要仍用 content', () => {
+    const deepseek = getSourceItems(
+      [
+        sourceUrl('https://news.example/a', 'A', 's1'),
+        webSearchResults([
+          {
+            link: 'https://news.example/a',
+            title: 'A',
+            snippet: '短摘要',
+            content: '长摘要',
+            siteName: '示例新闻',
+            siteIcon: 'https://news.example/icon.png',
+          },
+        ]),
+      ],
+      '正文',
+    );
+    expect(deepseek[0]).toMatchObject({
+      snippet: '短摘要',
+      siteName: '示例新闻',
+      siteIcon: 'https://news.example/icon.png',
+    });
+
+    const zhipu = getSourceItems(
+      [
+        sourceUrl('https://news.example/b', 'B', 's2'),
+        webSearchResults([{ link: 'https://news.example/b', title: 'B', content: '智谱摘要' }]),
+      ],
+      '正文',
+    );
+    expect(zhipu[0]).toMatchObject({ snippet: '智谱摘要' });
+    expect(zhipu[0]?.siteName).toBeUndefined();
+    expect(zhipu[0]?.siteIcon).toBeUndefined();
   });
 
   it('无 source-url 时用 results 做列表', () => {

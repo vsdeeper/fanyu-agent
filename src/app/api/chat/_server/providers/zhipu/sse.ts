@@ -4,7 +4,7 @@
  * （@ai-sdk/openai chat 路径不识别 reasoning_content，Zod 静默剥离导致 Think 丢失；
  *  运行时侧以 extractReasoningMiddleware({tagName:'think'}) 提取回 reasoning part）
  *
- * 联网检索改由本地 web_search 工具调独立 API（见 web-search.ts），内置搜索与
+ * 联网检索改由本地 web_search 工具调 DeepSeek Search API（见 catalog/deepseek-web-search.ts），内置搜索与
  * function 工具互斥不会触发，故这里不再解析智谱消息附加的搜索结果字段；
  * 来源经 stream-chat 的 web-search-source-bridge 在 ai 层合成 source part。
  */

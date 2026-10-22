@@ -6,8 +6,8 @@ vi.mock('server-only', () => ({}));
 vi.mock('./catalog/generate-image', () => ({
   generateImage: { id: 'generate_image', create: () => ({}), getHint: () => '' },
 }));
-vi.mock('./catalog/web-search', () => ({
-  webSearch: {
+vi.mock('./catalog/deepseek-web-search', () => ({
+  deepseekWebSearch: {
     id: 'web_search',
     requiresNoNativeWebSearch: true,
     create: () => ({}),
