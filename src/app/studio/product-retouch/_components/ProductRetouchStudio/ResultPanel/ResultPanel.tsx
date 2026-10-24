@@ -1,9 +1,14 @@
 import { StarOutlined } from '@ant-design/icons';
-import { Button, Typography } from 'antd';
+import { Button, Popconfirm, Typography } from 'antd';
 import GeneratingSkeleton from '@/app/studio/_components/GeneratingSkeleton';
 import ResultImageItem from '@/app/studio/_components/ResultImageItem';
 import StudioStagePanel from '@/app/studio/_components/StudioStagePanel';
 import {
+  CANCEL_GENERATE_BUTTON,
+  CANCEL_GENERATE_CONFIRM_BACK,
+  CANCEL_GENERATE_CONFIRM_DESCRIPTION,
+  CANCEL_GENERATE_CONFIRM_OK,
+  CANCEL_GENERATE_CONFIRM_TITLE,
   COMPLETE_BUTTON,
   EMPTY_MULTIVIEW_HINT,
   EMPTY_REFINE_HINT,
@@ -27,6 +32,7 @@ type ResultPanelProps = {
   multiviewAspectRatio: string;
   selectedRefineIds: string[];
   onSelectRefine: (id: string) => void;
+  onCancelGenerate: () => void;
   onPrev: () => void;
   onNext: () => void;
   onComplete: () => void;
@@ -45,6 +51,7 @@ export default function ResultPanel({
   multiviewAspectRatio,
   selectedRefineIds,
   onSelectRefine,
+  onCancelGenerate,
   onPrev,
   onNext,
   onComplete,
@@ -68,20 +75,23 @@ export default function ResultPanel({
       footer={
         <>
           {!showRefine ? (
-            <>
-              <Button size="large" onClick={onPrev}>
-                {PREV_BUTTON}
+            <Button size="large" onClick={onPrev}>
+              {PREV_BUTTON}
+            </Button>
+          ) : null}
+          {generating ? (
+            <Popconfirm
+              title={CANCEL_GENERATE_CONFIRM_TITLE}
+              description={CANCEL_GENERATE_CONFIRM_DESCRIPTION}
+              okText={CANCEL_GENERATE_CONFIRM_OK}
+              cancelText={CANCEL_GENERATE_CONFIRM_BACK}
+              okButtonProps={{ danger: true }}
+              onConfirm={onCancelGenerate}
+            >
+              <Button size="large" danger>
+                {CANCEL_GENERATE_BUTTON}
               </Button>
-              <Button
-                size="large"
-                type="primary"
-                loading={persisting}
-                disabled={generating || persisting || !hasReadyImage(multiviewImages)}
-                onClick={onComplete}
-              >
-                {COMPLETE_BUTTON}
-              </Button>
-            </>
+            </Popconfirm>
           ) : null}
           {showRefine ? (
             <Button
@@ -98,7 +108,17 @@ export default function ResultPanel({
             >
               {needsMultiview ? NEXT_BUTTON : COMPLETE_BUTTON}
             </Button>
-          ) : null}
+          ) : (
+            <Button
+              size="large"
+              type="primary"
+              loading={persisting}
+              disabled={generating || persisting || !hasReadyImage(multiviewImages)}
+              onClick={onComplete}
+            >
+              {COMPLETE_BUTTON}
+            </Button>
+          )}
         </>
       }
     >

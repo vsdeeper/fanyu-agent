@@ -75,6 +75,8 @@ export function useProductRetouchStudio(task: ProductRetouchTaskDetail) {
     initialRefine?.selectedIds ?? [],
   );
   const abortRef = useRef<AbortController | null>(null);
+  // 指向用户确认取消的那次请求。卸载与「上一步」也会 abort，但不能走取消收尾，否则卸载后 setState，或把多视角退回改回当前步
+  const cancelControllerRef = useRef<AbortController | null>(null);
   const lastSnapshotsRef = useRef<{
     refine: ProductRetouchRefineStepSnapshot | undefined;
     multiview: ProductRetouchMultiviewStepSnapshot | undefined;
@@ -102,6 +104,21 @@ export function useProductRetouchStudio(task: ProductRetouchTaskDetail) {
     abortRef.current?.abort();
     abortRef.current = null;
   }, []);
+
+  /** 是否由用户取消了这一次请求；对上后清掉，避免下一次中止被误当成取消生成。 */
+  const takeUserCancel = useCallback((controller: AbortController) => {
+    const cancelled = cancelControllerRef.current === controller;
+    if (cancelled) cancelControllerRef.current = null;
+    return cancelled;
+  }, []);
+
+  /** 用户确认后中止当前生图。已完成的图由对应请求在中止后保留并落盘。 */
+  const cancelGenerate = useCallback(() => {
+    const current = abortRef.current;
+    if (!current) return;
+    cancelControllerRef.current = current;
+    abortCurrent();
+  }, [abortCurrent]);
 
   // 落盘与下一步/完成共用同一份动作：把当前步左栏 + 右栏整体快照入库（data: URL 由服务端转资产 URL）
   const persistRefineStep = useCallback(
@@ -139,6 +156,36 @@ export function useProductRetouchStudio(task: ProductRetouchTaskDetail) {
     [task.id, panelForm],
   );
 
+  /** 用户取消精修后：丢掉未完成占位，回到精修步并落盘已完成结果。 */
+  const settleCancelledRefine = useCallback(
+    async (images: ResultImage[]) => {
+      const kept = dropPendingImages(images);
+      setRefineImages(kept);
+      setPhase('refine');
+      try {
+        await persistRefineStep(kept);
+      } catch (err) {
+        console.error('[product-retouch] persist refine', err);
+      }
+    },
+    [persistRefineStep],
+  );
+
+  /** 用户取消多视角后：丢掉未完成占位，回到多视角步并落盘已完成结果。 */
+  const settleCancelledMultiview = useCallback(
+    async (images: ResultImage[]) => {
+      const kept = dropPendingImages(images);
+      setMultiviewImages(kept);
+      setPhase('multiview');
+      try {
+        await persistMultiviewStep(kept);
+      } catch (err) {
+        console.error('[product-retouch] persist multiview', err);
+      }
+    },
+    [persistMultiviewStep],
+  );
+
   /** 提交产品精修并消费逐张返回的 NDJSON；生成完成即落库（与下一步/完成同一动作）。 */
   const handleRefine = useCallback(async () => {
     if (!(await validateForm(panelForm))) return;
@@ -173,7 +220,10 @@ export function useProductRetouchStudio(task: ProductRetouchTaskDetail) {
         nextRefineImages = applyGenerateEvent(nextRefineImages, event);
         setRefineImages(nextRefineImages);
       });
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) {
+        if (takeUserCancel(controller)) await settleCancelledRefine(nextRefineImages);
+        return;
+      }
       setPhase('refine');
       try {
         await persistRefineStep(nextRefineImages);
@@ -181,16 +231,27 @@ export function useProductRetouchStudio(task: ProductRetouchTaskDetail) {
         console.error('[product-retouch] persist refine', err);
       }
     } catch (error) {
-      if (!isAbortError(error) && !controller.signal.aborted) {
-        console.error('[product-retouch] refine', error);
-        message.error(error instanceof Error && error.message ? error.message : GENERATE_FAILED);
-        // 仅失败时回到该生成前相位；成功路径已在 try 内 setPhase，避免 finally 在异步落盘期间覆盖用户已推进的相位
-        setPhase('refine');
+      if (isAbortError(error) || controller.signal.aborted) {
+        if (takeUserCancel(controller)) await settleCancelledRefine(nextRefineImages);
+        return;
       }
+      console.error('[product-retouch] refine', error);
+      message.error(error instanceof Error && error.message ? error.message : GENERATE_FAILED);
+      // 仅失败时回到该生成前相位；成功路径已在 try 内 setPhase，避免 finally 在异步落盘期间覆盖用户已推进的相位
+      setPhase('refine');
     } finally {
+      if (cancelControllerRef.current === controller) cancelControllerRef.current = null;
       if (abortRef.current === controller) abortRef.current = null;
     }
-  }, [abortCurrent, message, panelForm, persistRefineStep, refineImages]);
+  }, [
+    abortCurrent,
+    message,
+    panelForm,
+    persistRefineStep,
+    refineImages,
+    settleCancelledRefine,
+    takeUserCancel,
+  ]);
 
   /** 以选中的精修标准图生成产品多视角；生成完成即落库（与下一步/完成同一动作）。 */
   const handleMultiview = useCallback(async () => {
@@ -234,7 +295,10 @@ export function useProductRetouchStudio(task: ProductRetouchTaskDetail) {
         nextMultiviewImages = applyGenerateEvent(nextMultiviewImages, event);
         setMultiviewImages(nextMultiviewImages);
       });
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) {
+        if (takeUserCancel(controller)) await settleCancelledMultiview(nextMultiviewImages);
+        return;
+      }
       setPhase('multiview');
       try {
         await persistMultiviewStep(nextMultiviewImages);
@@ -242,13 +306,16 @@ export function useProductRetouchStudio(task: ProductRetouchTaskDetail) {
         console.error('[product-retouch] persist multiview', err);
       }
     } catch (error) {
-      if (!isAbortError(error) && !controller.signal.aborted) {
-        console.error('[product-retouch] multiview', error);
-        message.error(error instanceof Error && error.message ? error.message : GENERATE_FAILED);
-        // 仅失败时回到该生成前相位；成功路径已在 try 内 setPhase，避免 finally 在异步落盘期间覆盖用户已推进的相位
-        setPhase('multiview');
+      if (isAbortError(error) || controller.signal.aborted) {
+        if (takeUserCancel(controller)) await settleCancelledMultiview(nextMultiviewImages);
+        return;
       }
+      console.error('[product-retouch] multiview', error);
+      message.error(error instanceof Error && error.message ? error.message : GENERATE_FAILED);
+      // 仅失败时回到该生成前相位；成功路径已在 try 内 setPhase，避免 finally 在异步落盘期间覆盖用户已推进的相位
+      setPhase('multiview');
     } finally {
+      if (cancelControllerRef.current === controller) cancelControllerRef.current = null;
       if (abortRef.current === controller) abortRef.current = null;
     }
   }, [
@@ -259,6 +326,8 @@ export function useProductRetouchStudio(task: ProductRetouchTaskDetail) {
     persistMultiviewStep,
     refineImages,
     selectedRefineIds,
+    settleCancelledMultiview,
+    takeUserCancel,
   ]);
 
   /** 点选精修标准图：切换选中，不落盘（落盘在「下一步/完成」时进行）。 */
@@ -339,6 +408,7 @@ export function useProductRetouchStudio(task: ProductRetouchTaskDetail) {
     handleSelectRefine,
     handleRefine,
     handleMultiview,
+    cancelGenerate,
     handleNext,
     handleComplete,
     handlePrev,

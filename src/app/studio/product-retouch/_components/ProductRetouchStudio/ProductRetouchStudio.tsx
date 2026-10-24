@@ -83,6 +83,7 @@ export default function ProductRetouchStudio({ task }: ProductRetouchStudioProps
               multiviewAspectRatio={multiviewSpec.aspectRatio}
               selectedRefineIds={studio.selectedRefineIds}
               onSelectRefine={studio.handleSelectRefine}
+              onCancelGenerate={studio.cancelGenerate}
               onPrev={studio.handlePrev}
               onNext={studio.handleNext}
               onComplete={studio.handleComplete}

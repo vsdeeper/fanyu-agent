@@ -39,6 +39,7 @@ export default function ControlPanel({
   const refining = phase === 'refineGenerating';
   const multiviewGenerating = phase === 'multiviewGenerating';
   const showRefine = phase === 'refine' || refining;
+  const generating = showRefine ? refining : multiviewGenerating;
   return (
     <StudioControlPanel
       footer={
@@ -46,7 +47,8 @@ export default function ControlPanel({
           type="primary"
           block
           size="large"
-          loading={showRefine ? refining : multiviewGenerating}
+          loading={generating}
+          disabled={generating}
           onClick={showRefine ? onRefine : onMultiview}
         >
           {showRefine ? REFINE_BUTTON : MULTIVIEW_BUTTON}
