@@ -1388,6 +1388,8 @@ describe('图文配图指令', () => {
     expect(prompt).toContain('「消水肿」写成「身体感觉轻盈顺畅」');
     expect(prompt).toContain('只把违规的那几个字换成「……」');
     expect(prompt).toContain('「滋阴养血」写成「助力维持轻盈状态」');
+    expect(prompt).toContain('「调理肠胃」写成「呵护肠胃」');
+    expect(prompt).toContain('不要把「呵护肠胃」再改成别的说法');
     expect(prompt).toContain('本条高于用户额外要求与正文');
     expect(prompt).toContain('冲突时先中性改写，无法改写再删除');
     expect(prompt).not.toContain('不得出现任何病名或诊断名');
