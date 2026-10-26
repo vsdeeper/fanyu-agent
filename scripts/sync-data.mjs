@@ -162,17 +162,22 @@ function confirmPull(localChatsDir, localStudioDir) {
   });
 }
 
-/** Windows 下用 robocopy /MIR 镜像同步 */
+/**
+ * Windows 下用 robocopy /MIR 镜像同步。
+ * 直接启动 System32 里的 exe：shell 会把参数拼进 cmd 且不转义，触发 DEP0190。
+ */
 function mirrorWithRobocopy(src, dest) {
   mkdirSync(dest, { recursive: true });
+  const robocopy = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'robocopy.exe');
   const result = spawnSync(
-    'robocopy',
+    robocopy,
     [src, dest, '/MIR', '/NFL', '/NDL', '/NJH', '/NJS', '/NC', '/NS', '/NP'],
-    { shell: true, stdio: 'inherit' },
+    { stdio: 'inherit' },
   );
-  // robocopy 退出码 0–7 均表示成功
-  if (result.status !== null && result.status >= 8) {
-    process.exit(result.status);
+  // robocopy 退出码 0–7 均表示成功；status 为空表示进程没启动
+  if (result.error || result.status === null || result.status >= 8) {
+    console.error(result.error ?? `robocopy 失败，退出码 ${result.status}`);
+    process.exit(result.status ?? 1);
   }
 }
 
