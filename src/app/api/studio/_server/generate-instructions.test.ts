@@ -350,9 +350,12 @@ describe('电商生图指令', () => {
     expect(MAIN_IMAGE_COPY_TYPOGRAPHY_PROMPT).toContain('字体家族、文案配色必须整套统一');
     expect(MAIN_IMAGE_COPY_TYPOGRAPHY_PROMPT).toContain('禁止一张衬线一张无衬线');
     expect(MAIN_IMAGE_COPY_TYPOGRAPHY_PROMPT).toContain('禁止各张自选字色');
+    expect(MAIN_IMAGE_COPY_TYPOGRAPHY_PROMPT).toContain('离画面四边留出安全边距');
+    expect(MAIN_IMAGE_COPY_TYPOGRAPHY_PROMPT).toContain('场景仍铺满四边');
     expect(MAIN_IMAGE_COPY_TYPOGRAPHY_PROMPT).not.toContain('【视觉气质摘要】');
     expect(MAIN_IMAGE_COPY_TYPOGRAPHY_PROMPT).not.toContain('【文案标准参考图】');
     expect(MAIN_IMAGE_COPY_TYPOGRAPHY_WITH_REFERENCE_PROMPT).toContain('【文案标准参考图】');
+    expect(MAIN_IMAGE_COPY_TYPOGRAPHY_WITH_REFERENCE_PROMPT).toContain('离画面四边留出安全边距');
   });
 
   it('主图统一气质关闭时不贴摘要，并声明各张不必统一', () => {
