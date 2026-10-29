@@ -1318,7 +1318,7 @@ describe('图文配图指令', () => {
     expect(prompt).not.toContain('穴位标记');
   });
 
-  it('穴位或疾病正文才注入手形、穴位标记；科普口径始终注入', () => {
+  it('穴位或疾病正文才注入穴位标记；科普口径始终注入', () => {
     const body = '# 认识本穴\n\n## 取穴\n沿经找到本穴，配穴只列穴名';
     const requirement = '保留取穴板块';
     const prompt = buildImageTextPrompt(body, {
@@ -1326,10 +1326,10 @@ describe('图文配图指令', () => {
       characterRequirement: requirement,
     });
 
-    expect(prompt).toContain('优先单手特写');
     expect(prompt).toContain('穴位标记只标标题本穴');
-    expect(prompt).toContain('避免双手交叠');
-    expect(prompt).toContain('手形硬约束');
+    expect(prompt).not.toContain('优先单手特写');
+    expect(prompt).not.toContain('避免双手交叠');
+    expect(prompt).not.toContain('手形硬约束');
     expect(prompt).toContain('穴位标记硬约束');
     expect(prompt).toContain('局部特写仅在版面剩余空间充裕时可选');
     expect(prompt).toContain('空间不足或主图已够清晰则不要加');
@@ -1339,10 +1339,9 @@ describe('图文配图指令', () => {
     expect(prompt).toContain('装饰线上的光点只留在那条线上，不要画到人体的穴位标记上');
     expect(prompt).toContain('参考图里的经络装饰线（曲线、光点连线）属于装饰，必须按参考保留');
     expect(prompt).toContain('参考图里的局部特写框不是必仿元素');
-    expect(prompt).toContain('恰好 1 拇指 + 4 指共 5 指');
-    expect(prompt).toContain('食指略短于中指');
-    expect(prompt).toContain('单指拉长或畸形');
-    expect(prompt.indexOf('手形硬约束')).toBeLessThan(prompt.indexOf('留足边距'));
+    expect(prompt).not.toContain('恰好 1 拇指 + 4 指共 5 指');
+    expect(prompt).not.toContain('单指拉长或畸形');
+    expect(prompt.indexOf('穴位标记只标标题本穴')).toBeLessThan(prompt.indexOf('留足边距'));
     expect(prompt).toContain('科普口径硬约束');
     expect(prompt).toContain('全文生效');
     expect(prompt).toContain('避免形成面向读者的诊疗建议');
