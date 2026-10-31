@@ -1,11 +1,5 @@
 export const SETTINGS_MODAL_TITLE = '对话设置';
 
-export const PROVIDER_CONFIG_SECTION = '供应商配置';
-export const ADD_PROVIDER = '添加供应商';
-export const PROVIDER_FIELD = '供应商';
-export const API_KEY_FIELD = 'API Key';
-export const BASE_URL_FIELD = 'Base URL';
-
 export const CHAT_SECTION = '对话';
 export const CHAT_PROVIDER_FIELD = '对话供应商';
 export const MODEL_PRO_FIELD = 'Pro 模型';
@@ -41,14 +35,5 @@ export const IMAGE_QUALITY_LABEL: Record<string, string> = {
   max: '最高质量',
 };
 
-export const CAPABILITY_TAG_LABEL: Record<'chat' | 'generate' | 'edit', string> = {
-  chat: '对话',
-  generate: '生图',
-  edit: '改图',
-};
-
 export const SAVE_OK = '设置已保存';
-export const NEED_CHAT_PROVIDER = '请先在上方添加支持对话的供应商';
-export const DELETE_PROVIDER_CONFIRM = '确认删除该供应商配置？';
-export const DELETE_PROVIDER_OK = '删除';
-export const DELETE_PROVIDER_CANCEL = '取消';
+export const NEED_CHAT_PROVIDER = '请先在右下角添加支持对话的供应商';

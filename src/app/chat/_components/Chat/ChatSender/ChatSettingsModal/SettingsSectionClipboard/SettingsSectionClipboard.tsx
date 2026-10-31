@@ -6,11 +6,9 @@ import type { ProviderCredential } from '@/app/api/chat/_shared/chat-settings';
 import {
   COPY_BUTTON,
   COPY_FAILED,
-  COPY_PROVIDERS_SUCCESS,
   PASTE_BUTTON,
   PASTE_CONFIRM_CANCEL,
   PASTE_CONFIRM_OK,
-  PASTE_PROVIDERS_CONFIRM_DESCRIPTION,
   PASTE_EMPTY,
   PASTE_FAILED,
   copySuccess,
@@ -59,7 +57,7 @@ export default function SettingsSectionClipboard<S extends SettingsClipboardSect
     }
     try {
       await navigator.clipboard.writeText(serialized.text);
-      message.success(section === 'providers' ? COPY_PROVIDERS_SUCCESS : copySuccess(title));
+      message.success(copySuccess(title));
     } catch {
       message.error(COPY_FAILED);
     }
@@ -116,11 +114,7 @@ export default function SettingsSectionClipboard<S extends SettingsClipboardSect
           open={confirmOpen}
           placement="bottomRight"
           title={pasteConfirmTitle(title)}
-          description={
-            section === 'providers'
-              ? PASTE_PROVIDERS_CONFIRM_DESCRIPTION
-              : pasteConfirmDescription(title)
-          }
+          description={pasteConfirmDescription(title)}
           okText={PASTE_CONFIRM_OK}
           cancelText={PASTE_CONFIRM_CANCEL}
           onConfirm={handleConfirm}

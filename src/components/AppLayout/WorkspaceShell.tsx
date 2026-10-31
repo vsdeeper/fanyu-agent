@@ -2,6 +2,7 @@ import { Layout } from 'antd';
 import { usePathname } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import CollapsedBar from './CollapsedBar';
+import ProviderSettings from './ProviderSettings';
 import { useWorkspace } from './context';
 import styles from './AppLayout.module.css';
 import type { AppLayoutProps } from './types';
@@ -30,6 +31,7 @@ export default function WorkspaceShell({ chats, children }: AppLayoutProps) {
           />
         ) : null}
         <div className={styles.mainBody}>{children}</div>
+        <ProviderSettings />
       </Layout>
     </Layout>
   );

@@ -28,7 +28,7 @@ const GENERATE = {
   quality: 'max' as const,
 };
 
-function roundTrip<S extends 'providers' | 'chat' | 'generate' | 'edit'>(
+function roundTrip<S extends 'chat' | 'generate' | 'edit'>(
   section: S,
   raw: unknown,
   configs: readonly ProviderCredential[] = PROVIDERS,
@@ -40,78 +40,6 @@ function roundTrip<S extends 'providers' | 'chat' | 'generate' | 'edit'>(
 }
 
 describe('serializeSettingsSection / parseSettingsSectionPayload', () => {
-  it('供应商配置复制不带 API Key，贴回时沿用目标页已有的密钥', () => {
-    const serialized = serializeSettingsSection('providers', [
-      { provider: 'deepseek', apiKey: '  sk-from-source  ', baseUrl: ' https://api.deepseek.com ' },
-      { provider: 'laozhang', apiKey: 'sk-lz', baseUrl: 'https://api.laozhang.ai/v1' },
-    ]);
-    expect(serialized.ok).toBe(true);
-    if (!serialized.ok) return;
-    expect(serialized.text).not.toContain('apiKey');
-    expect(serialized.text).not.toContain('sk-from-source');
-    expect(serialized.text).not.toContain('sk-lz');
-
-    const parsed = parseSettingsSectionPayload(serialized.text, 'providers', [
-      { provider: 'deepseek', apiKey: 'sk-local', baseUrl: 'https://old.example' },
-    ]);
-    expect(parsed).toEqual({
-      ok: true,
-      section: 'providers',
-      value: [
-        { provider: 'deepseek', apiKey: 'sk-local', baseUrl: 'https://api.deepseek.com' },
-        { provider: 'laozhang', apiKey: '', baseUrl: 'https://api.laozhang.ai/v1' },
-      ],
-    });
-  });
-
-  it('剪贴板里自带的 API Key 不会被粘贴进来', () => {
-    const text = JSON.stringify({
-      kind: 'fanyu-chat-settings',
-      section: 'providers',
-      data: [{ provider: 'deepseek', apiKey: 'sk-leaked', baseUrl: 'https://api.deepseek.com' }],
-    });
-    expect(parseSettingsSectionPayload(text, 'providers', [])).toEqual({
-      ok: true,
-      section: 'providers',
-      value: [{ provider: 'deepseek', apiKey: '', baseUrl: 'https://api.deepseek.com' }],
-    });
-  });
-
-  it('空的供应商列表不能复制', () => {
-    expect(serializeSettingsSection('providers', [])).toEqual({
-      ok: false,
-      message: '还没有供应商配置，没有可复制的内容',
-    });
-  });
-
-  it('密钥为空时仍可复制，Base URL 为空则不行', () => {
-    const serialized = serializeSettingsSection('providers', [
-      { provider: 'deepseek', apiKey: '  ', baseUrl: 'https://api.deepseek.com' },
-    ]);
-    expect(serialized.ok).toBe(true);
-    if (!serialized.ok) return;
-    expect(serialized.text).not.toContain('apiKey');
-    expect(
-      serializeSettingsSection('providers', [
-        { provider: 'deepseek', apiKey: 'sk-ds', baseUrl: '  ' },
-      ]),
-    ).toEqual({ ok: false, message: 'DeepSeek 的 Base URL 不能为空' });
-  });
-
-  it('重复供应商不能粘贴', () => {
-    const serialized = serializeSettingsSection('providers', [PROVIDERS[0]]);
-    expect(serialized.ok).toBe(true);
-    if (!serialized.ok) return;
-    const duplicated = serialized.text.replace(
-      '"data": [',
-      `"data": [\n    ${JSON.stringify(PROVIDERS[0])},`,
-    );
-    expect(parseSettingsSectionPayload(duplicated, 'providers', [])).toEqual({
-      ok: false,
-      message: '供应商不能重复',
-    });
-  });
-
   it('对话配置带上思考强度，旧档位回落为高', () => {
     const parsed = roundTrip('chat', { ...CHAT, reasoningEffort: 'minimal' });
     expect(parsed).toMatchObject({
@@ -140,7 +68,7 @@ describe('serializeSettingsSection / parseSettingsSectionPayload', () => {
     if (!serialized.ok) return;
     expect(parseSettingsSectionPayload(serialized.text, 'chat', [PROVIDERS[2]])).toEqual({
       ok: false,
-      message: '对话供应商未在上方配置',
+      message: '对话供应商还未配置',
     });
   });
 
@@ -185,11 +113,11 @@ describe('serializeSettingsSection / parseSettingsSectionPayload', () => {
   });
 
   it('不是本页复制出来的 JSON 会被拒绝', () => {
-    expect(parseSettingsSectionPayload('这不是 JSON', 'providers', [])).toEqual({
+    expect(parseSettingsSectionPayload('这不是 JSON', 'chat', PROVIDERS)).toEqual({
       ok: false,
       message: '剪贴板内容不是有效的 JSON，请确认复制的是本页配置',
     });
-    expect(parseSettingsSectionPayload('[]', 'providers', [])).toEqual({
+    expect(parseSettingsSectionPayload('[]', 'chat', PROVIDERS)).toEqual({
       ok: false,
       message: '格式不对，请使用本页「复制」得到的配置',
     });
@@ -200,7 +128,6 @@ describe('serializeSettingsSection / parseSettingsSectionPayload', () => {
   });
 
   it('复制结果能通过整份对话设置的保存校验', () => {
-    const providers = roundTrip('providers', PROVIDERS);
     const chat = roundTrip('chat', CHAT);
     const generate = roundTrip('generate', GENERATE);
     const edit = roundTrip('edit', {
@@ -209,11 +136,11 @@ describe('serializeSettingsSection / parseSettingsSectionPayload', () => {
       size: '2K',
       quality: 'max',
     });
-    expect(providers.ok && chat.ok && generate.ok && edit.ok).toBe(true);
-    if (!providers.ok || !chat.ok || !generate.ok || !edit.ok) return;
+    expect(chat.ok && generate.ok && edit.ok).toBe(true);
+    if (!chat.ok || !generate.ok || !edit.ok) return;
 
     const payload: ChatSettingsPayload = {
-      providerConfigs: providers.value,
+      providerConfigs: PROVIDERS,
       chatProvider: chat.value.chatProvider,
       chatModels: chat.value.chatModels,
       reasoningEffort: chat.value.reasoningEffort,

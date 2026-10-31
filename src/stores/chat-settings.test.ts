@@ -53,7 +53,7 @@ const VALID: ChatSettingsPayload = {
 
 beforeEach(() => {
   memory.clear();
-  useChatSettingsStore.setState({ settings: null, hydrated: false });
+  useChatSettingsStore.setState({ providerConfigs: [], settings: null, hydrated: false });
 });
 
 describe('useChatSettingsStore', () => {
@@ -61,13 +61,75 @@ describe('useChatSettingsStore', () => {
     memory.set(CHAT_SETTINGS_STORAGE_KEY, JSON.stringify({ chatProvider: 'x' }));
     useChatSettingsStore.getState().hydrate();
     expect(useChatSettingsStore.getState().settings).toBeNull();
+    expect(useChatSettingsStore.getState().providerConfigs).toEqual([]);
     expect(useChatSettingsStore.getState().hydrated).toBe(true);
+  });
+
+  it('整份设置不合法时仍恢复供应商凭据', () => {
+    memory.set(
+      CHAT_SETTINGS_STORAGE_KEY,
+      JSON.stringify({
+        providerConfigs: [
+          { provider: 'deepseek', apiKey: '  sk  ', baseUrl: ' https://api.deepseek.com ' },
+        ],
+        chatProvider: 'nope',
+      }),
+    );
+    useChatSettingsStore.getState().hydrate();
+    expect(useChatSettingsStore.getState().settings).toBeNull();
+    expect(useChatSettingsStore.getState().providerConfigs).toEqual([
+      { provider: 'deepseek', apiKey: 'sk', baseUrl: 'https://api.deepseek.com' },
+    ]);
   });
 
   it('hydrate 时恢复合法设置', () => {
     expect(parseChatSettingsPayload(VALID).ok).toBe(true);
     memory.set(CHAT_SETTINGS_STORAGE_KEY, JSON.stringify(VALID));
     useChatSettingsStore.getState().hydrate();
+    expect(useChatSettingsStore.getState().settings).toEqual(VALID);
+    expect(useChatSettingsStore.getState().providerConfigs).toEqual(VALID.providerConfigs);
+  });
+
+  it('没有完整对话设置时仍能单独保存供应商凭据', () => {
+    const result = useChatSettingsStore
+      .getState()
+      .setProviderConfigs([
+        { provider: 'laozhang', apiKey: ' sk ', baseUrl: ' https://api.laozhang.ai/v1 ' },
+      ]);
+    expect(result).toEqual({ ok: true });
+    expect(useChatSettingsStore.getState().settings).toBeNull();
+    expect(useChatSettingsStore.getState().providerConfigs).toEqual([
+      { provider: 'laozhang', apiKey: 'sk', baseUrl: 'https://api.laozhang.ai/v1' },
+    ]);
+    expect(JSON.parse(memory.get(CHAT_SETTINGS_STORAGE_KEY)!).providerConfigs).toEqual(
+      useChatSettingsStore.getState().providerConfigs,
+    );
+  });
+
+  it('更换供应商列表后，失效的对话和生图供应商改到剩余第一项', () => {
+    useChatSettingsStore.getState().setSettings(VALID);
+    const result = useChatSettingsStore.getState().setProviderConfigs([
+      { provider: 'ark', apiKey: 'ark-key', baseUrl: 'https://ark.example' },
+      { provider: 'zhipu', apiKey: 'zp-key', baseUrl: 'https://zhipu.example' },
+    ]);
+    expect(result).toEqual({ ok: true });
+    const settings = useChatSettingsStore.getState().settings;
+    expect(settings?.chatProvider).toBe('ark');
+    expect(settings?.chatModels).toEqual(VALID.chatModels);
+    expect(settings?.generateImage.provider).toBe('ark');
+    expect(settings?.generateImage.modelId).toBe('doubao-seedream-4-5-251128');
+    expect(settings?.editImage.provider).toBe('ark');
+    expect(settings?.editImage.modelId).toBe('doubao-seedream-4-5-251128');
+  });
+
+  it('供应商凭据不完整时不写入', () => {
+    useChatSettingsStore.getState().setSettings(VALID);
+    const result = useChatSettingsStore
+      .getState()
+      .setProviderConfigs([
+        { provider: 'deepseek', apiKey: ' ', baseUrl: 'https://api.deepseek.com' },
+      ]);
+    expect(result.ok).toBe(false);
     expect(useChatSettingsStore.getState().settings).toEqual(VALID);
   });
 

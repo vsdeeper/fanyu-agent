@@ -61,7 +61,7 @@ export default function ChatSender({
   onSend,
 }: ChatSenderProps) {
   const { message } = App.useApp();
-  const { settings, updateSettings, updateChatProvider } = useChatSettings();
+  const { settings, providerConfigs, updateSettings, updateChatProvider } = useChatSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [chatId, setChatId] = useState(id);
   // 修复：Sender.Header + forceRender 让 CSSMotion 在 SSR 输出 display:none 的 header，
@@ -90,12 +90,10 @@ export default function ChatSender({
   const skillSummaries = listSkillSummaries();
   const skillSummaryById = new Map(skillSummaries.map((summary) => [summary.id, summary]));
 
-  const chatProviderOptions = listChatProviderOptions(settings?.providerConfigs ?? []).map(
-    (item) => ({
-      value: item.value,
-      label: PROVIDER_LABELS[item.value],
-    }),
-  );
+  const chatProviderOptions = listChatProviderOptions(providerConfigs).map((item) => ({
+    value: item.value,
+    label: PROVIDER_LABELS[item.value],
+  }));
 
   // 切换会话：清空附件，避免跨会话误发
   if (id !== chatId) {
@@ -317,7 +315,7 @@ export default function ChatSender({
                   return;
                 }
                 if (chatProviderOptions.length === 0) {
-                  message.warning('请先在设置中添加支持对话的供应商');
+                  message.warning('请先在右下角添加支持对话的供应商');
                   setSettingsOpen(true);
                   return;
                 }

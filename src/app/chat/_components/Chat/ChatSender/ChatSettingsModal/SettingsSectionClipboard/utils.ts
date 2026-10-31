@@ -5,8 +5,6 @@ import {
   IMAGE_MODELS_BY_PROVIDER,
   IMAGE_QUALITY_VALUES,
   IMAGE_SIZE_VALUES,
-  PROVIDER_KINDS,
-  PROVIDER_LABELS,
   ZHIPU_REASONING_EFFORTS,
   defaultImageQualityForModel,
   defaultImageSizeForModel,
@@ -21,12 +19,9 @@ import {
   type ImageSettingsProvider,
   type ImageSizeValue,
   type ProviderCredential,
-  type ProviderKind,
 } from '@/app/api/chat/_shared/chat-settings';
 
 import {
-  EMPTY_PROVIDERS_COPY,
-  EMPTY_PROVIDERS_PASTE,
   INVALID_JSON,
   INVALID_SHAPE,
   PASTE_EMPTY,
@@ -45,8 +40,6 @@ const LEGACY_DEEPSEEK_REASONING_EFFORTS = new Set(['minimal', 'medium', 'xhigh']
 
 const IMAGE_SECTIONS = new Set<SettingsClipboardSection>(['generate', 'edit']);
 
-type Intent = 'copy' | 'paste';
-
 export type SerializeSettingsSectionResult =
   { ok: true; text: string } | { ok: false; message: string };
 
@@ -61,14 +54,6 @@ export function serializeSettingsSection(
   section: SettingsClipboardSection,
   raw: unknown,
 ): SerializeSettingsSectionResult {
-  if (section === 'providers') {
-    const rows = readProviderRows(raw, 'copy');
-    if (!rows.ok) return rows;
-    return {
-      ok: true,
-      text: JSON.stringify({ kind: CLIPBOARD_KIND, section, data: rows.value }, null, 2),
-    };
-  }
   const normalized = normalizeSection(section, raw);
   if (!normalized.ok) return normalized;
   return {
@@ -121,19 +106,9 @@ function normalizeForPaste(
   raw: unknown,
   providerConfigs: readonly ProviderCredential[],
 ):
-  | { ok: true; section: 'providers'; value: ProviderCredential[] }
   | { ok: true; section: 'chat'; value: ChatClipboardValue }
   | { ok: true; section: 'generate' | 'edit'; value: ImageCapabilityConfig }
   | { ok: false; message: string } {
-  if (target === 'providers') {
-    const rows = readProviderRows(raw, 'paste');
-    if (!rows.ok) return rows;
-    return {
-      ok: true,
-      section: 'providers',
-      value: attachLocalApiKeys(rows.value, providerConfigs),
-    };
-  }
   if (target === 'chat') {
     const normalized = normalizeChat(raw, providerConfigs);
     if (!normalized.ok) return normalized;
@@ -145,61 +120,13 @@ function normalizeForPaste(
 }
 
 function normalizeSection(
-  section: Exclude<SettingsClipboardSection, 'providers'>,
+  section: SettingsClipboardSection,
   raw: unknown,
 ):
   | { ok: true; value: SettingsClipboardData[SettingsClipboardSection] }
   | { ok: false; message: string } {
   if (section === 'chat') return normalizeChat(raw, undefined);
   return normalizeImage(section, raw, undefined);
-}
-
-type ProviderClipboardRow = { provider: ProviderKind; baseUrl: string };
-
-/**
- * 供应商块只保留供应商和 Base URL。
- * 不读、不写 apiKey：复制不会把密钥放进剪贴板，粘贴也不采用剪贴板里自带的密钥。
- */
-function readProviderRows(
-  raw: unknown,
-  intent: Intent,
-): { ok: true; value: ProviderClipboardRow[] } | { ok: false; message: string } {
-  if (raw == null || (Array.isArray(raw) && raw.length === 0)) {
-    return {
-      ok: false,
-      message: intent === 'copy' ? EMPTY_PROVIDERS_COPY : EMPTY_PROVIDERS_PASTE,
-    };
-  }
-  if (!Array.isArray(raw)) return { ok: false, message: '供应商配置无效' };
-
-  const value: ProviderClipboardRow[] = [];
-  const seen = new Set<ProviderKind>();
-  for (const row of raw) {
-    if (!isRecord(row)) return { ok: false, message: '供应商配置无效' };
-    if (!isProviderKind(row.provider)) {
-      return { ok: false, message: row.provider == null ? '请选择供应商' : '未知供应商' };
-    }
-    const baseUrl = nonEmptyString(row.baseUrl);
-    if (!baseUrl) {
-      return { ok: false, message: `${PROVIDER_LABELS[row.provider]} 的 Base URL 不能为空` };
-    }
-    if (seen.has(row.provider)) return { ok: false, message: '供应商不能重复' };
-    seen.add(row.provider);
-    value.push({ provider: row.provider, baseUrl });
-  }
-  return { ok: true, value };
-}
-
-/** 同一供应商沿用目标页已有的 Key；目标页没有的留空，等用户填写。 */
-function attachLocalApiKeys(
-  rows: readonly ProviderClipboardRow[],
-  existing: readonly ProviderCredential[],
-): ProviderCredential[] {
-  return rows.map((row) => ({
-    provider: row.provider,
-    baseUrl: row.baseUrl,
-    apiKey: nonEmptyString(findCredential(existing, row.provider)?.apiKey) ?? '',
-  }));
 }
 
 /**
@@ -219,7 +146,7 @@ function normalizeChat(
     return { ok: false, message: '所选供应商不支持对话' };
   }
   if (providerConfigs && !findCredential(providerConfigs, raw.chatProvider)) {
-    return { ok: false, message: '对话供应商未在上方配置' };
+    return { ok: false, message: '对话供应商还未配置' };
   }
 
   const modelsRaw = isRecord(raw.chatModels) ? raw.chatModels : null;
@@ -258,7 +185,7 @@ function normalizeImage(
     return { ok: false, message: `所选供应商不支持${label}` };
   }
   if (providerConfigs && !findCredential(providerConfigs, raw.provider)) {
-    return { ok: false, message: `${label}供应商未在上方配置` };
+    return { ok: false, message: `${label}供应商还未配置` };
   }
 
   const modelId = nonEmptyString(raw.modelId);
@@ -347,10 +274,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isSection(value: unknown): value is SettingsClipboardSection {
   return typeof value === 'string' && value in SECTION_LABEL;
-}
-
-function isProviderKind(value: unknown): value is ProviderKind {
-  return typeof value === 'string' && (PROVIDER_KINDS as readonly string[]).includes(value);
 }
 
 function isChatProviderId(value: unknown): value is ChatProviderId {

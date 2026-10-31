@@ -1,19 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
-import {
-  App,
-  Button,
-  Col,
-  Divider,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Row,
-  Select,
-  Space,
-  Tag,
-} from 'antd';
+import { App, Form, Input, Modal, Select } from 'antd';
 
 import {
   DEEPSEEK_REASONING_EFFORTS,
@@ -23,8 +9,6 @@ import {
   imageModelQualityPresets,
   imageModelSizePresets,
   imageModelSupportsQuality,
-  PROVIDER_CAPABILITIES,
-  PROVIDER_KINDS,
   PROVIDER_LABELS,
   ZHIPU_REASONING_EFFORTS,
   type ChatProviderId,
@@ -34,18 +18,12 @@ import {
   type ImageSizeValue,
   type ProviderKind,
 } from '@/app/api/chat/_shared/chat-settings';
+import { useChatSettingsStore } from '@/stores/chat-settings';
 import { listCapabilityProviderOptions, listChatProviderOptions } from '../chat-settings';
 import SettingsSectionClipboard from './SettingsSectionClipboard';
 import {
-  ADD_PROVIDER,
-  API_KEY_FIELD,
-  BASE_URL_FIELD,
-  CAPABILITY_TAG_LABEL,
   CHAT_PROVIDER_FIELD,
   CHAT_SECTION,
-  DELETE_PROVIDER_CANCEL,
-  DELETE_PROVIDER_CONFIRM,
-  DELETE_PROVIDER_OK,
   EDIT_SECTION,
   GENERATE_SECTION,
   IMAGE_MODEL_FIELD,
@@ -58,14 +36,11 @@ import {
   MODEL_MINI_FIELD,
   MODEL_PRO_FIELD,
   NEED_CHAT_PROVIDER,
-  PROVIDER_CONFIG_SECTION,
-  PROVIDER_FIELD,
   REASONING_EFFORT_LABEL,
   REASONING_FIELD,
   SAVE_OK,
   SETTINGS_MODAL_TITLE,
 } from './constants';
-import styles from './ChatSettingsModal.module.css';
 
 type ChatSettingsModalProps = {
   open: boolean;
@@ -115,26 +90,7 @@ const EMPTY_SETTINGS_FORM: FormValues = {
   },
 };
 
-function providerSelectLabel(kind: ProviderKind) {
-  const caps = PROVIDER_CAPABILITIES[kind];
-  return (
-    <Space size={4}>
-      <span>{PROVIDER_LABELS[kind]}</span>
-      {caps.map((cap) => (
-        <Tag key={cap} style={{ marginInlineEnd: 0 }}>
-          {CAPABILITY_TAG_LABEL[cap]}
-        </Tag>
-      ))}
-    </Space>
-  );
-}
-
-const PROVIDER_OPTIONS = PROVIDER_KINDS.map((kind) => ({
-  value: kind,
-  label: providerSelectLabel(kind),
-}));
-
-/** 对话设置 Modal：顶部可自增供应商凭据 + 对话/生图/改图能力选型 */
+/** 对话设置 Modal：对话 / 生图 / 改图选型。供应商凭据在右下角全局配置。 */
 export default function ChatSettingsModal({
   open,
   settings,
@@ -143,9 +99,7 @@ export default function ChatSettingsModal({
 }: ChatSettingsModalProps) {
   const { message } = App.useApp();
   const [form] = Form.useForm<FormValues>();
-
-  const providerConfigs =
-    Form.useWatch('providerConfigs', form) ?? EMPTY_SETTINGS_FORM.providerConfigs;
+  const providerConfigs = useChatSettingsStore((state) => state.providerConfigs);
   const chatProvider = Form.useWatch('chatProvider', form) as ChatProviderId | undefined;
   const generateProvider = Form.useWatch(['generateImage', 'provider'], form) as
     ImageSettingsProvider | undefined;
@@ -302,11 +256,11 @@ export default function ChatSettingsModal({
       onOk={async () => {
         try {
           const values = await form.validateFields();
-          if (!values.chatProvider) {
+          if (providerConfigs.length === 0 || !values.chatProvider) {
             message.warning(NEED_CHAT_PROVIDER);
             return;
           }
-          onSave(values);
+          onSave({ ...values, providerConfigs });
           message.success(SAVE_OK);
           onOpenChange(false);
         } catch {
@@ -316,127 +270,6 @@ export default function ChatSettingsModal({
     >
       <Form form={form} layout="vertical" preserve={false}>
         <SettingsSectionClipboard
-          title={PROVIDER_CONFIG_SECTION}
-          section="providers"
-          readValue={() => form.getFieldValue('providerConfigs')}
-          readProviderConfigs={() => form.getFieldValue('providerConfigs') ?? []}
-          onPaste={(value) => {
-            form.setFieldValue('providerConfigs', value);
-          }}
-        />
-        <Form.List name="providerConfigs">
-          {(fields, { add, remove }) => {
-            const selectedProviders = new Set(
-              (providerConfigs as { provider?: ProviderKind }[])
-                .map((row) => row?.provider)
-                .filter((value): value is ProviderKind => Boolean(value)),
-            );
-            const unusedProviders = PROVIDER_KINDS.filter((kind) => !selectedProviders.has(kind));
-
-            return (
-              <>
-                {fields.map(({ key, name, ...restField }, index) => {
-                  const currentProvider = (providerConfigs as { provider?: ProviderKind }[])[name]
-                    ?.provider;
-                  const rowOptions = PROVIDER_OPTIONS.map((option) => ({
-                    ...option,
-                    disabled:
-                      option.value !== currentProvider && selectedProviders.has(option.value),
-                  }));
-
-                  return (
-                    <div key={key}>
-                      {index > 0 ? <Divider className={styles.providerDivider} /> : null}
-                      <div className={styles.providerRow}>
-                        <div className={styles.providerFields}>
-                          <Row gutter={[12, 0]} wrap>
-                            <Col xs={24} sm={8} md={6} flex="1 1 160px">
-                              <Form.Item
-                                {...restField}
-                                name={[name, 'provider']}
-                                label={PROVIDER_FIELD}
-                                rules={[{ required: true, message: '请选择供应商' }]}
-                              >
-                                <Select
-                                  options={rowOptions}
-                                  optionLabelProp="label"
-                                  labelRender={(option) =>
-                                    PROVIDER_LABELS[option.value as ProviderKind] ??
-                                    String(option.value)
-                                  }
-                                />
-                              </Form.Item>
-                            </Col>
-                            <Col xs={24} sm={16} md={8} flex="1 1 200px">
-                              <Form.Item
-                                {...restField}
-                                name={[name, 'apiKey']}
-                                label={API_KEY_FIELD}
-                                rules={[{ required: true, message: '请填写 API Key' }]}
-                              >
-                                <Input.Password autoComplete="off" />
-                              </Form.Item>
-                            </Col>
-                            <Col xs={24} sm={24} md={10} flex="2 1 240px">
-                              <Form.Item
-                                {...restField}
-                                name={[name, 'baseUrl']}
-                                label={BASE_URL_FIELD}
-                                rules={[{ required: true, message: '请填写 Base URL' }]}
-                              >
-                                <Input
-                                  placeholder={
-                                    currentProvider === 'apiyi'
-                                      ? 'https://api.apiyi.com/v1'
-                                      : undefined
-                                  }
-                                />
-                              </Form.Item>
-                            </Col>
-                          </Row>
-                        </div>
-                        <div className={styles.deleteCol}>
-                          <Popconfirm
-                            title={DELETE_PROVIDER_CONFIRM}
-                            okText={DELETE_PROVIDER_OK}
-                            cancelText={DELETE_PROVIDER_CANCEL}
-                            okButtonProps={{ danger: true }}
-                            onConfirm={() => remove(name)}
-                          >
-                            <Button
-                              type="text"
-                              danger
-                              shape="circle"
-                              icon={<DeleteOutlined />}
-                              aria-label="删除供应商"
-                            />
-                          </Popconfirm>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-                <Button
-                  type="dashed"
-                  disabled={unusedProviders.length === 0}
-                  onClick={() =>
-                    add({
-                      provider: unusedProviders[0] ?? 'deepseek',
-                      apiKey: '',
-                      baseUrl: '',
-                    })
-                  }
-                  block
-                  icon={<PlusOutlined />}
-                >
-                  {ADD_PROVIDER}
-                </Button>
-              </>
-            );
-          }}
-        </Form.List>
-
-        <SettingsSectionClipboard
           title={CHAT_SECTION}
           section="chat"
           readValue={() => ({
@@ -444,7 +277,7 @@ export default function ChatSettingsModal({
             chatModels: form.getFieldValue('chatModels'),
             reasoningEffort: form.getFieldValue('reasoningEffort'),
           })}
-          readProviderConfigs={() => form.getFieldValue('providerConfigs') ?? []}
+          readProviderConfigs={() => useChatSettingsStore.getState().providerConfigs}
           onPaste={(value) => {
             form.setFieldValue('chatProvider', value.chatProvider);
             form.setFieldValue('chatModels', value.chatModels);
@@ -494,7 +327,7 @@ export default function ChatSettingsModal({
           title={GENERATE_SECTION}
           section="generate"
           readValue={() => form.getFieldValue('generateImage')}
-          readProviderConfigs={() => form.getFieldValue('providerConfigs') ?? []}
+          readProviderConfigs={() => useChatSettingsStore.getState().providerConfigs}
           onPaste={(value) => {
             form.setFieldValue('generateImage', value);
           }}
@@ -543,7 +376,7 @@ export default function ChatSettingsModal({
           title={EDIT_SECTION}
           section="edit"
           readValue={() => form.getFieldValue('editImage')}
-          readProviderConfigs={() => form.getFieldValue('providerConfigs') ?? []}
+          readProviderConfigs={() => useChatSettingsStore.getState().providerConfigs}
           onPaste={(value) => {
             form.setFieldValue('editImage', value);
           }}

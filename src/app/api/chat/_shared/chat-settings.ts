@@ -277,23 +277,23 @@ function nonEmptyString(value: unknown): string | null {
   return trimmed ? trimmed : null;
 }
 
+export type ParseProviderConfigsResult =
+  { ok: true; providerConfigs: ProviderCredential[] } | { ok: false; message: string };
+
 export type ParseChatSettingsResult =
   { ok: true; settings: ChatSettingsPayload } | { ok: false; message: string };
 
-/** 校验并规范化客户端 settings；失败返回中文可读原因 */
-export function parseChatSettingsPayload(raw: unknown): ParseChatSettingsResult {
-  if (!raw || typeof raw !== 'object') {
-    return { ok: false, message: '缺少对话设置' };
-  }
-  const body = raw as Record<string, unknown>;
-
-  if (!Array.isArray(body.providerConfigs) || body.providerConfigs.length === 0) {
-    return { ok: false, message: '请至少配置一个供应商' };
-  }
+/**
+ * 校验供应商凭据列表。空数组合法（全局配置可以先清空）。
+ * 同名供应商只保留第一条，与整份对话设置的解析一致。
+ */
+export function parseProviderConfigs(raw: unknown): ParseProviderConfigsResult {
+  if (raw == null) return { ok: true, providerConfigs: [] };
+  if (!Array.isArray(raw)) return { ok: false, message: '供应商配置无效' };
 
   const providerConfigs: ProviderCredential[] = [];
   const seen = new Set<ProviderKind>();
-  for (const row of body.providerConfigs) {
+  for (const row of raw) {
     if (!row || typeof row !== 'object') {
       return { ok: false, message: '供应商配置无效' };
     }
@@ -313,6 +313,22 @@ export function parseChatSettingsPayload(raw: unknown): ParseChatSettingsResult 
     seen.add(record.provider);
     providerConfigs.push({ provider: record.provider, apiKey, baseUrl });
   }
+  return { ok: true, providerConfigs };
+}
+
+/** 校验并规范化客户端 settings；失败返回中文可读原因 */
+export function parseChatSettingsPayload(raw: unknown): ParseChatSettingsResult {
+  if (!raw || typeof raw !== 'object') {
+    return { ok: false, message: '缺少对话设置' };
+  }
+  const body = raw as Record<string, unknown>;
+
+  const parsedProviders = parseProviderConfigs(body.providerConfigs);
+  if (!parsedProviders.ok) return parsedProviders;
+  if (parsedProviders.providerConfigs.length === 0) {
+    return { ok: false, message: '请至少配置一个供应商' };
+  }
+  const providerConfigs = parsedProviders.providerConfigs;
 
   if (!isChatProviderId(body.chatProvider)) {
     return { ok: false, message: '请选择对话供应商' };
