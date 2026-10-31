@@ -59,6 +59,7 @@ import {
   NEED_CHAT_PROVIDER,
   PROVIDER_CONFIG_SECTION,
   PROVIDER_FIELD,
+  REASONING_EFFORT_LABEL,
   REASONING_FIELD,
   SAVE_OK,
   SETTINGS_MODAL_TITLE,
@@ -461,7 +462,7 @@ export default function ChatSettingsModal({
               options={(chatProvider === 'deepseek'
                 ? DEEPSEEK_REASONING_EFFORTS
                 : ZHIPU_REASONING_EFFORTS
-              ).map((value) => ({ value, label: value }))}
+              ).map((value) => ({ value, label: REASONING_EFFORT_LABEL[value] }))}
             />
           </Form.Item>
         ) : null}

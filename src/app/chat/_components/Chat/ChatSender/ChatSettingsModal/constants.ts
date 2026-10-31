@@ -13,6 +13,13 @@ export const MODEL_LITE_FIELD = 'Lite 模型';
 export const MODEL_MINI_FIELD = 'Mini 模型';
 export const REASONING_FIELD = '思考强度';
 
+export const REASONING_EFFORT_LABEL: Record<'none' | 'low' | 'high' | 'max', string> = {
+  none: '关闭',
+  low: '低',
+  high: '高',
+  max: '最高',
+};
+
 export const GENERATE_SECTION = '生图';
 export const EDIT_SECTION = '改图';
 export const IMAGE_PROVIDER_FIELD = '供应商';
