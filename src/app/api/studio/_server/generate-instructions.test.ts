@@ -1392,6 +1392,9 @@ describe('图文配图指令', () => {
     expect(prompt).toContain('不得保留「补肾」');
     expect(prompt).toContain('「调肝补肾」写成「调肝」');
     expect(prompt).toContain('不要改写成「益肾」「养肾」「温肾」「补益肾」等近义功效');
+    expect(prompt).toContain('「壮阳气」为违规表述');
+    expect(prompt).toContain('不得保留「壮阳气」');
+    expect(prompt).toContain('不要改写成「壮阳」「益阳气」「养阳气」「温阳气」等近义功效');
     expect(prompt).toContain('「排便畅通」「排便通畅」写成「日常排便规律，身体少负担」');
     expect(prompt).toContain('「消水肿」写成「身体感觉轻盈顺畅」');
     expect(prompt).toContain('只把违规的那几个字换成「……」');
