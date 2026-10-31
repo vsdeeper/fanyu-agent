@@ -35,6 +35,7 @@ import {
   type ProviderKind,
 } from '@/app/api/chat/_shared/chat-settings';
 import { listCapabilityProviderOptions, listChatProviderOptions } from '../chat-settings';
+import SettingsSectionClipboard from './SettingsSectionClipboard';
 import {
   ADD_PROVIDER,
   API_KEY_FIELD,
@@ -314,7 +315,15 @@ export default function ChatSettingsModal({
       }}
     >
       <Form form={form} layout="vertical" preserve={false}>
-        <Divider titlePlacement="start">{PROVIDER_CONFIG_SECTION}</Divider>
+        <SettingsSectionClipboard
+          title={PROVIDER_CONFIG_SECTION}
+          section="providers"
+          readValue={() => form.getFieldValue('providerConfigs')}
+          readProviderConfigs={() => form.getFieldValue('providerConfigs') ?? []}
+          onPaste={(value) => {
+            form.setFieldValue('providerConfigs', value);
+          }}
+        />
         <Form.List name="providerConfigs">
           {(fields, { add, remove }) => {
             const selectedProviders = new Set(
@@ -427,7 +436,21 @@ export default function ChatSettingsModal({
           }}
         </Form.List>
 
-        <Divider titlePlacement="start">{CHAT_SECTION}</Divider>
+        <SettingsSectionClipboard
+          title={CHAT_SECTION}
+          section="chat"
+          readValue={() => ({
+            chatProvider: form.getFieldValue('chatProvider'),
+            chatModels: form.getFieldValue('chatModels'),
+            reasoningEffort: form.getFieldValue('reasoningEffort'),
+          })}
+          readProviderConfigs={() => form.getFieldValue('providerConfigs') ?? []}
+          onPaste={(value) => {
+            form.setFieldValue('chatProvider', value.chatProvider);
+            form.setFieldValue('chatModels', value.chatModels);
+            form.setFieldValue('reasoningEffort', value.reasoningEffort);
+          }}
+        />
         <Form.Item
           name="chatProvider"
           label={CHAT_PROVIDER_FIELD}
@@ -467,7 +490,15 @@ export default function ChatSettingsModal({
           </Form.Item>
         ) : null}
 
-        <Divider titlePlacement="start">{GENERATE_SECTION}</Divider>
+        <SettingsSectionClipboard
+          title={GENERATE_SECTION}
+          section="generate"
+          readValue={() => form.getFieldValue('generateImage')}
+          readProviderConfigs={() => form.getFieldValue('providerConfigs') ?? []}
+          onPaste={(value) => {
+            form.setFieldValue('generateImage', value);
+          }}
+        />
         <Form.Item
           name={['generateImage', 'provider']}
           label={IMAGE_PROVIDER_FIELD}
@@ -508,7 +539,15 @@ export default function ChatSettingsModal({
           </Form.Item>
         ) : null}
 
-        <Divider titlePlacement="start">{EDIT_SECTION}</Divider>
+        <SettingsSectionClipboard
+          title={EDIT_SECTION}
+          section="edit"
+          readValue={() => form.getFieldValue('editImage')}
+          readProviderConfigs={() => form.getFieldValue('providerConfigs') ?? []}
+          onPaste={(value) => {
+            form.setFieldValue('editImage', value);
+          }}
+        />
         <Form.Item
           name={['editImage', 'provider']}
           label={IMAGE_PROVIDER_FIELD}

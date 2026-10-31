@@ -1,0 +1,19 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* antd 横向分割线写了 width / min-width: 100%，不覆盖会把右侧按钮挤到下一行 */
+.header :global(.ant-divider.ant-divider-horizontal) {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
