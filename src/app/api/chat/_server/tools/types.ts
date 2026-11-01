@@ -16,6 +16,8 @@ export type AgentToolContext = {
   /** 会话粘滞 skill id 数组（resolveTurnSkills 的 mergedSkillIds，只增不减）。follow-up 回合未必复激活 skill，
    * 但粘滞记录仍在，故分类展示以「激活 ∪ 粘滞」判定，避免依赖脆弱的本轮复激活 */
   stickySkillIds?: string[];
+  /** 本轮最新用户原文。生图质量不信模型自填的 quality，只从这里识别显式档位。 */
+  latestUserText?: string;
 };
 
 export type AgentToolDefinition = {

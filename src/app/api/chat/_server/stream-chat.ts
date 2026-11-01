@@ -21,7 +21,7 @@ import {
 import { generateChatTitle } from '@/app/api/chat/_server/generate-title';
 import { saveChat, updateChatTitle } from '@/app/api/chats/_server/store';
 import { selectModel } from '@/app/api/chat/_server/select-model';
-import { getFirstUserText } from '@/app/api/chat/_server/title';
+import { getFirstUserText, getLatestUserText } from '@/app/api/chat/_server/title';
 import { getLatestUserImageDataUrls } from './tools/pasted-image';
 import { createCatalogTools, getToolHints } from './tools/registry';
 import { buildSkillCatalogPrompt } from '@/lib/skills/server/catalog-prompt';
@@ -135,6 +135,7 @@ export async function streamChatResponse({
     providerHasNativeWebSearch: capabilities.usesSdkWebSearchTool,
     activatedSkillIds: turnActivatedIds,
     stickySkillIds: mergedSkillIds,
+    latestUserText: getLatestUserText(messages),
   });
   const tools = {
     ...catalogTools,

@@ -58,6 +58,16 @@ export function getFirstUserText(messages: UIMessage[]): string {
   return getMessageText(firstUser);
 }
 
+/** 取消息列表中最新一条 user 消息的原文；没有则返回空串。 */
+export function getLatestUserText(messages: UIMessage[]): string {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message?.role !== 'user') continue;
+    return getMessageText(message);
+  }
+  return '';
+}
+
 /**
  * 从用户首条原文推导规则标题：skill 用中文名，空白归一化，不硬截断。
  */

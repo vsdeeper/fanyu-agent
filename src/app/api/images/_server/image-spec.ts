@@ -311,12 +311,6 @@ export function describeImageSize(spec: ImageSpec): string {
   return `可选尺寸：${presets}（默认 ${spec.size.default}）`;
 }
 
-/** 生成工具 schema / HINT 用的质量说明文案；不支持 quality 的模型返回空串 */
-export function describeImageQuality(spec: ImageSpec): string {
-  if (!spec.quality) return '';
-  return `生成质量：${spec.quality.presets.join('、')}（默认 ${spec.quality.default}）`;
-}
-
 /**
  * 校验 quality 是否可出站：须模型支持 quality，且落在其合法档位内。
  */

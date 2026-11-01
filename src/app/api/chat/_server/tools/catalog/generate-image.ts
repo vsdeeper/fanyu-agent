@@ -15,18 +15,17 @@ import {
   resolveImageSizeSetting,
 } from '@/app/api/images/_server/router';
 import {
-  describeImageQuality,
   describeImageSize,
   getImageSpec,
   IMAGE_ASPECT_RATIO_AUTO,
   IMAGE_ASPECT_RATIOS,
-  IMAGE_QUALITY_VALUES,
   isValidImageSize,
   resolveImageQuality,
 } from '@/app/api/images/_server/image-spec';
 import { IMAGE_TOOL_INTERRUPTED_ERROR } from '@/app/api/chat/_shared/tool-errors';
 import type { ImagePurpose } from '@/app/api/chat/_shared/types';
 import { listImageGroupingSkillIds } from '@/lib/skills/server/registry';
+import { parseExplicitImageQuality } from './explicit-image-quality';
 import { resolveImageRefs, type ResolvedImageRefs } from '../resolve-image-refs';
 import type { AgentToolDefinition } from '../types';
 import { normalizeImageAssets } from './legacy-output';
@@ -139,6 +138,7 @@ ${seeSourceLine}
 - 用户明确要求透明背景、去底、抠图或 PNG alpha 时：transparent=true（GPT Image 2.5 原生支持透明 PNG）；未要求时不要传 true
 - 生成应用图标 / App Icon / logo / 标志 / 品牌标识等需要「方形满铺」的图时：prompt 必须写明背景为单一纯色、满铺到画布四边、无内缩白边/留白、无圆角或超椭圆、无投影/发光/描边边框、无纹理；图形居中置于中央约 80% 安全区。此类图标默认不透明（勿设 transparent=true），仅用户明确要透明背景时才设 true
 - 只在用户明确要求改变画面尺寸或比例时才传 size / aspectRatio（如「改成横版」「放大到 4K」）；不传 size 时用对话设置中的生图/改图尺寸，改图不传 aspectRatio 时仍保持源图比例
+- 不要传 quality。用户没写画质档位时，服务端用对话设置里的生图/改图质量；只有用户明确写出档位（如「最高质量」「质量改成 low」或「2K，3:4，最高质量」）才覆盖设置
 - 当前 skill 需要按类型分组展示图片时，每次调用显式传 type（如 main / detail / marketing）；不需要分组则不要传
 ${modelLine}
 ${sizeLine}`;
@@ -148,12 +148,6 @@ ${sizeLine}`;
 function getSizeFieldDescribe(): string {
   const configured = resolveImageModelId({ mode: 'generate' });
   return `${describeImageSize(getImageSpec(configured))}；不传时用对话设置中的生图/改图尺寸；改图不传比例时仍保持源图比例`;
-}
-
-/** quality 参数描述：按全局生图模型质量规格说明；仅支持 quality 的模型生效 */
-function getQualityFieldDescribe(): string {
-  const configured = resolveImageModelId({ mode: 'generate' });
-  return `${describeImageQuality(getImageSpec(configured))}；不传时用对话设置中的生图/改图质量；不支持 quality 的模型请在 prompt 用文字表达画质要求`;
 }
 
 const PASTE_IMAGE_EDIT_HINT =
@@ -169,6 +163,7 @@ function createGenerateImageTool(
   pastedImageDataUrls?: string[],
   activatedSkillIds?: string[],
   stickySkillIds?: string[],
+  latestUserText?: string,
 ) {
   // 本会话是否有「声明分组能力」的 skill：以「本轮激活 ∪ 会话粘滞」判定。
   // 只用本轮激活会漏掉 follow-up 回合；会话粘滞（metadata.skillIds）只增不减，覆盖此类回合。
@@ -215,7 +210,6 @@ function createGenerateImageTool(
         .describe(
           '仅当用户明确要求透明背景、去底、抠图或 PNG alpha 时为 true；GPT Image 2.5（flare/sunburst）原生支持透明 PNG',
         ),
-      quality: z.enum(IMAGE_QUALITY_VALUES).optional().describe(getQualityFieldDescribe()),
       type: z
         .string()
         .optional()
@@ -233,7 +227,6 @@ function createGenerateImageTool(
         size,
         aspectRatio,
         transparent,
-        quality,
         type,
       },
       { abortSignal },
@@ -277,9 +270,10 @@ function createGenerateImageTool(
             `[generate_image] size 已按模型规格回退: "${requestedSize}" -> "${resolvedSize}"`,
           );
         }
-        // 质量档位：工具入参优先，否则用对话设置生图/改图默认；仅支持 quality 的模型透传
+        // 修复：用户没写质量时模型仍会传 spec 缺省 xhigh（工具说明里的「默认 xhigh」），
+        // 工具入参优先会盖过设置里的最高质量 max。质量只认用户原文里的显式档位，否则用对话设置。
         const resolvedQuality = resolveImageQuality(
-          quality ?? resolveImageQualitySetting({ mode }),
+          parseExplicitImageQuality(latestUserText) ?? resolveImageQualitySetting({ mode }),
           spec,
         );
 
@@ -496,8 +490,14 @@ function createGenerateImageTool(
 
 export const generateImage: AgentToolDefinition = {
   id: 'generate_image',
-  create: ({ chatId, pastedImageDataUrls, activatedSkillIds, stickySkillIds }) =>
-    createGenerateImageTool(chatId, pastedImageDataUrls, activatedSkillIds, stickySkillIds),
+  create: ({ chatId, pastedImageDataUrls, activatedSkillIds, stickySkillIds, latestUserText }) =>
+    createGenerateImageTool(
+      chatId,
+      pastedImageDataUrls,
+      activatedSkillIds,
+      stickySkillIds,
+      latestUserText,
+    ),
   getHint: getImageSystemHint,
   getPasteHint: getPasteImageEditHint,
 };
