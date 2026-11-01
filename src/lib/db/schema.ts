@@ -290,6 +290,15 @@ export const longArticleTaskAssets = sqliteTable('long_article_task_assets', {
  * 工作室后台生图作业。多个产品共用一张表，故 task_id 是跨产品任务表的多态引用，
  * 外键表达不了这种指向，故不建 FK —— 删除任务时由各产品 task-runtime 显式删作业行。
  */
+/** AI 工作流定义。graph 为节点与连线 JSON，不含供应商密钥。 */
+export const workflows = sqliteTable('workflows', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull().unique(),
+  graph: text('graph').notNull(),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
 export const studioJobs = sqliteTable(
   'studio_jobs',
   {

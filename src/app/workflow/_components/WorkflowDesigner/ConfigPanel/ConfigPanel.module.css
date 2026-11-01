@@ -1,0 +1,36 @@
+.panel {
+  width: 360px;
+  flex-shrink: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--fanyu-color-border-secondary, #f0f0f0);
+  background: var(--fanyu-color-bg-container, #fff);
+}
+
+.switcher {
+  flex-shrink: 0;
+  padding: 12px 12px 0;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 16px 24px;
+}
+
+.empty {
+  color: var(--fanyu-color-text-secondary, #8c8c8c);
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}

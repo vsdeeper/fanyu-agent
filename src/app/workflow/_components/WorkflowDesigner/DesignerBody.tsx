@@ -1,0 +1,396 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Background,
+  Controls,
+  ReactFlow,
+  addEdge,
+  useEdgesState,
+  useNodesState,
+  useReactFlow,
+  type Connection,
+  type Edge,
+} from '@xyflow/react';
+import { ArrowLeftOutlined } from '@ant-design/icons';
+import { App, Button, Layout, Spin, Typography } from 'antd';
+import { hasApproximatePlace } from '@/app/api/geo/_shared/place';
+import type { UserLocation } from '@/app/api/geo/_shared/types';
+import { ELSE_HANDLE } from '@/app/api/workflow/_shared/constants';
+import { findRunConfigIssue, reachableNeedsLocation } from '@/app/api/workflow/_shared/run-config';
+import { createConditionNode, createLlmNode } from '@/app/api/workflow/_shared/create-node';
+import { parseWorkflowGraph, parseWorkflowName } from '@/app/api/workflow/_shared/parse-graph';
+import type {
+  WorkflowDetail,
+  WorkflowNodeData,
+  WorkflowNodeKind,
+  WorkflowViewport,
+} from '@/app/api/workflow/_shared/types';
+import { WORKFLOW_PATH } from '@/components/AppLayout/constants';
+import ModeSwitch from '@/components/ModeSwitch';
+import { useThemeMode } from '@/components/theme/theme-context';
+import { apiGet, apiPut } from '@/lib/client/api-client';
+import { getUserLocation } from '@/lib/client/user-location';
+import { useChatSettingsStore } from '@/stores/chat-settings';
+import ConfigPanel from './ConfigPanel/ConfigPanel';
+import { DESIGNER_BACK_LABEL, PALETTE_MIME, SAVE_OK } from './constants';
+import { useWorkflowRun } from './hooks/useWorkflowRun';
+import NodePalette from './NodePalette/NodePalette';
+import { workflowEdgeTypes } from './edgeTypes';
+import { consumeNodeDelete, requestNodeDeleteConfirm } from './node-delete';
+import { workflowNodeTypes } from './nodeTypes';
+import RunPanel from './RunPanel/RunPanel';
+import {
+  contentSnapshot,
+  toFlowEdge,
+  toFlowNode,
+  toStoredGraph,
+  upstreamOptions,
+  type FlowNode,
+} from './utils';
+import styles from './WorkflowDesigner.module.css';
+
+type DesignerBodyProps = {
+  workflowId: string;
+};
+
+function newEdgeId(): string {
+  const rand = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}`;
+  return `e_${rand.replace(/-/g, '').slice(0, 8)}`;
+}
+
+/** 设计页主体：左栏节点、中间画布、右栏配置或运行结果。 */
+export default function DesignerBody({ workflowId }: DesignerBodyProps) {
+  const { message } = App.useApp();
+  const router = useRouter();
+  const { mode } = useThemeMode();
+  const { screenToFlowPosition } = useReactFlow();
+  const providerConfigs = useChatSettingsStore((state) => state.providerConfigs);
+  const hydrate = useChatSettingsStore((state) => state.hydrate);
+  const [loading, setLoading] = useState(true);
+  const [missing, setMissing] = useState(false);
+  const [name, setName] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [baseline, setBaseline] = useState('');
+  const [viewport, setViewport] = useState<WorkflowViewport>({ x: 0, y: 0, zoom: 1 });
+  const [side, setSide] = useState<'config' | 'run'>('config');
+  const [inputs, setInputs] = useState<Record<string, string>>({});
+  const [configError, setConfigError] = useState<{ nodeId: string; token: number } | null>(null);
+  const [starting, setStarting] = useState(false);
+  const startingRef = useRef(false);
+  const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const runner = useWorkflowRun();
+
+  useEffect(() => {
+    hydrate();
+  }, [hydrate]);
+
+  const needsLocation = reachableNeedsLocation(nodes, edges);
+
+  useEffect(() => {
+    if (!needsLocation) return;
+    void getUserLocation();
+  }, [needsLocation]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const detail = await apiGet<WorkflowDetail>(
+          `/api/workflow/${encodeURIComponent(workflowId)}`,
+          {
+            silent: true,
+          },
+        );
+        if (cancelled) return;
+        setName(detail.name);
+        setNodes(detail.graph.nodes.map(toFlowNode));
+        setEdges(detail.graph.edges.map(toFlowEdge));
+        setViewport(detail.graph.viewport ?? { x: 0, y: 0, zoom: 1 });
+        setBaseline(contentSnapshot(detail.name, detail.graph));
+      } catch {
+        if (!cancelled) setMissing(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [setEdges, setNodes, workflowId]);
+
+  const graph = useMemo(() => toStoredGraph(nodes, edges, viewport), [edges, nodes, viewport]);
+  const dirty = contentSnapshot(name.trim(), graph) !== baseline;
+  const selected = nodes.find((node) => node.selected) ?? null;
+  const start = nodes.find((node) => node.data.kind === 'start');
+  const variables = start?.data.kind === 'start' ? start.data.variables : [];
+  const titles = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const node of nodes) map[node.id] = node.data.title;
+    return map;
+  }, [nodes]);
+  const kinds = useMemo(() => {
+    const map: Record<string, WorkflowNodeKind> = {};
+    for (const node of nodes) map[node.id] = node.data.kind;
+    return map;
+  }, [nodes]);
+  const endOutputs = useMemo(() => {
+    const refs: { endNodeId: string; sourceNodeId: string; sourceField: string }[] = [];
+    for (const node of nodes) {
+      if (node.data.kind !== 'end') continue;
+      for (const output of node.data.outputs) {
+        refs.push({
+          endNodeId: node.id,
+          sourceNodeId: output.sourceNodeId,
+          sourceField: output.sourceField,
+        });
+      }
+    }
+    return refs;
+  }, [nodes]);
+
+  const upstream = useMemo(
+    () => (selected ? upstreamOptions(graph, selected.id) : []),
+    [graph, selected],
+  );
+
+  const isValidConnection = useCallback(
+    (connection: Connection | Edge) => {
+      if (!connection.source || !connection.target || connection.source === connection.target)
+        return false;
+      const source = nodes.find((node) => node.id === connection.source);
+      const target = nodes.find((node) => node.id === connection.target);
+      if (!source || !target) return false;
+      if (source.data.kind === 'end' || target.data.kind === 'start') return false;
+      if (source.data.kind === 'condition' && !connection.sourceHandle) return false;
+      return true;
+    },
+    [nodes],
+  );
+
+  const addNode = useCallback(
+    (
+      kind: 'llm' | 'condition',
+      position = { x: 280 + nodes.length * 16, y: 80 + nodes.length * 16 },
+    ) => {
+      const created = kind === 'llm' ? createLlmNode(position) : createConditionNode(position);
+      setNodes((current) => [...current, toFlowNode(created)]);
+    },
+    [nodes.length, setNodes],
+  );
+
+  const updateSelected = (data: WorkflowNodeData) => {
+    if (!selected) return;
+    setNodes((current) =>
+      current.map((node) => (node.id === selected.id ? { ...node, data } : node)),
+    );
+    if (data.kind === 'condition') {
+      const handles = new Set([...data.cases.map((item) => item.id), ELSE_HANDLE]);
+      setEdges((current) =>
+        current.filter(
+          (edge) =>
+            edge.source !== selected.id || !edge.sourceHandle || handles.has(edge.sourceHandle),
+        ),
+      );
+    }
+  };
+
+  const save = async (): Promise<boolean> => {
+    const parsedName = parseWorkflowName(name);
+    if (!parsedName.ok) {
+      message.warning(parsedName.message);
+      return false;
+    }
+    const parsed = parseWorkflowGraph(graph);
+    if (!parsed.ok) {
+      message.warning(parsed.message);
+      return false;
+    }
+    const selectedId = selected?.id;
+    setSaving(true);
+    try {
+      const saved = await apiPut<WorkflowDetail>(
+        `/api/workflow/${encodeURIComponent(workflowId)}`,
+        {
+          name: parsedName.name,
+          graph: parsed.graph,
+        },
+      );
+      setName(saved.name);
+      setNodes(
+        saved.graph.nodes.map((node) => ({
+          ...toFlowNode(node),
+          selected: node.id === selectedId,
+        })),
+      );
+      setEdges(saved.graph.edges.map(toFlowEdge));
+      setBaseline(contentSnapshot(saved.name, saved.graph));
+      message.success(SAVE_OK);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const run = async (nextInputs: Record<string, string>) => {
+    setInputs(nextInputs);
+    const issue = findRunConfigIssue(nodes, edges);
+    // 缺模型或用户提示词时停在配置里。这两项允许先保存。
+    if (issue) {
+      message.warning(issue.message);
+      setSide('config');
+      setNodes((current) =>
+        current.map((node) => ({ ...node, selected: node.id === issue.nodeId })),
+      );
+      setConfigError((current) => ({
+        nodeId: issue.nodeId,
+        token: (current?.token ?? 0) + 1,
+      }));
+      return;
+    }
+    if (startingRef.current || runner.running) return;
+    startingRef.current = true;
+    setStarting(true);
+    try {
+      const saved = dirty ? await save() : true;
+      if (!saved) return;
+      setSide('run');
+      let userLocation: UserLocation | undefined;
+      if (reachableNeedsLocation(nodes, edges)) {
+        const location = await getUserLocation();
+        if (hasApproximatePlace(location)) userLocation = location;
+      }
+      await runner.run(workflowId, nextInputs, providerConfigs, userLocation);
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className={styles.center}>
+        <Spin />
+      </div>
+    );
+  }
+
+  if (missing) {
+    return (
+      <div className={styles.center}>
+        <Button type="link" onClick={() => router.push(WORKFLOW_PATH)}>
+          工作流不存在，返回列表
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <Layout className={styles.page}>
+      <Layout.Header className={styles.header}>
+        <Button
+          type="text"
+          icon={<ArrowLeftOutlined />}
+          shape="circle"
+          aria-label={DESIGNER_BACK_LABEL}
+          onClick={() => router.push(WORKFLOW_PATH)}
+        />
+        <Typography.Text className={styles.name} ellipsis={{ tooltip: name }}>
+          {name}
+        </Typography.Text>
+        {dirty ? (
+          <Typography.Text type="secondary" className={styles.dirty}>
+            未保存
+          </Typography.Text>
+        ) : null}
+        <div className={styles.headerSpacer} />
+        <Button loading={saving} onClick={() => void save()}>
+          保存
+        </Button>
+        <Button type="primary" onClick={() => setSide('run')}>
+          运行
+        </Button>
+        <ModeSwitch />
+      </Layout.Header>
+      <div className={styles.body}>
+        <NodePalette onAdd={(kind) => addNode(kind)} />
+        <div
+          className={styles.canvas}
+          onDragOver={(event) => {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            const kind = event.dataTransfer.getData(PALETTE_MIME);
+            if (kind !== 'llm' && kind !== 'condition') return;
+            addNode(kind, screenToFlowPosition({ x: event.clientX, y: event.clientY }));
+          }}
+        >
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={workflowNodeTypes}
+            edgeTypes={workflowEdgeTypes}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onBeforeDelete={async ({ nodes: pendingNodes }) => {
+              if (pendingNodes.length === 0) return true;
+              if (consumeNodeDelete()) return true;
+              requestNodeDeleteConfirm(pendingNodes.map((node) => node.id));
+              return false;
+            }}
+            onConnect={(connection) => {
+              setEdges((current) =>
+                addEdge(
+                  {
+                    ...connection,
+                    id: newEdgeId(),
+                    type: 'workflow',
+                    interactionWidth: 24,
+                  },
+                  current,
+                ),
+              );
+            }}
+            isValidConnection={isValidConnection}
+            defaultViewport={viewport}
+            colorMode={mode}
+            onMoveEnd={(_event, next) => setViewport(next)}
+            fitView
+            deleteKeyCode={['Backspace', 'Delete']}
+          >
+            <Background />
+            <Controls />
+          </ReactFlow>
+        </div>
+        <ConfigPanel
+          side={side}
+          onSideChange={setSide}
+          nodeId={selected?.id ?? null}
+          data={selected?.data ?? null}
+          upstream={upstream}
+          onChange={updateSelected}
+          errorToken={configError && configError.nodeId === selected?.id ? configError.token : 0}
+          run={
+            <RunPanel
+              variables={variables}
+              inputs={inputs}
+              onInput={(field, value) => setInputs((current) => ({ ...current, [field]: value }))}
+              running={runner.running || starting}
+              entries={runner.entries}
+              titles={titles}
+              kinds={kinds}
+              endOutputs={endOutputs}
+              error={runner.error}
+              onRun={(values) => void run(values)}
+              onStop={runner.stop}
+            />
+          }
+        />
+      </div>
+    </Layout>
+  );
+}

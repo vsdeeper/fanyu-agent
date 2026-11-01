@@ -10,7 +10,7 @@ import {
   GENERIC_TOOL_INTERRUPTED_ERROR,
   IMAGE_TOOL_INTERRUPTED_ERROR,
 } from '@/app/api/chat/_shared/tool-errors';
-import { getCachedUserLocation } from './location';
+import { getCachedUserLocation } from '@/lib/client/user-location';
 
 /** 提取消息 parts 中指定类型（text / reasoning）的文本 */
 export function getPartsText(

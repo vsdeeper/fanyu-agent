@@ -3,6 +3,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Conversations } from '@ant-design/x';
 import type { ConversationItemType } from '@ant-design/x/es/conversations/interface';
 import {
+  ApartmentOutlined,
   AppstoreOutlined,
   ArrowRightOutlined,
   DeleteOutlined,
@@ -11,7 +12,7 @@ import {
 } from '@ant-design/icons';
 import { Button, Layout, Typography } from 'antd';
 import { useWorkspace } from '@/components/AppLayout/context';
-import { CHAT_MANAGE_PATH, STUDIO_PATH } from './constants';
+import { CHAT_MANAGE_PATH, STUDIO_PATH, WORKFLOW_PATH } from './constants';
 import { getActiveChatIdFromPathname, getChatGroupLabel } from './utils';
 import type { ChatListItem } from '@/app/api/chats/_shared/types';
 import { apiDelete } from '@/lib/client/api-client';
@@ -31,6 +32,7 @@ export default function Sidebar({ chats }: SidebarProps) {
 
   const activeChatId = getActiveChatIdFromPathname(pathname);
   const isStudio = pathname === STUDIO_PATH || pathname.startsWith(`${STUDIO_PATH}/`);
+  const isWorkflow = pathname === WORKFLOW_PATH || pathname.startsWith(`${WORKFLOW_PATH}/`);
 
   const items = useMemo<ConversationItemType[]>(
     () =>
@@ -152,6 +154,21 @@ export default function Sidebar({ chats }: SidebarProps) {
               }}
             >
               工作室
+            </Button>
+            <Button
+              block
+              className={`${styles.navBtn} ${isWorkflow ? styles.navBtnActive : ''}`}
+              color="default"
+              variant="text"
+              size="medium"
+              icon={<ApartmentOutlined />}
+              aria-current={isWorkflow ? 'page' : undefined}
+              onClick={() => {
+                if (pathname === WORKFLOW_PATH) return;
+                goRefresh(WORKFLOW_PATH);
+              }}
+            >
+              AI 工作流
             </Button>
           </div>
 

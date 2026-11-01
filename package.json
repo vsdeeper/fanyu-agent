@@ -39,6 +39,7 @@
     "@ant-design/x": "^2.8.0",
     "@ant-design/x-markdown": "^2.9.0",
     "@antv/g6": "^5.1.1",
+    "@xyflow/react": "^12.12.0",
     "ai": "^7.0.34",
     "antd": "^6.5.1",
     "better-sqlite3": "^13.0.1",

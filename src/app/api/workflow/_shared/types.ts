@@ -1,0 +1,106 @@
+import type { ChatProviderId } from '@/app/api/chat/_shared/chat-settings';
+
+/** 节点种类：开始、大模型、条件、结束。 */
+export type WorkflowNodeKind = 'start' | 'llm' | 'condition' | 'end';
+
+/** 条件比较：等于、包含、为空、不为空。 */
+export type ConditionOperator = 'eq' | 'contains' | 'empty' | 'notEmpty';
+
+/** 开始节点的一项输入。 */
+export type StartVariable = {
+  name: string;
+  required: boolean;
+};
+
+export type StartNodeData = {
+  kind: 'start';
+  title: string;
+  variables: StartVariable[];
+};
+
+/** 大模型节点。密钥不在这里，运行时从全局供应商配置读取。 */
+export type LlmNodeData = {
+  kind: 'llm';
+  title: string;
+  provider: ChatProviderId;
+  modelId: string;
+  systemPrompt: string;
+  userPrompt: string;
+  /** 允许把本次已获得的城市带进该节点。没有城市时不生效。 */
+  useLocation: boolean;
+  /** 允许该节点联网搜索。 */
+  webSearch: boolean;
+};
+
+/** 条件的一条分支，对应一条出边的 sourceHandle。 */
+export type ConditionCase = {
+  id: string;
+  sourceNodeId: string;
+  sourceField: string;
+  operator: ConditionOperator;
+  value: string;
+};
+
+export type ConditionNodeData = {
+  kind: 'condition';
+  title: string;
+  cases: ConditionCase[];
+};
+
+/** 结束节点要展示的一个上游字段。 */
+export type EndOutput = {
+  name: string;
+  sourceNodeId: string;
+  sourceField: string;
+};
+
+export type EndNodeData = {
+  kind: 'end';
+  title: string;
+  outputs: EndOutput[];
+};
+
+export type WorkflowNodeData = StartNodeData | LlmNodeData | ConditionNodeData | EndNodeData;
+
+export type WorkflowNode = {
+  id: string;
+  type: 'workflow';
+  position: { x: number; y: number };
+  data: WorkflowNodeData;
+};
+
+export type WorkflowEdge = {
+  id: string;
+  source: string;
+  target: string;
+  sourceHandle?: string;
+};
+
+export type WorkflowViewport = {
+  x: number;
+  y: number;
+  zoom: number;
+};
+
+export type WorkflowGraph = {
+  nodes: WorkflowNode[];
+  edges: WorkflowEdge[];
+  viewport?: WorkflowViewport;
+};
+
+export type WorkflowListItem = {
+  id: string;
+  name: string;
+  updatedAt: string;
+};
+
+export type WorkflowDetail = {
+  id: string;
+  name: string;
+  graph: WorkflowGraph;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** 运行时每个节点的字符串输出。大模型固定用 text 字段。 */
+export type NodeOutputMap = Record<string, Record<string, string>>;

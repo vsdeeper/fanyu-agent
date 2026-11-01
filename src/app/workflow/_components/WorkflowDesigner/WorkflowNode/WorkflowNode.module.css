@@ -1,0 +1,60 @@
+.node {
+  position: relative;
+  width: 220px;
+  padding: 10px 12px;
+  border: 1px solid var(--fanyu-color-border, #d9d9d9);
+  border-radius: 8px;
+  background: var(--fanyu-color-bg-container, #fff);
+  color: var(--fanyu-color-text, inherit);
+}
+
+:global(.react-flow__node.selected) .node {
+  border-color: var(--fanyu-color-primary);
+}
+
+.remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--fanyu-color-border, #d9d9d9);
+  border-radius: 50%;
+  background: var(--fanyu-color-bg-container, #fff);
+  color: var(--fanyu-color-text, inherit);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.kind {
+  font-size: 12px;
+  color: var(--fanyu-color-text-secondary, #8c8c8c);
+}
+
+.title {
+  margin-top: 2px;
+  font-weight: 600;
+}
+
+.meta {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--fanyu-color-text-secondary, #8c8c8c);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.branch {
+  margin-top: 8px;
+  padding-right: 8px;
+  font-size: 12px;
+  line-height: 22px;
+  text-align: right;
+  color: var(--fanyu-color-text-secondary, #8c8c8c);
+}

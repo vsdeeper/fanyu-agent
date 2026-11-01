@@ -83,6 +83,7 @@ export default function ProviderSettings() {
   return (
     <>
       <FloatButton
+        className={styles.trigger}
         icon={<SettingOutlined />}
         tooltip={PROVIDER_SETTINGS_TITLE}
         aria-label={PROVIDER_SETTINGS_TITLE}

@@ -6,6 +6,8 @@ export const CHAT_MANAGE_PATH = '/chat/manage';
 
 export const STUDIO_PATH = '/studio';
 
+export const WORKFLOW_PATH = '/workflow';
+
 export const PRODUCT_RETOUCH_PATH = '/studio/product-retouch';
 
 export const BUSINESS_ANALYSIS_PATH = '/studio/business-analysis';

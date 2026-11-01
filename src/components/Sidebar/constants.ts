@@ -5,4 +5,5 @@ export {
   PRODUCT_MODEL_PATH,
   PRODUCT_RETOUCH_PATH,
   STUDIO_PATH,
+  WORKFLOW_PATH,
 } from '@/components/AppLayout/constants';

@@ -1,0 +1,18 @@
+.remove {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--fanyu-color-border, #d9d9d9);
+  border-radius: 50%;
+  background: var(--fanyu-color-bg-container, #fff);
+  color: var(--fanyu-color-text, inherit);
+  font-size: 10px;
+  cursor: pointer;
+  /* 标签层默认不接点击，否则叉点不到 */
+  pointer-events: all;
+}

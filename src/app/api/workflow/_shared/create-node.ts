@@ -1,0 +1,51 @@
+import type { ChatProviderId } from '@/app/api/chat/_shared/chat-settings';
+import type { WorkflowNode } from './types';
+
+function newId(prefix: string): string {
+  const rand = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}`;
+  return `${prefix}_${rand.replace(/-/g, '').slice(0, 8)}`;
+}
+
+/** 在画布上新增一个大模型节点。模型 id 留空，运行前由用户填写。 */
+export function createLlmNode(
+  position: { x: number; y: number },
+  provider: ChatProviderId = 'deepseek',
+): WorkflowNode {
+  return {
+    id: newId('llm'),
+    type: 'workflow',
+    position,
+    data: {
+      kind: 'llm',
+      title: '大模型',
+      provider,
+      modelId: '',
+      systemPrompt: '',
+      userPrompt: '',
+      useLocation: true,
+      webSearch: true,
+    },
+  };
+}
+
+/** 在画布上新增一个条件节点，默认带一条等于分支和否则出边。 */
+export function createConditionNode(position: { x: number; y: number }): WorkflowNode {
+  return {
+    id: newId('condition'),
+    type: 'workflow',
+    position,
+    data: {
+      kind: 'condition',
+      title: '条件',
+      cases: [
+        {
+          id: newId('case'),
+          sourceNodeId: '',
+          sourceField: '',
+          operator: 'eq',
+          value: '',
+        },
+      ],
+    },
+  };
+}
