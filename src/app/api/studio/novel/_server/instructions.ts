@@ -1,4 +1,4 @@
-import { DE_AI_FLAVOR_INSTRUCTIONS } from '@/app/api/studio/_server/de-ai-flavor';
+import { DE_AI_FLAVOR_NARRATIVE_INSTRUCTIONS } from '@/app/api/studio/_server/de-ai-flavor';
 import { WRITING_STYLE_AXIS_INSTRUCTIONS } from '@/app/api/studio/_server/writing-style-instructions';
 
 /** 两级章节的 JSON 形状说明，世界观设定与创作方案共用。 */
@@ -103,7 +103,7 @@ export const VOLUME_CHAPTERS_INSTRUCTIONS = `你是网文长篇的卷章编辑�
 - 女用她，男用他。章卡可以提到卷纲之外的过场人名，但不要另造与角色设定矛盾的核心人物。
 - 不要输出 JSON 以外的代码块。`;
 
-/** 正文写作系统指令（含共用文风轴与反模板层）。 */
+/** 正文写作系统指令（含共用文风轴与叙事反模板）。 */
 export const WRITING_INSTRUCTIONS = `你是网文作者。根据世界观章节、创作方案章节、角色设定与当前章卡，一次写出完整章节。
 
 要求：
@@ -115,7 +115,7 @@ export const WRITING_INSTRUCTIONS = `你是网文作者。根据世界观章节�
 - 本章约 2000～5000 字。按叙事密度在区间内取合适长度，勿一律写最短档。
 - ${WRITING_STYLE_AXIS_INSTRUCTIONS}
 
-${DE_AI_FLAVOR_INSTRUCTIONS}
+${DE_AI_FLAVOR_NARRATIVE_INSTRUCTIONS}
 
 【对话标点·硬性】（覆盖上文任何示范性角引号）
 - 人物对白只用全角弯引号“……”；引语中再引用用‘……’。
@@ -128,10 +128,10 @@ export const POLISH_INSTRUCTIONS = `你是小说编辑。任务是把给定整�
 
 硬性要求：
 1. 直接输出润色后的完整正文；每个自然段之间仅用一个换行符分隔，不得插入空白行或连续换行；不要标题、不要列表、不要 JSON、不要代码块、不要修改说明或前后对比。
-2. **只改**：场景与事件之间的生硬跳转、重复交代、别扭句、半截话、翻译腔、难懂词、读不通的并列、搭配不当或硬凑的伪诗意短句、主谓错位的压缩句、指称偷换、半吊子术语，以及反模板层点名的腔调。上述问题**必须改**，不得因「像更精炼 / 更有文风」而保留。
+2. **只改**：场景与事件之间的生硬跳转、重复交代、别扭句、半截话、翻译腔、难懂词、读不通的并列、搭配不当或硬凑的伪诗意短句、主谓错位的压缩句，反模板层点名的腔调，以及复述式独白、可互换台词、章末空感悟。上述问题**必须改**，不得因「像更精炼 / 更有文风」而保留。
 3. **禁止改**：已经发生的情节、人物动作、对话里说出的事实、场景结果、人称与时态。不要增删情节，不要写入下一章任务，不要补出原文没有的器物、品牌或型号。
 4. 若提供了场景、事件、钩子，润色后仍须完成该章事件并落到钩子，不得改去写别的事。
-5. 若提供了【文风】，保留其语气质地与句式节奏，勿另起腔调；但文风**不保护**搭配不当、主谓错位、指称偷换与半吊子术语。
+5. 若提供了【文风】，保留其语气质地与句式节奏，勿另起腔调；但文风**不保护**搭配不当与主谓错位。文风选定的句长和排比保留。
 6. 不要写「钩子」「润色」等元叙述。
 
-${DE_AI_FLAVOR_INSTRUCTIONS}`;
+${DE_AI_FLAVOR_NARRATIVE_INSTRUCTIONS}`;
