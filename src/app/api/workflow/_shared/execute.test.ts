@@ -1,10 +1,76 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultGraph } from './default-graph';
-import { executeWorkflow, matchConditionHandle, WorkflowExecutionError } from './execute';
+import {
+  executeWorkflow,
+  matchConditionHandle,
+  WorkflowExecutionError,
+  type ExecuteWorkflowResult,
+} from './execute';
 import { DUPLICATE_OUTPUT_NAME_MESSAGE, EMPTY_OUTPUT_NAME_MESSAGE } from './constants';
 import { parseWorkflowGraph } from './parse-graph';
-import { interpolateTemplate } from './template';
-import type { WorkflowGraph } from './types';
+import { displayPromptTokens, interpolateTemplate, storePromptTokens } from './template';
+import type { ConfirmMode, WorkflowGraph, WorkflowNode } from './types';
+
+function expectDone(result: ExecuteWorkflowResult) {
+  expect(result.status).toBe('done');
+  if (result.status !== 'done') throw new Error('expected done');
+  return result;
+}
+
+function llmNode(id: string, userPrompt: string): WorkflowNode {
+  return {
+    id,
+    type: 'workflow',
+    position: { x: 0, y: 0 },
+    data: {
+      kind: 'llm',
+      title: id,
+      provider: 'deepseek',
+      modelId: 'm',
+      systemPrompt: '',
+      userPrompt,
+      useLocation: false,
+      webSearch: false,
+    },
+  };
+}
+
+function confirmGraph(mode: ConfirmMode): WorkflowGraph {
+  return {
+    nodes: [
+      {
+        id: 'start',
+        type: 'workflow',
+        position: { x: 0, y: 0 },
+        data: { kind: 'start', title: '开始', variables: [{ name: 'input', required: true }] },
+      },
+      llmNode('research', '{{start.input}}'),
+      {
+        id: 'confirm',
+        type: 'workflow',
+        position: { x: 2, y: 0 },
+        data: { kind: 'confirm', title: '确认', mode },
+      },
+      llmNode('plan', '{{confirm.text}}'),
+      {
+        id: 'end',
+        type: 'workflow',
+        position: { x: 4, y: 0 },
+        data: {
+          kind: 'end',
+          title: '结束',
+          outputs: [{ name: 'result', sourceNodeId: 'plan', sourceField: 'text' }],
+        },
+      },
+    ],
+    edges: [
+      { id: 'e1', source: 'start', target: 'research' },
+      { id: 'e2', source: 'research', target: 'confirm' },
+      { id: 'e3', source: 'confirm', target: 'plan' },
+      { id: 'e4', source: 'plan', target: 'end' },
+    ],
+  };
+}
 
 describe('interpolateTemplate', () => {
   it('替换已有字段，缺失引用变成空字符串', () => {
@@ -12,6 +78,22 @@ describe('interpolateTemplate', () => {
       start: { input: '世界' },
     });
     expect(text).toBe('你好 世界 / ');
+  });
+
+  it('节点用标题、文本用中文名时也能替换', () => {
+    const text = interpolateTemplate('{{选题调研.文本}}', { llm_1: { text: '正文' } }, [
+      { id: 'llm_1', data: { title: '选题调研' } },
+    ]);
+    expect(text).toBe('正文');
+  });
+
+  it('编辑时把 id 显示成中文名，存回去仍是 id', () => {
+    const presets = [{ id: 'de-ai', label: '反AI味' }];
+    const variables = [{ value: 'llm_1.text', label: '选题调研 / 文本' }];
+    const stored = '遵守 {{de-ai}}，依据 {{llm_1.text}}';
+    const shown = displayPromptTokens(stored, presets, variables);
+    expect(shown).toBe('遵守 {{反AI味}}，依据 {{选题调研.文本}}');
+    expect(storePromptTokens(shown, presets, variables)).toBe(stored);
   });
 });
 
@@ -114,7 +196,7 @@ describe('executeWorkflow', () => {
       inputs: { input: '你好' },
       runLlm: async () => 'unused',
     });
-    expect(result.outputs).toEqual({ result: '你好' });
+    expect(expectDone(result).outputs).toEqual({ result: '你好' });
   });
 
   it('条件命中时跳过否则分支', async () => {
@@ -188,7 +270,7 @@ describe('executeWorkflow', () => {
       },
     });
     expect(seen).toEqual(['go']);
-    expect(result.outputs).toEqual({ result: '答:go' });
+    expect(expectDone(result).outputs).toEqual({ result: '答:go' });
   });
 
   it('否则分支不调用大模型', async () => {
@@ -258,7 +340,7 @@ describe('executeWorkflow', () => {
         throw new Error('should not run');
       },
     });
-    expect(result.outputs).toEqual({ result: 'no' });
+    expect(expectDone(result).outputs).toEqual({ result: 'no' });
   });
 
   it('必填输入为空时拒绝运行', async () => {
@@ -270,6 +352,93 @@ describe('executeWorkflow', () => {
         runLlm: async () => 'x',
       }),
     ).rejects.toBeInstanceOf(WorkflowExecutionError);
+  });
+
+  it('没有确认节点时一次跑完', async () => {
+    const graph = createDefaultGraph();
+    const llm = graph.nodes.find((node) => node.id === 'llm');
+    if (!llm || llm.data.kind !== 'llm') throw new Error('missing llm');
+    llm.data.modelId = 'm';
+    const result = await executeWorkflow({
+      graph,
+      inputs: { input: '你好' },
+      runLlm: async () => '答完',
+    });
+    expect(expectDone(result).outputs.result).toBe('答完');
+  });
+
+  it('选择模式停在确认节点，不调用下游模型', async () => {
+    const calls: string[] = [];
+    const result = await executeWorkflow({
+      graph: confirmGraph('choice'),
+      inputs: { input: '科普' },
+      runLlm: async ({ nodeId, user }) => {
+        calls.push(`${nodeId}:${user}`);
+        return [
+          '说明',
+          '```json',
+          '{"options":[{"id":"1","title":"讲法","detail":"先讲清楚"}]}',
+          '```',
+        ].join('\n');
+      },
+    });
+    expect(calls).toEqual(['research:科普']);
+    expect(result.status).toBe('paused');
+    if (result.status !== 'paused') return;
+    expect(result.choices).toEqual([{ id: '1', title: '讲法', detail: '先讲清楚' }]);
+    expect(result.nodeOutputs.plan).toBeUndefined();
+  });
+
+  it('恢复后下游只看到确认正文，且不再调用已完成的模型', async () => {
+    const first = await executeWorkflow({
+      graph: confirmGraph('choice'),
+      inputs: { input: '科普' },
+      runLlm: async () =>
+        ['```json', '{"options":[{"id":"1","title":"讲法","detail":"先讲清楚"}]}', '```'].join(
+          '\n',
+        ),
+    });
+    if (first.status !== 'paused') throw new Error('expected paused');
+
+    const calls: string[] = [];
+    const result = await executeWorkflow({
+      graph: confirmGraph('choice'),
+      inputs: { input: '科普' },
+      priorOutputs: first.nodeOutputs,
+      decisions: { confirm: { text: '讲法\n\n改过的说明' } },
+      runLlm: async ({ nodeId, user }) => {
+        calls.push(`${nodeId}:${user}`);
+        return '成稿';
+      },
+    });
+    expect(calls).toEqual(['plan:讲法\n\n改过的说明']);
+    expect(expectDone(result).outputs).toEqual({ result: '成稿' });
+  });
+
+  it('全文模式停住后按确认的正文继续', async () => {
+    const first = await executeWorkflow({
+      graph: confirmGraph('text'),
+      inputs: { input: '科普' },
+      runLlm: async () => '全文稿',
+    });
+    expect(first.status).toBe('paused');
+    if (first.status !== 'paused') return;
+    expect(first.preview).toBe('全文稿');
+    expect(first.choices).toBeUndefined();
+
+    const calls: string[] = [];
+    const result = await executeWorkflow({
+      graph: confirmGraph('text'),
+      inputs: { input: '科普' },
+      priorOutputs: first.nodeOutputs,
+      decisions: { confirm: { text: '全文稿' } },
+      runLlm: async ({ nodeId, user }) => {
+        calls.push(`${nodeId}:${user}`);
+        return '成稿';
+      },
+    });
+    expect(calls).toEqual(['plan:全文稿']);
+    expect(expectDone(result).outputs).toEqual({ result: '成稿' });
   });
 });
 

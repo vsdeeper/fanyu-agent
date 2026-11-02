@@ -1,7 +1,11 @@
 import { App, Card, Input, Select } from 'antd';
+import {
+  promptHasPreset,
+  type SystemPromptPreset,
+} from '@/app/api/workflow/_shared/prompt-presets';
+import { displayPromptTokens, storePromptTokens } from '@/app/api/workflow/_shared/template';
 import type { UpstreamOption } from '../../utils';
-import type { SystemPromptPreset } from '../system-prompt-presets';
-import { appendPrompt, appendPromptBlock } from '../utils';
+import { appendPrompt } from '../utils';
 import {
   INSERT_PRESET_PLACEHOLDER,
   INSERT_VARIABLE_PLACEHOLDER,
@@ -34,6 +38,7 @@ export default function PromptEditor({
 }: PromptEditorProps) {
   const { message } = App.useApp();
   const current = value ?? '';
+  const shown = displayPromptTokens(current, presets ?? [], options);
 
   return (
     <Card size="small">
@@ -48,12 +53,11 @@ export default function PromptEditor({
               onChange={(presetId: string) => {
                 const preset = presets.find((item) => item.id === presetId);
                 if (!preset) return;
-                const next = appendPromptBlock(current, preset.body);
-                if (!next.inserted) {
+                if (promptHasPreset(current, preset.id)) {
                   message.info(PRESET_ALREADY_PRESENT);
                   return;
                 }
-                onChange?.(next.text);
+                onChange?.(appendPrompt(current, `{{${preset.id}}}`));
               }}
             />
           ) : null}
@@ -67,9 +71,11 @@ export default function PromptEditor({
         </div>
         <Input.TextArea
           id={id}
-          value={value}
+          value={shown}
           autoSize={{ minRows, maxRows }}
-          onChange={(event) => onChange?.(event.target.value)}
+          onChange={(event) =>
+            onChange?.(storePromptTokens(event.target.value, presets ?? [], options))
+          }
           onBlur={onBlur}
         />
       </div>

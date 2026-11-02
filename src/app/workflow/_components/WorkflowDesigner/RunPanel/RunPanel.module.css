@@ -22,6 +22,9 @@
 
 .cardTitle {
   font-weight: 600;
+}
+
+.cardTitle:not(:last-child) {
   margin-bottom: 4px;
 }
 
@@ -57,4 +60,42 @@
 
 .error {
   color: var(--fanyu-color-error, #ff4d4f);
+}
+
+.pause {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--fanyu-color-border-secondary, #f0f0f0);
+  border-radius: 8px;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.choice {
+  padding: 8px 10px;
+  border: 1px solid var(--fanyu-color-border, #d9d9d9);
+  border-radius: 8px;
+  background: var(--fanyu-color-bg-container, #fff);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choiceOn {
+  border-color: var(--fanyu-color-primary);
+}
+
+.choiceTitle {
+  font-weight: 600;
+}
+
+.choiceDetail {
+  margin-top: 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
 }

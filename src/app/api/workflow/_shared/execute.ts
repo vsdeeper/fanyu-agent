@@ -7,10 +7,13 @@ import {
   LLM_OUTPUT_FIELD,
   RUN_STUCK_MESSAGE,
 } from './constants';
+import { parseWorkflowChoices, readIncomingText, type WorkflowChoice } from './choices';
+import { expandPromptPresets } from './prompt-presets';
 import { interpolateTemplate } from './template';
 import type {
   ConditionNodeData,
   ConditionOperator,
+  ConfirmMode,
   NodeOutputMap,
   WorkflowEdge,
   WorkflowGraph,
@@ -67,19 +70,35 @@ export function matchConditionHandle(data: ConditionNodeData, outputs: NodeOutpu
   return ELSE_HANDLE;
 }
 
+export type ExecuteWorkflowResult =
+  | { status: 'done'; outputs: Record<string, string>; nodeOutputs: NodeOutputMap }
+  | {
+      status: 'paused';
+      nodeId: string;
+      mode: ConfirmMode;
+      preview: string;
+      choices?: WorkflowChoice[];
+      nodeOutputs: NodeOutputMap;
+    };
+
 /**
  * 沿已激活的边执行一张无环图。
  * 条件节点只激活命中的出边；没走到的节点标为跳过，汇合节点要等所有还会到达的上游完成。
+ * 遇到还没有决定的确认节点时停住，不把它标成完成，也不继续下游。
+ * priorOutputs 里已有结果的节点直接跳过，恢复运行时不再调用大模型。
  */
 export async function executeWorkflow(options: {
   graph: WorkflowGraph;
   inputs: Record<string, string>;
   runLlm: RunLlm;
+  priorOutputs?: NodeOutputMap;
+  decisions?: Record<string, { text: string }>;
   signal?: AbortSignal;
   onNodeStart?: (nodeId: string) => void;
   onNodeEnd?: (nodeId: string, outputs: Record<string, string>) => void;
-}): Promise<{ outputs: Record<string, string> }> {
-  const { graph, inputs, runLlm, signal, onNodeStart, onNodeEnd } = options;
+}): Promise<ExecuteWorkflowResult> {
+  const { graph, inputs, runLlm, priorOutputs, decisions, signal, onNodeStart, onNodeEnd } =
+    options;
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   const start = graph.nodes.find((node) => node.data.kind === 'start');
   const end = graph.nodes.find((node) => node.data.kind === 'end');
@@ -96,6 +115,15 @@ export async function executeWorkflow(options: {
   const status = new Map<string, NodeStatus>(graph.nodes.map((node) => [node.id, 'pending']));
   const nodeOutputs: NodeOutputMap = {};
   const chosenHandle = new Map<string, string>();
+  for (const [nodeId, outputs] of Object.entries(priorOutputs ?? {})) {
+    const node = byId.get(nodeId);
+    if (!node) continue;
+    nodeOutputs[nodeId] = { ...outputs };
+    status.set(nodeId, 'done');
+    if (node.data.kind === 'condition' && outputs.branch) {
+      chosenHandle.set(nodeId, outputs.branch);
+    }
+  }
   const incomingOf = new Map<string, WorkflowEdge[]>();
   for (const edge of graph.edges) {
     const list = incomingOf.get(edge.target) ?? [];
@@ -123,8 +151,30 @@ export async function executeWorkflow(options: {
     onNodeEnd?.(node.id, outputs);
   };
 
-  const runNode = async (node: WorkflowNode) => {
+  const pauseAt = (node: WorkflowNode): ExecuteWorkflowResult => {
+    if (node.data.kind !== 'confirm') {
+      throw new WorkflowExecutionError(RUN_STUCK_MESSAGE);
+    }
+    const preview = readIncomingText(graph, node.id, nodeOutputs);
+    return {
+      status: 'paused',
+      nodeId: node.id,
+      mode: node.data.mode,
+      preview,
+      ...(node.data.mode === 'choice' ? { choices: parseWorkflowChoices(preview) } : {}),
+      nodeOutputs,
+    };
+  };
+
+  const runNode = async (node: WorkflowNode): Promise<ExecuteWorkflowResult | null> => {
     if (signal?.aborted) throw new WorkflowAbortedError();
+    if (node.data.kind === 'confirm') {
+      const decision = decisions?.[node.id];
+      if (!decision) return pauseAt(node);
+      onNodeStart?.(node.id);
+      finish(node, { [LLM_OUTPUT_FIELD]: decision.text });
+      return null;
+    }
     onNodeStart?.(node.id);
 
     if (node.data.kind === 'start') {
@@ -133,14 +183,22 @@ export async function executeWorkflow(options: {
         outputs[variable.name] = inputs[variable.name] ?? '';
       }
       finish(node, outputs);
-      return;
+      return null;
     }
 
     if (node.data.kind === 'llm') {
       const modelId = node.data.modelId.trim();
       if (!modelId) throw new WorkflowExecutionError(EMPTY_MODEL_MESSAGE);
-      const system = interpolateTemplate(node.data.systemPrompt, nodeOutputs);
-      const user = interpolateTemplate(node.data.userPrompt, nodeOutputs).trim();
+      const system = interpolateTemplate(
+        expandPromptPresets(node.data.systemPrompt),
+        nodeOutputs,
+        graph.nodes,
+      );
+      const user = interpolateTemplate(
+        expandPromptPresets(node.data.userPrompt),
+        nodeOutputs,
+        graph.nodes,
+      ).trim();
       if (!user) throw new WorkflowExecutionError(EMPTY_USER_PROMPT_MESSAGE);
       const text = await runLlm({
         nodeId: node.id,
@@ -152,14 +210,14 @@ export async function executeWorkflow(options: {
         webSearch: node.data.webSearch,
       });
       finish(node, { [LLM_OUTPUT_FIELD]: text });
-      return;
+      return null;
     }
 
     if (node.data.kind === 'condition') {
       const handle = matchConditionHandle(node.data, nodeOutputs);
       chosenHandle.set(node.id, handle);
       finish(node, { branch: handle });
-      return;
+      return null;
     }
 
     const outputs: Record<string, string> = {};
@@ -167,13 +225,14 @@ export async function executeWorkflow(options: {
       outputs[item.name] = readField(nodeOutputs, item.sourceNodeId, item.sourceField);
     }
     finish(node, outputs);
+    return null;
   };
 
   const maxSteps = graph.nodes.length * graph.nodes.length + 4;
   for (let step = 0; step < maxSteps; step += 1) {
     if (signal?.aborted) throw new WorkflowAbortedError();
     if (status.get(end.id) === 'done') {
-      return { outputs: nodeOutputs[end.id] ?? {} };
+      return { status: 'done', outputs: nodeOutputs[end.id] ?? {}, nodeOutputs };
     }
 
     let progressed = false;
@@ -181,7 +240,8 @@ export async function executeWorkflow(options: {
       if (status.get(node.id) !== 'pending') continue;
 
       if (node.data.kind === 'start') {
-        await runNode(node);
+        const paused = await runNode(node);
+        if (paused) return paused;
         progressed = true;
         break;
       }
@@ -195,7 +255,8 @@ export async function executeWorkflow(options: {
       if (!incoming.every(edgeResolved)) continue;
 
       if (incoming.some(edgeActive)) {
-        await runNode(node);
+        const paused = await runNode(node);
+        if (paused) return paused;
         progressed = true;
         break;
       }
@@ -206,7 +267,7 @@ export async function executeWorkflow(options: {
     }
 
     if (status.get(end.id) === 'done') {
-      return { outputs: nodeOutputs[end.id] ?? {} };
+      return { status: 'done', outputs: nodeOutputs[end.id] ?? {}, nodeOutputs };
     }
     if (!progressed) break;
   }

@@ -1,3 +1,6 @@
+import { DE_AI_FLAVOR_ARTICLE_INSTRUCTIONS } from '@/app/api/studio/_shared/de-ai-flavor';
+import { DE_AI_FLAVOR_ARTICLE_POLISH } from '@/app/api/studio/_shared/polish';
+
 export type SystemPromptPreset = {
   id: string;
   label: string;
@@ -5,18 +8,35 @@ export type SystemPromptPreset = {
 };
 
 /**
- * 大模型系统提示词可插入的预设。插入后仍可改。
- * 反AI味不绑文风轴；医疗与精修只复述各自已有口径，不带画面或批次规则。
+ * 大模型系统提示词可插入的预设。
+ * 提示词里写 `{{中文名}}`，运行时再换成正文。旧的 `{{id}}` 仍然认得。
+ * 反AI味是写作约束，润色是改已有正文；医疗与精修只复述各自已有口径，不带画面或批次规则。
  */
 export const SYSTEM_PROMPT_PRESETS: SystemPromptPreset[] = [
   {
+    id: 'workflow-options',
+    label: '输出可选项',
+    body: `正文写完后，末尾只附一个 JSON 代码块，不要在 JSON 外面再解释格式。
+
+\`\`\`json
+{
+  "options": [
+    { "id": "1", "title": "一句话标题", "detail": "按上面的要求写的自由说明" }
+  ]
+}
+\`\`\`
+
+options 给出 3～5 项，id 用短字符串且不重复。title 是一句可点选的标题。detail 写该项的具体内容，结构按用户要求组织，不要套固定栏目。`,
+  },
+  {
     id: 'de-ai',
     label: '反AI味',
-    body: `写成可以直接读的正文，不要写成模型在完成任务。
-
-不要用套话凑段，也不要写成「背景、意义、展望」。不要在段末把上一句再说一遍。
-
-材料里没有的数字、人名、品牌和引用不要编。`,
+    body: DE_AI_FLAVOR_ARTICLE_INSTRUCTIONS,
+  },
+  {
+    id: 'polish',
+    label: '润色',
+    body: DE_AI_FLAVOR_ARTICLE_POLISH,
   },
   {
     id: 'medical-compliance',
@@ -47,3 +67,36 @@ export const SYSTEM_PROMPT_PRESETS: SystemPromptPreset[] = [
 可做的只有：修复瑕疵，优化材质质感、光影、高光、阴影和边缘。背景保持简洁、明亮。与上述保真冲突时，以保真为准。`,
   },
 ];
+
+const PRESET_TOKEN = /\{\{\s*([^{}\n.]+?)\s*\}\}/g;
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function findPreset(key: string): SystemPromptPreset | undefined {
+  return SYSTEM_PROMPT_PRESETS.find((item) => item.id === key || item.label === key);
+}
+
+/** 插入预设时写入提示词的占位，用中文名，形式和变量一样。 */
+export function presetToken(id: string): string {
+  const preset = findPreset(id);
+  return `{{${preset?.label ?? id}}}`;
+}
+
+/** 提示词里是否已经有这个预设占位。中文名和旧 id 都算。 */
+export function promptHasPreset(text: string, id: string): boolean {
+  const preset = findPreset(id);
+  const keys = preset ? [preset.id, preset.label] : [id];
+  return keys.some((key) => new RegExp(`\\{\\{\\s*${escapeRegExp(key)}\\s*\\}\\}`).test(text));
+}
+
+/**
+ * 把 `{{预设中文名}}` 换成预设正文。旧的 `{{预设id}}` 同样替换。
+ * 不是预设的占位原样留下，节点字段 `{{节点.字段}}` 不在这里处理。
+ */
+export function expandPromptPresets(template: string): string {
+  return template.replace(PRESET_TOKEN, (match, key: string) => {
+    return findPreset(key.trim())?.body ?? match;
+  });
+}

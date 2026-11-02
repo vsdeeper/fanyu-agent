@@ -1,7 +1,10 @@
 import type { ChatProviderId } from '@/app/api/chat/_shared/chat-settings';
 
-/** 节点种类：开始、大模型、条件、结束。 */
-export type WorkflowNodeKind = 'start' | 'llm' | 'condition' | 'end';
+/** 节点种类：开始、大模型、条件、确认、结束。 */
+export type WorkflowNodeKind = 'start' | 'llm' | 'condition' | 'confirm' | 'end';
+
+/** 确认方式：从列表里选一项，或确认整段正文。 */
+export type ConfirmMode = 'choice' | 'text';
 
 /** 条件比较：等于、包含、为空、不为空。 */
 export type ConditionOperator = 'eq' | 'contains' | 'empty' | 'notEmpty';
@@ -47,6 +50,16 @@ export type ConditionNodeData = {
   cases: ConditionCase[];
 };
 
+/**
+ * 确认节点。不调用模型。
+ * choice 从上游正文的 options 里选一项；text 确认整段正文。
+ */
+export type ConfirmNodeData = {
+  kind: 'confirm';
+  title: string;
+  mode: ConfirmMode;
+};
+
 /** 结束节点要展示的一个上游字段。 */
 export type EndOutput = {
   name: string;
@@ -60,7 +73,8 @@ export type EndNodeData = {
   outputs: EndOutput[];
 };
 
-export type WorkflowNodeData = StartNodeData | LlmNodeData | ConditionNodeData | EndNodeData;
+export type WorkflowNodeData =
+  StartNodeData | LlmNodeData | ConditionNodeData | ConfirmNodeData | EndNodeData;
 
 export type WorkflowNode = {
   id: string;

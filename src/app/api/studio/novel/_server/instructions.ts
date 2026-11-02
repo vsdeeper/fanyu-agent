@@ -1,4 +1,5 @@
-import { DE_AI_FLAVOR_NARRATIVE_INSTRUCTIONS } from '@/app/api/studio/_server/de-ai-flavor';
+import { DE_AI_FLAVOR_NARRATIVE_INSTRUCTIONS } from '@/app/api/studio/_shared/de-ai-flavor';
+import { DE_AI_FLAVOR_NARRATIVE_POLISH } from '@/app/api/studio/_shared/polish';
 import { WRITING_STYLE_AXIS_INSTRUCTIONS } from '@/app/api/studio/_server/writing-style-instructions';
 
 /** 两级章节的 JSON 形状说明，世界观设定与创作方案共用。 */
@@ -134,4 +135,4 @@ export const POLISH_INSTRUCTIONS = `你是小说编辑。任务是把给定整�
 5. 若提供了【文风】，保留其语气质地与句式节奏，勿另起腔调；但文风**不保护**搭配不当与主谓错位。文风选定的句长和排比保留。
 6. 不要写「钩子」「润色」等元叙述。
 
-${DE_AI_FLAVOR_NARRATIVE_INSTRUCTIONS}`;
+${DE_AI_FLAVOR_NARRATIVE_POLISH}`;

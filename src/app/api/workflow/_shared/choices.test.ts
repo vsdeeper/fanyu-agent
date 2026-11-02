@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { composeChoiceText, parseWorkflowChoices } from './choices';
+
+describe('parseWorkflowChoices', () => {
+  it('解析 json 围栏里的选项', () => {
+    const text = [
+      '简报',
+      '```json',
+      '{"options":[{"id":"1","title":"讲法","detail":"先讲清楚"}]}',
+      '```',
+    ].join('\n');
+    expect(parseWorkflowChoices(text)).toEqual([{ id: '1', title: '讲法', detail: '先讲清楚' }]);
+  });
+
+  it('没有围栏时从 options 对象解析', () => {
+    const text = '前文 {"options":[{"id":"a","title":"题","detail":"详"}]}';
+    expect(parseWorkflowChoices(text)).toEqual([{ id: 'a', title: '题', detail: '详' }]);
+  });
+
+  it('空列表和缺字段都没有可选项', () => {
+    expect(parseWorkflowChoices('```json\n{"options":[]}\n```')).toEqual([]);
+    expect(
+      parseWorkflowChoices('```json\n{"options":[{"id":"1","title":"只有标题"}]}\n```'),
+    ).toEqual([]);
+    expect(parseWorkflowChoices('只有正文')).toEqual([]);
+  });
+});
+
+describe('composeChoiceText', () => {
+  it('用标题和说明拼成下游正文', () => {
+    expect(composeChoiceText({ title: '讲法', detail: '先讲清楚' })).toBe('讲法\n\n先讲清楚');
+  });
+});

@@ -299,6 +299,24 @@ export const workflows = sqliteTable('workflows', {
   updatedAt: text('updated_at').notNull(),
 });
 
+/** 工作流的一次运行。停在确认节点时靠它恢复，不存供应商密钥。 */
+export const workflowRuns = sqliteTable(
+  'workflow_runs',
+  {
+    id: text('id').primaryKey(),
+    workflowId: text('workflow_id')
+      .notNull()
+      .references(() => workflows.id, { onDelete: 'cascade' }),
+    status: text('status').notNull(),
+    inputs: text('inputs').notNull(),
+    nodeOutputs: text('node_outputs').notNull(),
+    pausedNodeId: text('paused_node_id'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [index('workflow_runs_workflow_id_idx').on(table.workflowId)],
+);
+
 export const studioJobs = sqliteTable(
   'studio_jobs',
   {

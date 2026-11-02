@@ -49,6 +49,12 @@ const conditionSchema = z.object({
   cases: z.array(conditionCaseSchema).max(12),
 });
 
+const confirmSchema = z.object({
+  kind: z.literal('confirm'),
+  title: z.string().trim().min(1).max(40),
+  mode: z.enum(['choice', 'text']),
+});
+
 const endOutputSchema = z.object({
   name: z.string().trim().min(1).max(40),
   sourceNodeId: z.string().max(64),
@@ -68,7 +74,13 @@ const nodeSchema = z.object({
     x: z.number().finite(),
     y: z.number().finite(),
   }),
-  data: z.discriminatedUnion('kind', [startSchema, llmSchema, conditionSchema, endSchema]),
+  data: z.discriminatedUnion('kind', [
+    startSchema,
+    llmSchema,
+    conditionSchema,
+    confirmSchema,
+    endSchema,
+  ]),
 });
 
 const edgeSchema = z.object({

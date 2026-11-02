@@ -28,6 +28,20 @@ export function createLlmNode(
   };
 }
 
+/** 在画布上新增一个确认节点，默认等用户从列表里选一项。 */
+export function createConfirmNode(position: { x: number; y: number }): WorkflowNode {
+  return {
+    id: newId('confirm'),
+    type: 'workflow',
+    position,
+    data: {
+      kind: 'confirm',
+      title: '确认',
+      mode: 'choice',
+    },
+  };
+}
+
 /** 在画布上新增一个条件节点，默认带一条等于分支和否则出边。 */
 export function createConditionNode(position: { x: number; y: number }): WorkflowNode {
   return {

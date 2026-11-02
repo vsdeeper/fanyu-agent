@@ -5,11 +5,11 @@ import {
   EMPTY_MODEL_MESSAGE,
   EMPTY_USER_PROMPT_MESSAGE,
 } from '@/app/api/workflow/_shared/constants';
+import { SYSTEM_PROMPT_PRESETS } from '@/app/api/workflow/_shared/prompt-presets';
 import type { LlmNodeData } from '@/app/api/workflow/_shared/types';
 import { useChatSettingsStore } from '@/stores/chat-settings';
 import type { UpstreamOption } from '../utils';
 import { USE_LOCATION_HINT, USE_LOCATION_LABEL, WEB_SEARCH_LABEL } from './constants';
-import { SYSTEM_PROMPT_PRESETS } from './system-prompt-presets';
 import PromptEditor from './PromptEditor/PromptEditor';
 import { fromLlmForm, toLlmForm, type LlmFormValues } from './utils';
 

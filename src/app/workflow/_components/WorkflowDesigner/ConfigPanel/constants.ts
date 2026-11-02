@@ -13,3 +13,6 @@ export const WEB_SEARCH_LABEL = '开启联网';
 
 export const USE_LOCATION_HINT =
   '开启后，仅当本次运行已获得城市或地区时才会带上位置。未授权、超时或没有城市时不会生效。';
+
+export const CONFIRM_MODE_HINT =
+  '选择：上游正文末尾要有 options 列表，点一项再继续。全文：确认整段正文后再继续。';

@@ -11,6 +11,7 @@ const KIND_LABEL = {
   start: '开始',
   llm: '大模型',
   condition: '条件',
+  confirm: '确认',
   end: '结束',
 } as const;
 
@@ -18,7 +19,7 @@ const KIND_LABEL = {
 export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>) {
   const { deleteElements } = useReactFlow();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const removable = data.kind === 'llm' || data.kind === 'condition';
+  const removable = data.kind === 'llm' || data.kind === 'condition' || data.kind === 'confirm';
 
   useEffect(() => subscribeNodeDeleteConfirm(id, () => setConfirmOpen(true)), [id]);
 
@@ -56,6 +57,9 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
       {data.kind === 'llm' ? (
         <div className={styles.meta}>{data.modelId.trim() || '未填写模型'}</div>
       ) : null}
+      {data.kind === 'confirm' ? (
+        <div className={styles.meta}>{data.mode === 'choice' ? '选择' : '全文'}</div>
+      ) : null}
       {data.kind === 'start' ? (
         <div className={styles.meta}>{data.variables.map((item) => item.name).join('、')}</div>
       ) : null}
@@ -89,7 +93,7 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
           </div>
         </div>
       ) : null}
-      {data.kind === 'start' || data.kind === 'llm' ? (
+      {data.kind === 'start' || data.kind === 'llm' || data.kind === 'confirm' ? (
         <Handle type="source" position={Position.Right} />
       ) : null}
     </div>

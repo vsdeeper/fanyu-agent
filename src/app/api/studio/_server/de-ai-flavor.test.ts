@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DE_AI_FLAVOR_ARTICLE_INSTRUCTIONS,
   DE_AI_FLAVOR_NARRATIVE_INSTRUCTIONS,
-} from './de-ai-flavor';
+} from '@/app/api/studio/_shared/de-ai-flavor';
 
 describe('de-ai-flavor', () => {
   it('共用核同时出现在文章段和叙事段', () => {
@@ -34,5 +34,7 @@ describe('de-ai-flavor', () => {
     expect(DE_AI_FLAVOR_NARRATIVE_INSTRUCTIONS).toContain('章末钩子');
     expect(DE_AI_FLAVOR_ARTICLE_INSTRUCTIONS).toContain('【叙事文体附加】');
     expect(DE_AI_FLAVOR_ARTICLE_INSTRUCTIONS).toContain('忽然意识到');
+    expect(DE_AI_FLAVOR_ARTICLE_INSTRUCTIONS).not.toContain('【润色】');
+    expect(DE_AI_FLAVOR_NARRATIVE_INSTRUCTIONS).not.toContain('【润色】');
   });
 });

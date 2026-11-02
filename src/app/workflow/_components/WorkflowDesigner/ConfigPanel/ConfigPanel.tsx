@@ -3,6 +3,7 @@ import { Segmented } from 'antd';
 import type { WorkflowNodeData } from '@/app/api/workflow/_shared/types';
 import type { UpstreamOption } from '../utils';
 import ConditionFields from './ConditionFields';
+import ConfirmFields from './ConfirmFields';
 import EndFields from './EndFields';
 import LlmFields from './LlmFields';
 import StartFields from './StartFields';
@@ -61,6 +62,8 @@ export default function ConfigPanel({
           />
         ) : data.kind === 'condition' ? (
           <ConditionFields key={nodeId} data={data} upstream={upstream} onChange={onChange} />
+        ) : data.kind === 'confirm' ? (
+          <ConfirmFields key={nodeId} data={data} onChange={onChange} />
         ) : (
           <EndFields key={nodeId} data={data} upstream={upstream} onChange={onChange} />
         )}

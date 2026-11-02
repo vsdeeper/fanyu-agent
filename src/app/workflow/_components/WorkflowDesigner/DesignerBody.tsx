@@ -17,7 +17,11 @@ import { hasApproximatePlace } from '@/app/api/geo/_shared/place';
 import type { UserLocation } from '@/app/api/geo/_shared/types';
 import { ELSE_HANDLE } from '@/app/api/workflow/_shared/constants';
 import { findRunConfigIssue, reachableNeedsLocation } from '@/app/api/workflow/_shared/run-config';
-import { createConditionNode, createLlmNode } from '@/app/api/workflow/_shared/create-node';
+import {
+  createConditionNode,
+  createConfirmNode,
+  createLlmNode,
+} from '@/app/api/workflow/_shared/create-node';
 import { parseWorkflowGraph, parseWorkflowName } from '@/app/api/workflow/_shared/parse-graph';
 import type {
   WorkflowDetail,
@@ -34,7 +38,7 @@ import { useChatSettingsStore } from '@/stores/chat-settings';
 import ConfigPanel from './ConfigPanel/ConfigPanel';
 import { DESIGNER_BACK_LABEL, PALETTE_MIME, SAVE_OK } from './constants';
 import { useWorkflowRun } from './hooks/useWorkflowRun';
-import NodePalette from './NodePalette/NodePalette';
+import NodePalette, { type PaletteKind } from './NodePalette/NodePalette';
 import { workflowEdgeTypes } from './edgeTypes';
 import { consumeNodeDelete, requestNodeDeleteConfirm } from './node-delete';
 import { workflowNodeTypes } from './nodeTypes';
@@ -169,11 +173,13 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   );
 
   const addNode = useCallback(
-    (
-      kind: 'llm' | 'condition',
-      position = { x: 280 + nodes.length * 16, y: 80 + nodes.length * 16 },
-    ) => {
-      const created = kind === 'llm' ? createLlmNode(position) : createConditionNode(position);
+    (kind: PaletteKind, position = { x: 280 + nodes.length * 16, y: 80 + nodes.length * 16 }) => {
+      const created =
+        kind === 'llm'
+          ? createLlmNode(position)
+          : kind === 'condition'
+            ? createConditionNode(position)
+            : createConfirmNode(position);
       setNodes((current) => [...current, toFlowNode(created)]);
     },
     [nodes.length, setNodes],
@@ -325,7 +331,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           onDrop={(event) => {
             event.preventDefault();
             const kind = event.dataTransfer.getData(PALETTE_MIME);
-            if (kind !== 'llm' && kind !== 'condition') return;
+            if (kind !== 'llm' && kind !== 'condition' && kind !== 'confirm') return;
             addNode(kind, screenToFlowPosition({ x: event.clientX, y: event.clientY }));
           }}
         >
@@ -385,8 +391,10 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
               kinds={kinds}
               endOutputs={endOutputs}
               error={runner.error}
+              paused={runner.paused}
               onRun={(values) => void run(values)}
               onStop={runner.stop}
+              onResume={(confirm) => void runner.resume(confirm)}
             />
           }
         />

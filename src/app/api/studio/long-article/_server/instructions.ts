@@ -1,4 +1,5 @@
-import { DE_AI_FLAVOR_ARTICLE_INSTRUCTIONS } from '@/app/api/studio/_server/de-ai-flavor';
+import { DE_AI_FLAVOR_ARTICLE_INSTRUCTIONS } from '@/app/api/studio/_shared/de-ai-flavor';
+import { DE_AI_FLAVOR_ARTICLE_POLISH } from '@/app/api/studio/_shared/polish';
 import { WRITING_STYLE_AXIS_INSTRUCTIONS } from '@/app/api/studio/_server/writing-style-instructions';
 
 import { DRAFT_REFERENCES_HEADING } from '../_shared/constants';
@@ -99,7 +100,7 @@ export const POLISH_INSTRUCTIONS = `你是中文编辑。任务是把给定长�
 4. 禁止引入「原因很具体」「边界要说清楚」「需要注意的是」一类元叙述或写作指令入文。
 5. 若提供了【文风】，保留其语气质地与句式节奏，勿另起腔调；但文风**不保护**搭配不当、主谓错位、指称偷换与半吊子术语。文风选定的句长和排比保留。
 
-${DE_AI_FLAVOR_ARTICLE_INSTRUCTIONS}`;
+${DE_AI_FLAVOR_ARTICLE_POLISH}`;
 
 /** 成稿配图规划系统指令：在正文中插入标注并给出槽位 prompt。 */
 export const IMAGES_INSTRUCTIONS = `你是长文配图策划。根据已定稿正文规划插图位置与生图提示词，不要改写正文叙事，不要自动出图。
