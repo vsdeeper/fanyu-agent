@@ -9,6 +9,7 @@ import type { LlmNodeData } from '@/app/api/workflow/_shared/types';
 import { useChatSettingsStore } from '@/stores/chat-settings';
 import type { UpstreamOption } from '../utils';
 import { USE_LOCATION_HINT, USE_LOCATION_LABEL, WEB_SEARCH_LABEL } from './constants';
+import { SYSTEM_PROMPT_PRESETS } from './system-prompt-presets';
 import PromptEditor from './PromptEditor/PromptEditor';
 import { fromLlmForm, toLlmForm, type LlmFormValues } from './utils';
 
@@ -90,7 +91,7 @@ export default function LlmFields({ data, upstream, onChange, errorToken }: LlmF
         <Switch />
       </Form.Item>
       <Form.Item name="systemPrompt" label="系统提示词">
-        <PromptEditor options={upstream} minRows={3} maxRows={8} />
+        <PromptEditor options={upstream} presets={SYSTEM_PROMPT_PRESETS} minRows={3} maxRows={8} />
       </Form.Item>
       <Form.Item
         name="userPrompt"

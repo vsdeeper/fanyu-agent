@@ -24,7 +24,7 @@ export function createDefaultGraph(): WorkflowGraph {
           title: '大模型',
           provider: 'deepseek',
           modelId: '',
-          systemPrompt: '使用中文简体回答。',
+          systemPrompt: '',
           userPrompt: '{{start.input}}',
           useLocation: true,
           webSearch: true,

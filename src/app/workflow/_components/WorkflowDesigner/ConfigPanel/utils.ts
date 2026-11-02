@@ -56,6 +56,20 @@ export function appendPrompt(current: string, token: string): string {
   return `${current}${token}`;
 }
 
+/**
+ * 把一段预设接到提示词后面，中间空一行。
+ * 正文里已经有同一段时不重复插入，原文保持不动。
+ */
+export function appendPromptBlock(
+  current: string,
+  block: string,
+): { text: string; inserted: boolean } {
+  if (current.includes(block)) return { text: current, inserted: false };
+  const trimmed = current.trimEnd();
+  if (!trimmed.trim()) return { text: block, inserted: true };
+  return { text: `${trimmed}\n\n${block}`, inserted: true };
+}
+
 /** 开始节点表单初始值。 */
 export function toStartForm(data: StartNodeData): StartFormValues {
   return { title: data.title, variables: data.variables };

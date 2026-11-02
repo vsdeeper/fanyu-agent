@@ -69,11 +69,11 @@ export async function runWorkflowLlm(args: {
     return await runWithChatSettings(settings, async () => {
       const runtime = getChatProviderRuntimeFor(args.provider);
       const capabilities = runtime.getCapabilities();
-      const system = args.system.trim() || '使用中文简体回答。';
-      const baseInstructions =
-        args.webSearch && !capabilities.usesSdkWebSearchTool
-          ? `${system}\n\n${deepseekWebSearch.getHint()}`
-          : system;
+      const system = args.system.trim();
+      const searchHint =
+        args.webSearch && !capabilities.usesSdkWebSearchTool ? deepseekWebSearch.getHint() : '';
+      // 留空就保持为空；只有联网提示时只发联网提示，不再补「使用中文简体回答。」
+      const baseInstructions = [system, searchHint].filter(Boolean).join('\n\n');
       const instructions = runtime.getInstructions({
         userLocation: location,
         baseInstructions,
