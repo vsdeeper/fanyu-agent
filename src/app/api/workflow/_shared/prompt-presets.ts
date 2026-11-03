@@ -1,5 +1,4 @@
 import { DE_AI_FLAVOR_ARTICLE_INSTRUCTIONS } from '@/app/api/studio/_shared/de-ai-flavor';
-import { DE_AI_FLAVOR_ARTICLE_POLISH } from '@/app/api/studio/_shared/polish';
 
 export type SystemPromptPreset = {
   id: string;
@@ -10,7 +9,7 @@ export type SystemPromptPreset = {
 /**
  * 大模型系统提示词可插入的预设。
  * 提示词里写 `{{中文名}}`，运行时再换成正文。旧的 `{{id}}` 仍然认得。
- * 反AI味是写作约束，润色是改已有正文；医疗与精修只复述各自已有口径，不带画面或批次规则。
+ * 反AI味是写作约束；医疗与精修只复述各自已有口径，不带画面或批次规则。
  */
 export const SYSTEM_PROMPT_PRESETS: SystemPromptPreset[] = [
   {
@@ -32,11 +31,6 @@ options 给出 3～5 项，id 用短字符串且不重复。title 是一句可�
     id: 'de-ai',
     label: '反AI味',
     body: DE_AI_FLAVOR_ARTICLE_INSTRUCTIONS,
-  },
-  {
-    id: 'polish',
-    label: '润色',
-    body: DE_AI_FLAVOR_ARTICLE_POLISH,
   },
   {
     id: 'medical-compliance',

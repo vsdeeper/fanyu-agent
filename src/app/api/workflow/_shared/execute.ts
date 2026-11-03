@@ -5,9 +5,16 @@ import {
   EMPTY_USER_PROMPT_MESSAGE,
   END_NOT_REACHED_MESSAGE,
   LLM_OUTPUT_FIELD,
+  WORKFLOW_CHOICES_SOURCE_FIELD,
   RUN_STUCK_MESSAGE,
 } from './constants';
-import { parseWorkflowChoices, readIncomingText, type WorkflowChoice } from './choices';
+import {
+  parseWorkflowChoices,
+  readIncomingChoiceText,
+  readIncomingText,
+  stripWorkflowChoices,
+  type WorkflowChoice,
+} from './choices';
 import { expandPromptPresets } from './prompt-presets';
 import { interpolateTemplate } from './template';
 import type {
@@ -161,7 +168,9 @@ export async function executeWorkflow(options: {
       nodeId: node.id,
       mode: node.data.mode,
       preview,
-      ...(node.data.mode === 'choice' ? { choices: parseWorkflowChoices(preview) } : {}),
+      ...(node.data.mode === 'choice'
+        ? { choices: parseWorkflowChoices(readIncomingChoiceText(graph, node.id, nodeOutputs)) }
+        : {}),
       nodeOutputs,
     };
   };
@@ -209,7 +218,10 @@ export async function executeWorkflow(options: {
         useLocation: node.data.useLocation,
         webSearch: node.data.webSearch,
       });
-      finish(node, { [LLM_OUTPUT_FIELD]: text });
+      const prose = stripWorkflowChoices(text);
+      const fields: Record<string, string> = { [LLM_OUTPUT_FIELD]: prose };
+      if (prose !== text) fields[WORKFLOW_CHOICES_SOURCE_FIELD] = text;
+      finish(node, fields);
       return null;
     }
 

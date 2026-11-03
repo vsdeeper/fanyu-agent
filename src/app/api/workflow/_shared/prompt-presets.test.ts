@@ -14,14 +14,6 @@ describe('expandPromptPresets', () => {
   it('不认识的占位保持原样，旧 id 仍能展开', () => {
     expect(expandPromptPresets('{{missing}}')).toBe('{{missing}}');
     expect(expandPromptPresets('{{de-ai}}').startsWith('【反模板 / 去 AI 味】')).toBe(true);
-  });
-
-  it('润色和反AI味展开成两段不同的指令', () => {
-    expect(presetToken('polish')).toBe('{{润色}}');
-    const polish = expandPromptPresets('{{润色}}');
-    const writing = expandPromptPresets('{{反AI味}}');
-    expect(polish.startsWith('【润色】')).toBe(true);
-    expect(writing.startsWith('【反模板 / 去 AI 味】')).toBe(true);
-    expect(polish).not.toContain('背景→意义→展望');
+    expect(expandPromptPresets('{{润色}}')).toBe('{{润色}}');
   });
 });

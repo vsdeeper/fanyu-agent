@@ -1,4 +1,4 @@
-import { LLM_OUTPUT_FIELD } from './constants';
+import { LLM_OUTPUT_FIELD, WORKFLOW_CHOICES_SOURCE_FIELD } from './constants';
 import type { NodeOutputMap, WorkflowGraph } from './types';
 
 /** 确认节点可点选的一项。detail 的内部写法由上游提示词决定。 */
@@ -87,6 +87,51 @@ export function parseWorkflowChoices(text: string): WorkflowChoice[] {
   return [];
 }
 
+/** 去掉只给确认卡用的选项 JSON，留下给用户看、也传给下游模型的正文。 */
+export function stripWorkflowChoices(text: string): string {
+  const span = optionsSpan(text);
+  if (!span) return text;
+  return `${text.slice(0, span.start)}${text.slice(span.end)}`.replace(/\n{3,}/g, '\n\n').trimEnd();
+}
+
+function optionsSpan(text: string): { start: number; end: number } | null {
+  const fenced = lastFence(text, /```json\s*([\s\S]*?)```/gi);
+  if (fenced) return fenced;
+  const bare = lastFence(text, /```\s*([\s\S]*?)```/g, (raw) => raw.trim().startsWith('{'));
+  if (bare) return bare;
+
+  const open = /```json\b/gi;
+  let lastOpen: RegExpExecArray | null = null;
+  for (const match of text.matchAll(open)) lastOpen = match;
+  if (lastOpen?.index != null && !text.slice(lastOpen.index + lastOpen[0].length).includes('```')) {
+    return { start: lastOpen.index, end: text.length };
+  }
+
+  const marker = text.lastIndexOf('"options"');
+  if (marker >= 0) {
+    const brace = text.lastIndexOf('{', marker);
+    if (brace >= 0 && parseOptionsJson(text.slice(brace).trim())) {
+      return { start: brace, end: text.length };
+    }
+  }
+  return null;
+}
+
+function lastFence(
+  text: string,
+  pattern: RegExp,
+  accept: (raw: string) => boolean = () => true,
+): { start: number; end: number } | null {
+  let found: { start: number; end: number } | null = null;
+  for (const match of text.matchAll(pattern)) {
+    const raw = match[1] ?? '';
+    if (!accept(raw) || !parseOptionsJson(raw)) continue;
+    const start = match.index ?? 0;
+    found = { start, end: start + match[0].length };
+  }
+  return found;
+}
+
 /** 选中项写给下游的正文：标题、空行、说明。 */
 export function composeChoiceText(choice: Pick<WorkflowChoice, 'title' | 'detail'>): string {
   return `${choice.title}\n\n${choice.detail}`;
@@ -101,9 +146,29 @@ export function readIncomingText(
   nodeId: string,
   outputs: NodeOutputMap,
 ): string {
+  return readIncomingField(graph, nodeId, outputs, LLM_OUTPUT_FIELD);
+}
+
+/** 确认卡解析选项用的原文。新结果放在独立字段里，旧结果仍从正文里取。 */
+export function readIncomingChoiceText(
+  graph: WorkflowGraph,
+  nodeId: string,
+  outputs: NodeOutputMap,
+): string {
+  const raw = readIncomingField(graph, nodeId, outputs, WORKFLOW_CHOICES_SOURCE_FIELD);
+  if (raw) return raw;
+  return readIncomingText(graph, nodeId, outputs);
+}
+
+function readIncomingField(
+  graph: WorkflowGraph,
+  nodeId: string,
+  outputs: NodeOutputMap,
+  field: string,
+): string {
   for (const edge of graph.edges) {
     if (edge.target !== nodeId) continue;
-    const text = outputs[edge.source]?.[LLM_OUTPUT_FIELD];
+    const text = outputs[edge.source]?.[field];
     if (typeof text === 'string' && text.trim()) return text;
   }
   return '';

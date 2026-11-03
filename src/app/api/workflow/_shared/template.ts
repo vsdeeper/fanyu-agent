@@ -1,4 +1,5 @@
-import { LLM_OUTPUT_FIELD } from './constants';
+import { LLM_OUTPUT_FIELD, WORKFLOW_CHOICES_SOURCE_FIELD } from './constants';
+import { stripWorkflowChoices } from './choices';
 import type { NodeOutputMap } from './types';
 
 /** 大模型和确认节点的 text 字段在提示词里写成「文本」。 */
@@ -83,6 +84,8 @@ export function interpolateTemplate(
     if (!nodeKey || !fieldKey) return match;
     const field = fieldKey === TEXT_FIELD_LABEL ? LLM_OUTPUT_FIELD : fieldKey;
     const nodeId = resolveNodeKey(nodeKey, nodes);
-    return outputs[nodeId]?.[field] ?? '';
+    const value = outputs[nodeId]?.[field] ?? '';
+    if (field === WORKFLOW_CHOICES_SOURCE_FIELD) return '';
+    return field === LLM_OUTPUT_FIELD ? stripWorkflowChoices(value) : value;
   });
 }

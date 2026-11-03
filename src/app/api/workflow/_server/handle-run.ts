@@ -7,7 +7,7 @@ import {
 import { parseUserLocation } from '@/app/api/geo/_server/parse-request';
 import type { UserLocation } from '@/app/api/geo/_shared/types';
 import { ApiErrorCode, jsonFail, jsonOk } from '@/lib/server/api-response';
-import { parseWorkflowChoices, readIncomingText } from '../_shared/choices';
+import { parseWorkflowChoices, readIncomingChoiceText, readIncomingText } from '../_shared/choices';
 import {
   CONFIRM_CHOICE_REQUIRED_MESSAGE,
   CONFIRM_NODE_CHANGED_MESSAGE,
@@ -16,6 +16,7 @@ import {
   RUN_NOT_FOUND_MESSAGE,
   RUN_NOT_PAUSED_MESSAGE,
   SERVICE_UNAVAILABLE_MESSAGE,
+  WORKFLOW_NAME_CONFLICT_MESSAGE,
   WORKFLOW_NOT_FOUND_MESSAGE,
 } from '../_shared/constants';
 import {
@@ -25,6 +26,8 @@ import {
   type ExecuteWorkflowResult,
 } from '../_shared/execute';
 import type { NodeOutputMap, WorkflowGraph, WorkflowRunView } from '../_shared/types';
+import { parseWorkflowGraph, parseWorkflowName } from '../_shared/parse-graph';
+import { outputsBeforeNode } from '../_shared/rewind';
 import { runWorkflowLlm } from './run-llm';
 import {
   abandonPausedRuns,
@@ -34,7 +37,7 @@ import {
   updateWorkflowRun,
   type WorkflowRunRecord,
 } from './runs';
-import { getWorkflow } from './store';
+import { getWorkflow, updateWorkflow, WorkflowNameConflictError } from './store';
 
 function parseInputs(raw: unknown): Record<string, string> | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -44,6 +47,65 @@ function parseInputs(raw: unknown): Record<string, string> | null {
     inputs[key] = value;
   }
   return inputs;
+}
+
+/** 视口不算配置变化，和设计器里的未保存判断一致。 */
+function sameStoredContent(
+  name: string,
+  graph: WorkflowGraph,
+  otherName: string,
+  other: WorkflowGraph,
+): boolean {
+  return (
+    JSON.stringify({ name, nodes: graph.nodes, edges: graph.edges }) ===
+    JSON.stringify({ name: otherName, nodes: other.nodes, edges: other.edges })
+  );
+}
+
+/**
+ * 用请求里的当前图执行。
+ * 名称、节点或连线和库里不同时先写入，避免继续仍跑旧提示词。
+ */
+function acceptLiveGraph(
+  id: string,
+  rawName: unknown,
+  rawGraph: unknown,
+): { ok: true; graph: WorkflowGraph } | { ok: false; response: Response } {
+  const detail = getWorkflow(id);
+  if (!detail) {
+    return {
+      ok: false,
+      response: jsonFail(ApiErrorCode.WORKFLOW_NOT_FOUND, WORKFLOW_NOT_FOUND_MESSAGE, 404),
+    };
+  }
+  const parsedName = parseWorkflowName(rawName);
+  if (!parsedName.ok)
+    return { ok: false, response: jsonFail(ApiErrorCode.INVALID_PARAMS, parsedName.message, 400) };
+  const parsed = parseWorkflowGraph(rawGraph);
+  if (!parsed.ok)
+    return { ok: false, response: jsonFail(ApiErrorCode.INVALID_PARAMS, parsed.message, 400) };
+  if (!sameStoredContent(parsedName.name, parsed.graph, detail.name, detail.graph)) {
+    try {
+      updateWorkflow(id, { name: parsedName.name, graph: parsed.graph });
+    } catch (err) {
+      if (err instanceof WorkflowNameConflictError) {
+        return {
+          ok: false,
+          response: jsonFail(
+            ApiErrorCode.WORKFLOW_NAME_CONFLICT,
+            WORKFLOW_NAME_CONFLICT_MESSAGE,
+            409,
+          ),
+        };
+      }
+      console.error('[workflow] save live graph failed', err);
+      return {
+        ok: false,
+        response: jsonFail(ApiErrorCode.INTERNAL_ERROR, SERVICE_UNAVAILABLE_MESSAGE, 500),
+      };
+    }
+  }
+  return { ok: true, graph: parsed.graph };
 }
 
 function parseConfirm(raw: unknown): { nodeId: string; text: string; optionId?: string } | null {
@@ -62,6 +124,7 @@ function parseConfirm(raw: unknown): { nodeId: string; text: string; optionId?: 
 /**
  * 核对这次继续对应的确认节点，并得到要写入下游的正文。
  * 选择模式必须点中当前列表里的一项，正文允许用户改过。
+ * 已经选过的确认节点可以重选，这时从该节点重新往下执行。
  */
 function resolveDecision(
   graph: WorkflowGraph,
@@ -72,17 +135,21 @@ function resolveDecision(
   if (!node || node.data.kind !== 'confirm') {
     return { ok: false, message: CONFIRM_NODE_CHANGED_MESSAGE };
   }
-  if (run.status !== 'paused' || run.pausedNodeId !== node.id) {
+  const atPause = run.status === 'paused' && run.pausedNodeId === node.id;
+  const revisited =
+    (run.status === 'done' || run.status === 'paused') && Boolean(run.nodeOutputs[node.id]);
+  if (!atPause && !revisited) {
     return { ok: false, message: RUN_NOT_PAUSED_MESSAGE };
   }
 
+  const source = outputsBeforeNode(graph, run.nodeOutputs, node.id);
   const text = confirm.text.trim();
   if (node.data.mode === 'text') {
     if (!text) return { ok: false, message: CONFIRM_TEXT_REQUIRED_MESSAGE };
     return { ok: true, text };
   }
 
-  const choices = parseWorkflowChoices(readIncomingText(graph, node.id, run.nodeOutputs));
+  const choices = parseWorkflowChoices(readIncomingChoiceText(graph, node.id, source));
   if (choices.length === 0) return { ok: false, message: CONFIRM_NO_CHOICES_MESSAGE };
   const match = choices.find((item) => item.id === confirm.optionId);
   if (!match) return { ok: false, message: CONFIRM_CHOICE_REQUIRED_MESSAGE };
@@ -161,7 +228,10 @@ function readPaused(graph: WorkflowGraph, run: WorkflowRunRecord): WorkflowRunVi
     nodeId: node.id,
     mode: node.data.mode,
     preview,
-    choices: node.data.mode === 'choice' ? parseWorkflowChoices(preview) : [],
+    choices:
+      node.data.mode === 'choice'
+        ? parseWorkflowChoices(readIncomingChoiceText(graph, node.id, run.nodeOutputs))
+        : [],
   };
 }
 
@@ -215,14 +285,15 @@ export async function handleRunWorkflow(id: string, req: Request): Promise<Respo
     providerConfigs?: unknown;
     inputs?: unknown;
     userLocation?: unknown;
+    name?: unknown;
+    graph?: unknown;
   };
 
   const configs = parseProviderConfigs(body.providerConfigs);
   if (!configs.ok) return jsonFail(ApiErrorCode.INVALID_PARAMS, configs.message, 400);
   const userLocation = parseUserLocation(body.userLocation);
-
-  const detail = getWorkflow(id);
-  if (!detail) return jsonFail(ApiErrorCode.WORKFLOW_NOT_FOUND, WORKFLOW_NOT_FOUND_MESSAGE, 404);
+  const live = acceptLiveGraph(id, body.name, body.graph);
+  if (!live.ok) return live.response;
 
   if (typeof body.runId === 'string' && body.runId.trim()) {
     const run = getWorkflowRun(body.runId.trim());
@@ -231,7 +302,7 @@ export async function handleRunWorkflow(id: string, req: Request): Promise<Respo
     }
     const confirm = parseConfirm(body.confirm);
     if (!confirm) return jsonFail(ApiErrorCode.INVALID_PARAMS, '请求体无效', 400);
-    const decision = resolveDecision(detail.graph, run, confirm);
+    const decision = resolveDecision(live.graph, run, confirm);
     if (!decision.ok) return jsonFail(ApiErrorCode.INVALID_PARAMS, decision.message, 400);
     return sseResponse(req, (send) =>
       streamExecution({
@@ -239,9 +310,9 @@ export async function handleRunWorkflow(id: string, req: Request): Promise<Respo
         req,
         workflowId: id,
         runId: run.id,
-        graph: detail.graph,
+        graph: live.graph,
         inputs: run.inputs,
-        priorOutputs: run.nodeOutputs,
+        priorOutputs: outputsBeforeNode(live.graph, run.nodeOutputs, confirm.nodeId),
         decisions: { [confirm.nodeId]: { text: decision.text } },
         providerConfigs: configs.providerConfigs,
         userLocation,
@@ -259,7 +330,7 @@ export async function handleRunWorkflow(id: string, req: Request): Promise<Respo
       req,
       workflowId: id,
       runId: null,
-      graph: detail.graph,
+      graph: live.graph,
       inputs,
       providerConfigs: configs.providerConfigs,
       userLocation,
@@ -309,7 +380,7 @@ async function streamExecution(args: {
       });
       return;
     }
-    send('done', { outputs: result.outputs });
+    send('done', { runId: savedId, outputs: result.outputs });
   } catch (err) {
     if (args.runId && !req.signal.aborted && !(err instanceof WorkflowAbortedError)) {
       const prior = args.priorOutputs ?? {};

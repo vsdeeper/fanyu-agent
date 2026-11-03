@@ -3,13 +3,15 @@ import type { ConditionNodeData, EndNodeData } from '@/app/api/workflow/_shared/
 import { appendPrompt, fromConditionForm, fromEndForm, toConditionForm, toEndForm } from './utils';
 
 describe('appendPrompt', () => {
-  it('已有正文时补空格', () => {
-    expect(appendPrompt('请回答', '{{start.input}}')).toBe('请回答 {{start.input}}');
+  it('已有正文时另起一行', () => {
+    expect(appendPrompt('请回答', '{{start.input}}')).toBe('请回答\n{{start.input}}');
+    expect(appendPrompt('请回答 ', '{{输出可选项}}')).toBe('请回答\n{{输出可选项}}');
   });
 
-  it('空正文或已以空白结尾时直接拼接', () => {
+  it('空正文直接插入，已换行则不再多空一行', () => {
     expect(appendPrompt('', '{{start.input}}')).toBe('{{start.input}}');
     expect(appendPrompt('请回答\n', '{{start.input}}')).toBe('请回答\n{{start.input}}');
+    expect(appendPrompt('请回答\n\n', '{{start.input}}')).toBe('请回答\n{{start.input}}');
   });
 });
 

@@ -1,11 +1,17 @@
-import { LLM_OUTPUT_FIELD } from '@/app/api/workflow/_shared/constants';
-import type { NodeOutputMap, WorkflowNodeKind } from '@/app/api/workflow/_shared/types';
-
-export type EndOutputRef = {
-  endNodeId: string;
-  sourceNodeId: string;
-  sourceField: string;
-};
+import {
+  LLM_OUTPUT_FIELD,
+  WORKFLOW_CHOICES_SOURCE_FIELD,
+} from '@/app/api/workflow/_shared/constants';
+import {
+  parseWorkflowChoices,
+  readIncomingChoiceText,
+  type WorkflowChoice,
+} from '@/app/api/workflow/_shared/choices';
+import type {
+  ConfirmMode,
+  NodeOutputMap,
+  WorkflowNodeKind,
+} from '@/app/api/workflow/_shared/types';
 
 export type RestoredRunEntry = {
   nodeId: string;
@@ -16,7 +22,7 @@ export type RestoredRunEntry = {
 
 /**
  * 把已落库的节点输出还原成运行卡片。
- * 大模型和确认的正文放进 text，这样 Markdown 和结束节点折叠与当场跑完一致；其余节点留在 outputs。
+ * 大模型和确认的正文放进 text，这样弹框里的 Markdown 与当场跑完一致；其余节点留在 outputs。
  * 顺序沿用写入顺序，即当时的执行顺序。图里已删除的节点不再出现。
  */
 export function entriesFromOutputs(
@@ -28,36 +34,130 @@ export function entriesFromOutputs(
     const kind = kinds[nodeId];
     if (!kind) continue;
     const text = kind === 'llm' || kind === 'confirm' ? (outputs[LLM_OUTPUT_FIELD] ?? '') : '';
+    const choicesSource = outputs[WORKFLOW_CHOICES_SOURCE_FIELD];
     entries.push({
       nodeId,
       status: 'done',
       text,
-      ...(text ? {} : { outputs }),
+      ...(choicesSource
+        ? { outputs: { [WORKFLOW_CHOICES_SOURCE_FIELD]: choicesSource } }
+        : text
+          ? {}
+          : { outputs }),
     });
   }
   return entries;
 }
 
+/** 运行卡片正文放哪。模型正文不进右侧栏；确认卡单独展开后重选。 */
+export type RunBodyMode = 'modal' | 'confirm' | 'plain';
+
 /**
- * 结束节点完成后，被它拿去当结果的大模型正文不再在过程卡片里重复展示。
- * 生成过程中结束节点尚未完成，大模型卡片仍保留流式正文。
+ * 大模型和结束节点只留状态，点标题看弹框。
+ * 确认卡不进弹框，展开后可以重选并从这个节点继续。
  */
-export function foldedLlmIds(
-  entries: { nodeId: string; status: 'running' | 'done' }[],
-  kinds: Record<string, WorkflowNodeKind>,
-  endOutputs: EndOutputRef[],
-): Set<string> {
-  const finishedEnds = new Set(
-    entries
-      .filter((entry) => kinds[entry.nodeId] === 'end' && entry.status === 'done')
-      .map((entry) => entry.nodeId),
-  );
-  const folded = new Set<string>();
-  for (const output of endOutputs) {
-    if (!finishedEnds.has(output.endNodeId)) continue;
-    if (output.sourceField !== LLM_OUTPUT_FIELD) continue;
-    if (kinds[output.sourceNodeId] !== 'llm') continue;
-    folded.add(output.sourceNodeId);
+export function runBodyMode(kind: WorkflowNodeKind | undefined): RunBodyMode {
+  if (kind === 'confirm') return 'confirm';
+  if (kind === 'llm' || kind === 'end') return 'modal';
+  return 'plain';
+}
+
+/**
+ * 运行卡片标题上的状态。只有大模型会请求模型接口，才需要标运行中或已完成。
+ * 开始、确认、条件和结束不调接口，标题不带状态。
+ */
+export function runStatusSuffix(
+  kind: WorkflowNodeKind | undefined,
+  status: 'running' | 'done' | undefined,
+): string {
+  if (kind !== 'llm') return '';
+  if (status === 'running') return ' · 运行中';
+  if (status === 'done') return ' · 已完成';
+  return '';
+}
+
+export type ConfirmNodeRef = {
+  id: string;
+  mode: ConfirmMode;
+};
+
+export type ConfirmCardModel = {
+  nodeId: string;
+  mode: ConfirmMode;
+  choices: WorkflowChoice[];
+  /** 已经写入该确认节点的正文。当前暂停还没写入时，文本模式用预览。 */
+  savedText: string;
+  active: boolean;
+};
+
+function outputsFromEntries(
+  entries: { nodeId: string; text: string; outputs?: Record<string, string> }[],
+): NodeOutputMap {
+  const outputs: NodeOutputMap = {};
+  for (const entry of entries) {
+    const fields = { ...(entry.outputs ?? {}) };
+    if (entry.text) fields[LLM_OUTPUT_FIELD] = entry.text;
+    if (Object.keys(fields).length > 0) outputs[entry.nodeId] = fields;
   }
-  return folded;
+  return outputs;
+}
+
+function entryText(entry: { text: string; outputs?: Record<string, string> } | undefined): string {
+  if (!entry) return '';
+  return entry.text || entry.outputs?.[LLM_OUTPUT_FIELD] || '';
+}
+
+/**
+ * 按执行顺序列出确认卡。
+ * 已经跑过的卡用上游正文重算选项；当前暂停还没落卡时补在最后。
+ */
+export function buildConfirmCards(
+  confirmNodes: ConfirmNodeRef[],
+  edges: { source: string; target: string }[],
+  entries: { nodeId: string; text: string; outputs?: Record<string, string> }[],
+  paused: { nodeId: string; mode: ConfirmMode; preview: string; choices: WorkflowChoice[] } | null,
+): ConfirmCardModel[] {
+  const byId = new Map(confirmNodes.map((node) => [node.id, node]));
+  const outputs = outputsFromEntries(entries);
+  const cards: ConfirmCardModel[] = [];
+  const seen = new Set<string>();
+
+  const push = (nodeId: string, active: boolean) => {
+    const node = byId.get(nodeId);
+    if (!node || seen.has(nodeId)) return;
+    seen.add(nodeId);
+    const entry = entries.find((item) => item.nodeId === nodeId);
+    const saved = entryText(entry);
+    if (active && paused) {
+      cards.push({
+        nodeId,
+        mode: paused.mode,
+        choices: paused.choices,
+        savedText: saved || (paused.mode === 'text' ? paused.preview : ''),
+        active: true,
+      });
+      return;
+    }
+    const preview = readIncomingChoiceText(
+      {
+        nodes: [],
+        edges: edges.map((edge, index) => ({ id: String(index), ...edge })),
+      },
+      nodeId,
+      outputs,
+    );
+    cards.push({
+      nodeId,
+      mode: node.mode,
+      choices: node.mode === 'choice' ? parseWorkflowChoices(preview) : [],
+      savedText: saved,
+      active: false,
+    });
+  };
+
+  for (const entry of entries) {
+    if (byId.has(entry.nodeId)) push(entry.nodeId, paused?.nodeId === entry.nodeId);
+  }
+  if (paused) push(paused.nodeId, true);
+  return cards;
 }

@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, Form, Input } from 'antd';
-import { composeChoiceText } from '@/app/api/workflow/_shared/choices';
-import { CONFIRM_NO_CHOICES_MESSAGE } from '@/app/api/workflow/_shared/constants';
 import type { StartVariable, WorkflowNodeKind } from '@/app/api/workflow/_shared/types';
 import type { WorkflowPause, WorkflowResume } from '../hooks/useWorkflowRun';
-import RunMarkdown from './RunMarkdown';
-import { foldedLlmIds, type EndOutputRef } from './utils';
+import ConfirmCard from './ConfirmCard/ConfirmCard';
+import RunOutputModal from './RunOutputModal/RunOutputModal';
+import { buildConfirmCards, runBodyMode, runStatusSuffix, type ConfirmNodeRef } from './utils';
 import styles from './RunPanel.module.css';
 
 export type RunEntry = {
@@ -23,15 +22,16 @@ type RunPanelProps = {
   entries: RunEntry[];
   titles: Record<string, string>;
   kinds: Record<string, WorkflowNodeKind>;
-  endOutputs: EndOutputRef[];
+  confirmNodes: ConfirmNodeRef[];
+  edges: { source: string; target: string }[];
   error: string | null;
   paused: WorkflowPause | null;
   onRun: (values: Record<string, string>) => void;
   onStop: () => void;
-  onResume: (confirm: WorkflowResume) => void;
+  onResume: (confirm: WorkflowResume) => void | Promise<void>;
 };
 
-/** 右侧运行区：先填开始节点输入，再按执行过程追加各节点输出。大模型和结束节点的正文用 Markdown 展示。结束完成后，被引用的大模型正文只留在结束卡片。 */
+/** 右侧运行区：先填开始节点输入，再按执行过程追加各节点状态。模型正文点标题看弹框；确认卡展开后可重选并继续。 */
 export default function RunPanel({
   variables,
   inputs,
@@ -40,7 +40,8 @@ export default function RunPanel({
   entries,
   titles,
   kinds,
-  endOutputs,
+  confirmNodes,
+  edges,
   error,
   paused,
   onRun,
@@ -48,25 +49,55 @@ export default function RunPanel({
   onResume,
 }: RunPanelProps) {
   const [form] = Form.useForm<Record<string, string>>();
-  const pauseKey = paused ? `${paused.runId}:${paused.nodeId}` : '';
-  const [draftKey, setDraftKey] = useState(pauseKey);
-  const [optionId, setOptionId] = useState<string>();
-  const [confirmText, setConfirmText] = useState(paused?.mode === 'text' ? paused.preview : '');
-  if (pauseKey !== draftKey) {
-    setDraftKey(pauseKey);
-    setOptionId(undefined);
-    setConfirmText(paused?.mode === 'text' ? paused.preview : '');
+  const [openNodeId, setOpenNodeId] = useState<string | null>(null);
+  const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+  const [pendingNodeId, setPendingNodeId] = useState<string | null>(null);
+  const pendingRef = useRef<string | null>(null);
+  const pauseNodeId = paused?.nodeId ?? '';
+  const [seenPause, setSeenPause] = useState<string | null>(null);
+  if (pauseNodeId !== seenPause) {
+    setSeenPause(pauseNodeId);
+    if (pauseNodeId) setOpenIds((current) => new Set(current).add(pauseNodeId));
   }
-  const folded = foldedLlmIds(entries, kinds, endOutputs);
-  const missingChoices = paused?.mode === 'choice' && paused.choices.length === 0;
-  const showDraft = paused?.mode === 'text' || Boolean(optionId);
-  const canResume = Boolean(
-    paused &&
-    !running &&
-    !missingChoices &&
-    confirmText.trim() &&
-    (paused.mode === 'text' || optionId),
-  );
+  const cards = buildConfirmCards(confirmNodes, edges, entries, paused);
+  const cardById = new Map(cards.map((card) => [card.nodeId, card]));
+  const seenCards = new Set<string>();
+  const rows: ({ kind: 'entry'; entry: RunEntry } | { kind: 'confirm'; nodeId: string })[] = [];
+  for (const entry of entries) {
+    if (cardById.has(entry.nodeId)) {
+      seenCards.add(entry.nodeId);
+      rows.push({ kind: 'confirm', nodeId: entry.nodeId });
+    } else {
+      rows.push({ kind: 'entry', entry });
+    }
+  }
+  for (const card of cards) {
+    if (!seenCards.has(card.nodeId)) rows.push({ kind: 'confirm', nodeId: card.nodeId });
+  }
+  const openEntry = openNodeId ? entries.find((entry) => entry.nodeId === openNodeId) : undefined;
+  const openKind = openEntry ? kinds[openEntry.nodeId] : undefined;
+
+  const resumeFrom = async (confirm: WorkflowResume) => {
+    if (pendingRef.current || running) return;
+    pendingRef.current = confirm.nodeId;
+    setPendingNodeId(confirm.nodeId);
+    try {
+      await onResume(confirm);
+    } finally {
+      pendingRef.current = null;
+      setPendingNodeId(null);
+    }
+  };
+
+  const toggleConfirm = (nodeId: string) => {
+    setOpenIds((current) => {
+      const next = new Set(current);
+      if (next.has(nodeId)) next.delete(nodeId);
+      else next.add(nodeId);
+      return next;
+    });
+  };
+
   return (
     <div>
       <Form
@@ -112,88 +143,67 @@ export default function RunPanel({
       </Form>
       {error ? <p className={styles.error}>{error}</p> : null}
       <div className={styles.log}>
-        {entries.map((entry) => {
+        {rows.map((row) => {
+          if (row.kind === 'confirm') {
+            const card = cardById.get(row.nodeId);
+            if (!card) return null;
+            const name = titles[card.nodeId] ?? card.nodeId;
+            return (
+              <ConfirmCard
+                key={card.nodeId}
+                nodeId={card.nodeId}
+                title={name}
+                mode={card.mode}
+                choices={card.choices}
+                savedText={card.savedText}
+                open={openIds.has(card.nodeId)}
+                busy={pendingNodeId === card.nodeId}
+                running={running || pendingNodeId !== null}
+                onToggle={() => toggleConfirm(card.nodeId)}
+                onResume={resumeFrom}
+              />
+            );
+          }
+          const entry = row.entry;
           const kind = kinds[entry.nodeId];
-          const markdown = kind === 'llm' || kind === 'end' || kind === 'confirm';
-          const isFolded = folded.has(entry.nodeId);
+          const mode = runBodyMode(kind);
+          const title = `${titles[entry.nodeId] ?? entry.nodeId}${runStatusSuffix(kind, entry.status)}`;
           return (
             <div key={entry.nodeId} className={styles.card}>
-              <div className={styles.cardTitle}>
-                {titles[entry.nodeId] ?? entry.nodeId}
-                {entry.status === 'running' ? ' · 运行中' : ''}
-                {isFolded ? ' · 已完成' : ''}
-              </div>
-              {markdown && entry.text && !isFolded ? (
-                <RunMarkdown content={entry.text} streaming={entry.status === 'running'} />
+              {mode === 'modal' ? (
+                <button
+                  type="button"
+                  className={`${styles.cardTitle} ${styles.cardToggle}`}
+                  onClick={() => setOpenNodeId(entry.nodeId)}
+                >
+                  <span>{title}</span>
+                  <span className={styles.cardHint}>查看</span>
+                </button>
+              ) : (
+                <div className={styles.cardTitle}>{title}</div>
+              )}
+              {mode === 'plain' && entry.text ? (
+                <pre className={styles.pre}>{entry.text}</pre>
               ) : null}
-              {!markdown && entry.text ? <pre className={styles.pre}>{entry.text}</pre> : null}
-              {entry.outputs && entry.status === 'done' && !entry.text ? (
-                markdown ? (
-                  Object.entries(entry.outputs).map(([key, value]) => (
-                    <div key={key} className={styles.output}>
-                      <div className={styles.field}>{key}</div>
-                      <RunMarkdown content={value} streaming={false} />
-                    </div>
-                  ))
-                ) : (
-                  <pre className={styles.pre}>
-                    {Object.entries(entry.outputs)
-                      .map(([key, value]) => `${key}: ${value}`)
-                      .join('\n')}
-                  </pre>
-                )
+              {mode === 'plain' && entry.outputs && entry.status === 'done' && !entry.text ? (
+                <pre className={styles.pre}>
+                  {Object.entries(entry.outputs)
+                    .map(([key, value]) => `${key}: ${value}`)
+                    .join('\n')}
+                </pre>
               ) : null}
             </div>
           );
         })}
       </div>
-      {paused ? (
-        <div className={styles.pause}>
-          <div className={styles.cardTitle}>{titles[paused.nodeId] ?? '确认'}</div>
-          {paused.mode === 'choice' && paused.choices.length > 0 ? (
-            <div className={styles.choices}>
-              {paused.choices.map((choice) => (
-                <button
-                  key={choice.id}
-                  type="button"
-                  className={
-                    optionId === choice.id ? `${styles.choice} ${styles.choiceOn}` : styles.choice
-                  }
-                  onClick={() => {
-                    setOptionId(choice.id);
-                    setConfirmText(composeChoiceText(choice));
-                  }}
-                >
-                  <div className={styles.choiceTitle}>{choice.title}</div>
-                  <div className={styles.choiceDetail}>{choice.detail}</div>
-                </button>
-              ))}
-            </div>
-          ) : null}
-          {missingChoices ? <p className={styles.error}>{CONFIRM_NO_CHOICES_MESSAGE}</p> : null}
-          {showDraft ? (
-            <Input.TextArea
-              value={confirmText}
-              autoSize={{ minRows: 3, maxRows: 8 }}
-              onChange={(event) => setConfirmText(event.target.value)}
-            />
-          ) : null}
-          <div className={styles.actions}>
-            <Button
-              type="primary"
-              disabled={!canResume}
-              onClick={() =>
-                onResume({
-                  text: confirmText,
-                  ...(optionId ? { optionId } : {}),
-                })
-              }
-            >
-              继续
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      <RunOutputModal
+        open={Boolean(openEntry)}
+        title={openEntry ? (titles[openEntry.nodeId] ?? openEntry.nodeId) : ''}
+        markdown={openKind === 'llm' || openKind === 'end'}
+        text={openEntry?.text ?? ''}
+        outputs={openEntry?.outputs}
+        onClose={() => setOpenNodeId(null)}
+      />
     </div>
   );
 }

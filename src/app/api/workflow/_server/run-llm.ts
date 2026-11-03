@@ -34,6 +34,7 @@ const WORKFLOW_LLM_MAX_STEPS = 8;
  * 定位和联网由节点开关决定；没有城市时不注入位置。
  */
 export async function runWorkflowLlm(args: {
+  nodeId: string;
   provider: ChatProviderId;
   modelId: string;
   system: string;
@@ -84,6 +85,17 @@ export async function runWorkflowLlm(args: {
           ? { web_search: runtime.getClient().tools.webSearch(runtime.getWebSearchArgs(location)) }
           : { web_search: deepseekWebSearch.create({ chatId: 'workflow' }) }
         : undefined;
+      // 浏览器的 run 请求只有开始节点输入。拼好的提示词在服务端才能看到，密钥不打印。
+      console.info('[workflow] llm call', {
+        nodeId: args.nodeId,
+        provider: args.provider,
+        modelId: args.modelId,
+        useLocation: Boolean(location),
+        webSearch: args.webSearch,
+      });
+      console.info(`[workflow] llm instructions\n${instructions}`);
+      console.info(`[workflow] llm user\n${args.user}`);
+
       const result = streamText({
         model: runtime.getMainModel(args.modelId),
         instructions,

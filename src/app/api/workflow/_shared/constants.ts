@@ -4,6 +4,9 @@ export const WORKFLOW_NODE_TYPE = 'workflow' as const;
 
 export const LLM_OUTPUT_FIELD = 'text';
 
+/** 选项 JSON 只留给确认卡解析，不进正文，也不传给下游模型。 */
+export const WORKFLOW_CHOICES_SOURCE_FIELD = 'optionsJson';
+
 /** 条件节点未命中任何分支时的出边。 */
 export const ELSE_HANDLE = 'else';
 

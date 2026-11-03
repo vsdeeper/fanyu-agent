@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeChoiceText, parseWorkflowChoices } from './choices';
+import { composeChoiceText, parseWorkflowChoices, stripWorkflowChoices } from './choices';
 
 describe('parseWorkflowChoices', () => {
   it('解析 json 围栏里的选项', () => {
@@ -23,6 +23,23 @@ describe('parseWorkflowChoices', () => {
       parseWorkflowChoices('```json\n{"options":[{"id":"1","title":"只有标题"}]}\n```'),
     ).toEqual([]);
     expect(parseWorkflowChoices('只有正文')).toEqual([]);
+  });
+});
+
+describe('stripWorkflowChoices', () => {
+  it('去掉选项 JSON，留下正文', () => {
+    const text = [
+      '调研正文',
+      '```json',
+      '{"options":[{"id":"1","title":"题","detail":"详"}]}',
+      '```',
+    ].join('\n');
+    expect(stripWorkflowChoices(text)).toBe('调研正文');
+    expect(parseWorkflowChoices(text)).toEqual([{ id: '1', title: '题', detail: '详' }]);
+  });
+
+  it('没有选项时保持原文', () => {
+    expect(stripWorkflowChoices('只有正文')).toBe('只有正文');
   });
 });
 

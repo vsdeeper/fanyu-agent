@@ -48,12 +48,14 @@ export function newCaseId(): string {
   return `case_${rand.replace(/-/g, '').slice(0, 8)}`;
 }
 
-/** 在提示词末尾插入变量。已有正文且结尾不是空白时补一个空格。 */
+/**
+ * 在提示词末尾另起一行插入预设或变量。
+ * 分段后模型更容易看出占位和正文的边界。空正文直接插入，已换行则不再多空一行。
+ */
 export function appendPrompt(current: string, token: string): string {
-  if (current && !current.endsWith(' ') && !current.endsWith('\n')) {
-    return `${current} ${token}`;
-  }
-  return `${current}${token}`;
+  const base = current.replace(/\s+$/, '');
+  if (!base) return token;
+  return `${base}\n${token}`;
 }
 
 /** 开始节点表单初始值。 */

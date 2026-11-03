@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ProviderCredential } from '@/app/api/chat/_shared/chat-settings';
+import { LLM_OUTPUT_FIELD } from '@/app/api/workflow/_shared/constants';
 import type { UserLocation } from '@/app/api/geo/_shared/types';
 import type { WorkflowChoice } from '@/app/api/workflow/_shared/choices';
-import type { ConfirmMode } from '@/app/api/workflow/_shared/types';
+import type { ConfirmMode, WorkflowGraph } from '@/app/api/workflow/_shared/types';
 import { RUN_STOPPED } from '../constants';
 import type { RunEntry } from '../RunPanel/RunPanel';
 import { consumeSseBuffer } from '../sse';
@@ -16,8 +17,16 @@ export type WorkflowPause = {
 };
 
 export type WorkflowResume = {
+  nodeId: string;
   optionId?: string;
   text: string;
+};
+
+/** 画布上当前的名称和图。请求被接受后回调，用来清掉未保存标记。 */
+export type LiveWorkflow = {
+  name: string;
+  graph: WorkflowGraph;
+  onAccepted?: () => void;
 };
 
 type RunState = {
@@ -65,6 +74,7 @@ function readPause(payload: {
 type HydrateInput = {
   workflowId: string;
   providerConfigs: ProviderCredential[];
+  runId: string | null;
   entries: RunEntry[];
   paused: WorkflowPause | null;
 };
@@ -78,6 +88,7 @@ export function useWorkflowRun() {
   const abortRef = useRef<AbortController | null>(null);
   const contextRef = useRef<RunContext | null>(null);
   const pausedRef = useRef<WorkflowPause | null>(null);
+  const runIdRef = useRef<string | null>(null);
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
@@ -145,15 +156,24 @@ export function useWorkflowRun() {
             ...current,
             entries: current.entries.map((entry) =>
               entry.nodeId === nodeId
-                ? { ...entry, status: 'done', outputs: payload.outputs }
+                ? {
+                    ...entry,
+                    status: 'done',
+                    outputs: payload.outputs,
+                    ...(typeof payload.outputs?.[LLM_OUTPUT_FIELD] === 'string'
+                      ? { text: payload.outputs[LLM_OUTPUT_FIELD] }
+                      : {}),
+                  }
                 : entry,
             ),
           }));
         } else if (message.event === 'paused') {
           const paused = readPause(payload);
           pausedRef.current = paused;
+          if (paused) runIdRef.current = paused.runId;
           setState((current) => ({ ...current, running: false, paused }));
         } else if (message.event === 'done') {
+          if (payload.runId) runIdRef.current = payload.runId;
           pausedRef.current = null;
           setState((current) => ({ ...current, paused: null }));
         } else if (message.event === 'error') {
@@ -178,6 +198,7 @@ export function useWorkflowRun() {
       workflowId: string,
       inputs: Record<string, string>,
       providerConfigs: ProviderCredential[],
+      live: LiveWorkflow,
       userLocation?: UserLocation,
     ) => {
       abortRef.current?.abort();
@@ -185,6 +206,7 @@ export function useWorkflowRun() {
       abortRef.current = controller;
       contextRef.current = { workflowId, providerConfigs, userLocation };
       pausedRef.current = null;
+      runIdRef.current = null;
       setState({ running: true, entries: [], error: null, paused: null });
 
       try {
@@ -192,12 +214,15 @@ export function useWorkflowRun() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            name: live.name,
+            graph: live.graph,
             inputs,
             providerConfigs,
             ...(userLocation ? { userLocation } : {}),
           }),
           signal: controller.signal,
         });
+        if (response.ok) live.onAccepted?.();
         await consume(response);
       } catch {
         if (controller.signal.aborted) {
@@ -212,13 +237,15 @@ export function useWorkflowRun() {
 
   /**
    * 把已落库的运行填回运行区。
-   * 只有停在确认节点时才记下上下文，刷新后才能用同一个 runId 继续。
+   * 跑完和暂停都记下 runId，刷新后仍可从确认卡重选并继续。
    */
   const hydrate = useCallback((input: HydrateInput) => {
     pausedRef.current = input.paused;
-    contextRef.current = input.paused
-      ? { workflowId: input.workflowId, providerConfigs: input.providerConfigs }
-      : null;
+    runIdRef.current = input.runId;
+    contextRef.current = {
+      workflowId: input.workflowId,
+      providerConfigs: input.providerConfigs,
+    };
     setState({ running: false, entries: input.entries, error: null, paused: input.paused });
   }, []);
 
@@ -226,21 +253,34 @@ export function useWorkflowRun() {
     async (
       confirm: WorkflowResume,
       providerConfigs: ProviderCredential[],
+      live: LiveWorkflow,
       userLocation?: UserLocation,
     ) => {
       const context = contextRef.current;
-      const paused = pausedRef.current;
-      if (!context || !paused) return;
+      const runId = runIdRef.current;
+      if (!context || !runId) return;
       const location = userLocation ?? context.userLocation;
       contextRef.current = {
         workflowId: context.workflowId,
         providerConfigs,
         ...(location ? { userLocation: location } : {}),
       };
+      if (pausedRef.current?.nodeId !== confirm.nodeId) pausedRef.current = null;
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
-      setState((current) => ({ ...current, running: true, error: null }));
+      // 重跑时只保留到这张确认卡，下游等节点重新开始后再出现。
+      setState((current) => {
+        const index = current.entries.findIndex((entry) => entry.nodeId === confirm.nodeId);
+        const samePause = current.paused?.nodeId === confirm.nodeId;
+        return {
+          ...current,
+          running: true,
+          error: null,
+          paused: samePause ? current.paused : null,
+          entries: index === -1 ? current.entries : current.entries.slice(0, index + 1),
+        };
+      });
 
       try {
         const response = await fetch(
@@ -249,9 +289,11 @@ export function useWorkflowRun() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              runId: paused.runId,
+              runId,
+              name: live.name,
+              graph: live.graph,
               confirm: {
-                nodeId: paused.nodeId,
+                nodeId: confirm.nodeId,
                 text: confirm.text,
                 ...(confirm.optionId ? { optionId: confirm.optionId } : {}),
               },
@@ -261,6 +303,7 @@ export function useWorkflowRun() {
             signal: controller.signal,
           },
         );
+        if (response.ok) live.onAccepted?.();
         await consume(response);
       } catch {
         if (controller.signal.aborted) {

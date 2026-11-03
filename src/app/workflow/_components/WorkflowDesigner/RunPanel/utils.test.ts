@@ -1,17 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entriesFromOutputs, foldedLlmIds, type EndOutputRef } from './utils';
-
-const endOutputs: EndOutputRef[] = [
-  { endNodeId: 'end', sourceNodeId: 'llm', sourceField: 'text' },
-  { endNodeId: 'end', sourceNodeId: 'start', sourceField: 'input' },
-];
-
-const kinds = {
-  start: 'start',
-  llm: 'llm',
-  llm2: 'llm',
-  end: 'end',
-} as const;
+import { entriesFromOutputs, runBodyMode, runStatusSuffix, buildConfirmCards } from './utils';
 
 describe('entriesFromOutputs', () => {
   it('大模型和确认把正文放进 text，其余节点用 outputs', () => {
@@ -49,29 +37,83 @@ describe('entriesFromOutputs', () => {
   });
 });
 
-describe('foldedLlmIds', () => {
-  it('结束未完成时保留大模型正文', () => {
-    const folded = foldedLlmIds(
-      [
-        { nodeId: 'llm', status: 'done' },
-        { nodeId: 'end', status: 'running' },
-      ],
-      kinds,
-      endOutputs,
-    );
-    expect(folded.has('llm')).toBe(false);
+describe('runBodyMode', () => {
+  it('模型节点和结束节点只留状态，正文看弹框', () => {
+    expect(runBodyMode('llm')).toBe('modal');
+    expect(runBodyMode('end')).toBe('modal');
   });
 
-  it('结束完成后只收起被引用的大模型', () => {
-    const folded = foldedLlmIds(
+  it('确认卡不进查看弹框', () => {
+    expect(runBodyMode('confirm')).toBe('confirm');
+  });
+
+  it('开始和条件保持短字段', () => {
+    expect(runBodyMode('start')).toBe('plain');
+    expect(runBodyMode('condition')).toBe('plain');
+    expect(runBodyMode(undefined)).toBe('plain');
+  });
+});
+
+describe('runStatusSuffix', () => {
+  it('只有大模型带运行中或已完成', () => {
+    expect(runStatusSuffix('llm', 'running')).toBe(' · 运行中');
+    expect(runStatusSuffix('llm', 'done')).toBe(' · 已完成');
+    expect(runStatusSuffix('llm', undefined)).toBe('');
+  });
+
+  it('开始、确认、条件和结束不标状态', () => {
+    expect(runStatusSuffix('start', 'done')).toBe('');
+    expect(runStatusSuffix('confirm', 'done')).toBe('');
+    expect(runStatusSuffix('condition', 'done')).toBe('');
+    expect(runStatusSuffix('end', 'done')).toBe('');
+    expect(runStatusSuffix(undefined, 'done')).toBe('');
+  });
+});
+
+describe('buildConfirmCards', () => {
+  it('已完成的确认卡按上游正文重算选项，当前暂停补在最后', () => {
+    const upstream = [
+      '```json',
+      '{"options":[{"id":"a","title":"晨起","detail":"脖子"}]}',
+      '```',
+    ].join('\n');
+    const cards = buildConfirmCards(
       [
-        { nodeId: 'llm', status: 'done' },
-        { nodeId: 'llm2', status: 'done' },
-        { nodeId: 'end', status: 'done' },
+        { id: 'c1', mode: 'choice' },
+        { id: 'c2', mode: 'choice' },
       ],
-      kinds,
-      endOutputs,
+      [
+        { source: 'llm1', target: 'c1' },
+        { source: 'llm2', target: 'c2' },
+      ],
+      [
+        { nodeId: 'llm1', text: upstream },
+        { nodeId: 'c1', text: '晨起\n\n脖子' },
+      ],
+      {
+        nodeId: 'c2',
+        mode: 'choice',
+        preview: '',
+        choices: [{ id: 'b', title: '思路', detail: '展开' }],
+      },
     );
-    expect([...folded]).toEqual(['llm']);
+    expect(cards.map((card) => card.nodeId)).toEqual(['c1', 'c2']);
+    expect(cards[0]?.choices[0]?.id).toBe('a');
+    expect(cards[0]?.savedText).toBe('晨起\n\n脖子');
+    expect(cards[0]?.active).toBe(false);
+    expect(cards[1]?.active).toBe(true);
+    expect(cards[1]?.choices[0]?.id).toBe('b');
+  });
+
+  it('当前暂停已经在记录里时不重复出卡', () => {
+    const cards = buildConfirmCards(
+      [{ id: 'c1', mode: 'text' }],
+      [{ source: 'llm1', target: 'c1' }],
+      [{ nodeId: 'c1', text: '' }],
+      { nodeId: 'c1', mode: 'text', preview: '预览', choices: [] },
+    );
+    expect(cards).toEqual([
+      { nodeId: 'c1', mode: 'text', choices: [], savedText: '预览', active: true },
+    ]);
   });
 });

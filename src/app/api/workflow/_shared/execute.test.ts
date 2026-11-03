@@ -95,6 +95,20 @@ describe('interpolateTemplate', () => {
     expect(shown).toBe('遵守 {{反AI味}}，依据 {{选题调研.文本}}');
     expect(storePromptTokens(shown, presets, variables)).toBe(stored);
   });
+
+  it('传给下游的正文不含选项 JSON', () => {
+    const text = interpolateTemplate(
+      '{{选题调研.文本}}',
+      {
+        llm_1: {
+          text: '调研正文\n```json\n{"options":[{"id":"1","title":"题","detail":"详"}]}\n```',
+          optionsJson: '不要传出',
+        },
+      },
+      [{ id: 'llm_1', data: { title: '选题调研' } }],
+    );
+    expect(text).toBe('调研正文');
+  });
 });
 
 describe('parseWorkflowGraph', () => {
@@ -386,6 +400,7 @@ describe('executeWorkflow', () => {
     expect(result.status).toBe('paused');
     if (result.status !== 'paused') return;
     expect(result.choices).toEqual([{ id: '1', title: '讲法', detail: '先讲清楚' }]);
+    expect(result.nodeOutputs.research?.text).toBe('说明');
     expect(result.nodeOutputs.plan).toBeUndefined();
   });
 

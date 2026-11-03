@@ -38,7 +38,7 @@ import { getUserLocation } from '@/lib/client/user-location';
 import { useChatSettingsStore } from '@/stores/chat-settings';
 import ConfigPanel from './ConfigPanel/ConfigPanel';
 import { DESIGNER_BACK_LABEL, PALETTE_MIME, SAVE_OK } from './constants';
-import { useWorkflowRun, type WorkflowResume } from './hooks/useWorkflowRun';
+import { useWorkflowRun, type LiveWorkflow, type WorkflowResume } from './hooks/useWorkflowRun';
 import NodePalette, { type PaletteKind } from './NodePalette/NodePalette';
 import { workflowEdgeTypes } from './edgeTypes';
 import { consumeNodeDelete, requestNodeDeleteConfirm } from './node-delete';
@@ -146,6 +146,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         hydrateRun({
           workflowId,
           providerConfigs: useChatSettingsStore.getState().providerConfigs,
+          runId: latest?.id ?? null,
           entries: latest ? entriesFromOutputs(latest.nodeOutputs, kindMap) : [],
           paused,
         });
@@ -176,21 +177,17 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     for (const node of nodes) map[node.id] = node.data.kind;
     return map;
   }, [nodes]);
-  const endOutputs = useMemo(() => {
-    const refs: { endNodeId: string; sourceNodeId: string; sourceField: string }[] = [];
-    for (const node of nodes) {
-      if (node.data.kind !== 'end') continue;
-      for (const output of node.data.outputs) {
-        refs.push({
-          endNodeId: node.id,
-          sourceNodeId: output.sourceNodeId,
-          sourceField: output.sourceField,
-        });
-      }
-    }
-    return refs;
-  }, [nodes]);
-
+  const confirmNodes = useMemo(
+    () =>
+      nodes.flatMap((node) =>
+        node.data.kind === 'confirm' ? [{ id: node.id, mode: node.data.mode }] : [],
+      ),
+    [nodes],
+  );
+  const runEdges = useMemo(
+    () => edges.map((edge) => ({ source: edge.source, target: edge.target })),
+    [edges],
+  );
   const upstream = useMemo(
     () => (selected ? upstreamOptions(graph, selected.id) : []),
     [graph, selected],
@@ -278,35 +275,41 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     }
   };
 
+  const showConfigIssue = (issue: { nodeId: string; message: string }) => {
+    message.warning(issue.message);
+    setSide('config');
+    setNodes((current) => current.map((node) => ({ ...node, selected: node.id === issue.nodeId })));
+    setConfigError((current) => ({
+      nodeId: issue.nodeId,
+      token: (current?.token ?? 0) + 1,
+    }));
+  };
+
+  const liveWorkflow = (): LiveWorkflow => ({
+    name: name.trim(),
+    graph,
+    onAccepted: () => setBaseline(contentSnapshot(name.trim(), graph)),
+  });
+
   const run = async (nextInputs: Record<string, string>) => {
     setInputs(nextInputs);
     const issue = findRunConfigIssue(nodes, edges);
     // 缺模型或用户提示词时停在配置里。这两项允许先保存。
     if (issue) {
-      message.warning(issue.message);
-      setSide('config');
-      setNodes((current) =>
-        current.map((node) => ({ ...node, selected: node.id === issue.nodeId })),
-      );
-      setConfigError((current) => ({
-        nodeId: issue.nodeId,
-        token: (current?.token ?? 0) + 1,
-      }));
+      showConfigIssue(issue);
       return;
     }
     if (startingRef.current || runner.running) return;
     startingRef.current = true;
     setStarting(true);
     try {
-      const saved = dirty ? await save() : true;
-      if (!saved) return;
       setSide('run');
       let userLocation: UserLocation | undefined;
       if (reachableNeedsLocation(nodes, edges)) {
         const location = await getUserLocation();
         if (hasApproximatePlace(location)) userLocation = location;
       }
-      await runner.run(workflowId, nextInputs, providerConfigs, userLocation);
+      await runner.run(workflowId, nextInputs, providerConfigs, liveWorkflow(), userLocation);
     } finally {
       startingRef.current = false;
       setStarting(false);
@@ -315,12 +318,17 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
 
   // 刷新后的暂停没有当时的位置，继续前按当前图再取一次。
   const resume = async (confirm: WorkflowResume) => {
+    const issue = findRunConfigIssue(nodes, edges);
+    if (issue) {
+      showConfigIssue(issue);
+      return;
+    }
     let userLocation: UserLocation | undefined;
     if (reachableNeedsLocation(nodes, edges)) {
       const location = await getUserLocation();
       if (hasApproximatePlace(location)) userLocation = location;
     }
-    await runner.resume(confirm, providerConfigs, userLocation);
+    await runner.resume(confirm, providerConfigs, liveWorkflow(), userLocation);
   };
 
   if (loading) {
@@ -437,12 +445,13 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
               entries={runner.entries}
               titles={titles}
               kinds={kinds}
-              endOutputs={endOutputs}
+              confirmNodes={confirmNodes}
+              edges={runEdges}
               error={runner.error}
               paused={runner.paused}
               onRun={(values) => void run(values)}
               onStop={runner.stop}
-              onResume={(confirm) => void resume(confirm)}
+              onResume={(confirm) => resume(confirm)}
             />
           }
         />
