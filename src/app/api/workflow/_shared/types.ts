@@ -118,3 +118,20 @@ export type WorkflowDetail = {
 
 /** 运行时每个节点的字符串输出。大模型固定用 text 字段。 */
 export type NodeOutputMap = Record<string, Record<string, string>>;
+
+/**
+ * 打开设计器时带回的最近一次运行。
+ * 不含被新运行顶掉的暂停记录。paused 与运行中的暂停事件同形，runId 用本对象的 id。
+ */
+export type WorkflowRunView = {
+  id: string;
+  status: 'paused' | 'done' | 'failed';
+  inputs: Record<string, string>;
+  nodeOutputs: NodeOutputMap;
+  paused: {
+    nodeId: string;
+    mode: ConfirmMode;
+    preview: string;
+    choices: { id: string; title: string; detail: string }[];
+  } | null;
+};

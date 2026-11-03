@@ -27,6 +27,7 @@ import type {
   WorkflowDetail,
   WorkflowNodeData,
   WorkflowNodeKind,
+  WorkflowRunView,
   WorkflowViewport,
 } from '@/app/api/workflow/_shared/types';
 import { WORKFLOW_PATH } from '@/components/AppLayout/constants';
@@ -37,12 +38,13 @@ import { getUserLocation } from '@/lib/client/user-location';
 import { useChatSettingsStore } from '@/stores/chat-settings';
 import ConfigPanel from './ConfigPanel/ConfigPanel';
 import { DESIGNER_BACK_LABEL, PALETTE_MIME, SAVE_OK } from './constants';
-import { useWorkflowRun } from './hooks/useWorkflowRun';
+import { useWorkflowRun, type WorkflowResume } from './hooks/useWorkflowRun';
 import NodePalette, { type PaletteKind } from './NodePalette/NodePalette';
 import { workflowEdgeTypes } from './edgeTypes';
 import { consumeNodeDelete, requestNodeDeleteConfirm } from './node-delete';
 import { workflowNodeTypes } from './nodeTypes';
 import RunPanel from './RunPanel/RunPanel';
+import { entriesFromOutputs } from './RunPanel/utils';
 import {
   contentSnapshot,
   toFlowEdge,
@@ -84,6 +86,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const runner = useWorkflowRun();
+  const hydrateRun = runner.hydrate;
 
   useEffect(() => {
     hydrate();
@@ -100,18 +103,53 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     let cancelled = false;
     void (async () => {
       try {
-        const detail = await apiGet<WorkflowDetail>(
+        const detailPromise = apiGet<WorkflowDetail>(
           `/api/workflow/${encodeURIComponent(workflowId)}`,
-          {
-            silent: true,
-          },
+          { silent: true },
         );
+        const runPromise = apiGet<WorkflowRunView | null>(
+          `/api/workflow/${encodeURIComponent(workflowId)}/run`,
+          { silent: true },
+        ).catch(() => null);
+        const detail = await detailPromise;
+        const latest = await runPromise;
         if (cancelled) return;
         setName(detail.name);
         setNodes(detail.graph.nodes.map(toFlowNode));
         setEdges(detail.graph.edges.map(toFlowEdge));
         setViewport(detail.graph.viewport ?? { x: 0, y: 0, zoom: 1 });
         setBaseline(contentSnapshot(detail.name, detail.graph));
+
+        const startNode = detail.graph.nodes.find((node) => node.data.kind === 'start');
+        const names = new Set(
+          startNode?.data.kind === 'start' ? startNode.data.variables.map((item) => item.name) : [],
+        );
+        const nextInputs: Record<string, string> = {};
+        if (latest) {
+          for (const [field, value] of Object.entries(latest.inputs)) {
+            if (names.has(field)) nextInputs[field] = value;
+          }
+        }
+        setInputs(nextInputs);
+
+        const kindMap: Record<string, WorkflowNodeKind> = {};
+        for (const node of detail.graph.nodes) kindMap[node.id] = node.data.kind;
+        const paused = latest?.paused
+          ? {
+              runId: latest.id,
+              nodeId: latest.paused.nodeId,
+              mode: latest.paused.mode,
+              preview: latest.paused.preview,
+              choices: latest.paused.choices,
+            }
+          : null;
+        hydrateRun({
+          workflowId,
+          providerConfigs: useChatSettingsStore.getState().providerConfigs,
+          entries: latest ? entriesFromOutputs(latest.nodeOutputs, kindMap) : [],
+          paused,
+        });
+        if (paused) setSide('run');
       } catch {
         if (!cancelled) setMissing(true);
       } finally {
@@ -121,7 +159,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     return () => {
       cancelled = true;
     };
-  }, [setEdges, setNodes, workflowId]);
+  }, [hydrateRun, setEdges, setNodes, workflowId]);
 
   const graph = useMemo(() => toStoredGraph(nodes, edges, viewport), [edges, nodes, viewport]);
   const dirty = contentSnapshot(name.trim(), graph) !== baseline;
@@ -275,6 +313,16 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     }
   };
 
+  // 刷新后的暂停没有当时的位置，继续前按当前图再取一次。
+  const resume = async (confirm: WorkflowResume) => {
+    let userLocation: UserLocation | undefined;
+    if (reachableNeedsLocation(nodes, edges)) {
+      const location = await getUserLocation();
+      if (hasApproximatePlace(location)) userLocation = location;
+    }
+    await runner.resume(confirm, providerConfigs, userLocation);
+  };
+
   if (loading) {
     return (
       <div className={styles.center}>
@@ -394,7 +442,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
               paused={runner.paused}
               onRun={(values) => void run(values)}
               onStop={runner.stop}
-              onResume={(confirm) => void runner.resume(confirm)}
+              onResume={(confirm) => void resume(confirm)}
             />
           }
         />

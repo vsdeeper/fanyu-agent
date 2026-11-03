@@ -6,7 +6,7 @@ import {
 } from '@/app/api/chat/_shared/chat-settings';
 import { parseUserLocation } from '@/app/api/geo/_server/parse-request';
 import type { UserLocation } from '@/app/api/geo/_shared/types';
-import { ApiErrorCode, jsonFail } from '@/lib/server/api-response';
+import { ApiErrorCode, jsonFail, jsonOk } from '@/lib/server/api-response';
 import { parseWorkflowChoices, readIncomingText } from '../_shared/choices';
 import {
   CONFIRM_CHOICE_REQUIRED_MESSAGE,
@@ -24,11 +24,12 @@ import {
   WorkflowExecutionError,
   type ExecuteWorkflowResult,
 } from '../_shared/execute';
-import type { NodeOutputMap, WorkflowGraph } from '../_shared/types';
+import type { NodeOutputMap, WorkflowGraph, WorkflowRunView } from '../_shared/types';
 import { runWorkflowLlm } from './run-llm';
 import {
   abandonPausedRuns,
   createWorkflowRun,
+  getLatestWorkflowRun,
   getWorkflowRun,
   updateWorkflowRun,
   type WorkflowRunRecord,
@@ -145,6 +146,52 @@ function sseResponse(
       Connection: 'keep-alive',
     },
   });
+}
+
+/**
+ * 暂停点不落选项列表，只留已完成节点的正文。
+ * 确认节点还在时，按当时的上游正文重算预览和选项，回来才能继续。
+ */
+function readPaused(graph: WorkflowGraph, run: WorkflowRunRecord): WorkflowRunView['paused'] {
+  if (run.status !== 'paused' || !run.pausedNodeId) return null;
+  const node = graph.nodes.find((item) => item.id === run.pausedNodeId);
+  if (!node || node.data.kind !== 'confirm') return null;
+  const preview = readIncomingText(graph, node.id, run.nodeOutputs);
+  return {
+    nodeId: node.id,
+    mode: node.data.mode,
+    preview,
+    choices: node.data.mode === 'choice' ? parseWorkflowChoices(preview) : [],
+  };
+}
+
+function toRunView(graph: WorkflowGraph, run: WorkflowRunRecord): WorkflowRunView | null {
+  if (run.status === 'abandoned') return null;
+  return {
+    id: run.id,
+    status: run.status,
+    inputs: run.inputs,
+    nodeOutputs: run.nodeOutputs,
+    paused: readPaused(graph, run),
+  };
+}
+
+/**
+ * GET /api/workflow/[id]/run
+ * 没有有效运行时 data 为 null，设计器按空白运行页处理。
+ */
+export function handleGetLatestRun(id: string): Response {
+  try {
+    const detail = getWorkflow(id);
+    if (!detail) return jsonFail(ApiErrorCode.WORKFLOW_NOT_FOUND, WORKFLOW_NOT_FOUND_MESSAGE, 404);
+    const run = getLatestWorkflowRun(id);
+    if (!run) return jsonOk<WorkflowRunView | null>(null);
+    const view = toRunView(detail.graph, run);
+    return jsonOk<WorkflowRunView | null>(view);
+  } catch (err) {
+    console.error('[workflow] latest run failed', err);
+    return jsonFail(ApiErrorCode.INTERNAL_ERROR, SERVICE_UNAVAILABLE_MESSAGE, 500);
+  }
 }
 
 /**

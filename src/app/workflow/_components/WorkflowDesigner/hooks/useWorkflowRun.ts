@@ -62,9 +62,16 @@ function readPause(payload: {
   };
 }
 
+type HydrateInput = {
+  workflowId: string;
+  providerConfigs: ProviderCredential[];
+  entries: RunEntry[];
+  paused: WorkflowPause | null;
+};
+
 /**
  * 请求运行接口并消费 SSE。
- * 用户停止或离开页面时中止请求。停在确认节点后，同一次页面会话里可以继续。
+ * 用户停止或离开页面时中止请求。停在确认节点后可以继续，包括刷新后从记录恢复的那次。
  */
 export function useWorkflowRun() {
   const [state, setState] = useState<RunState>(INITIAL);
@@ -203,11 +210,33 @@ export function useWorkflowRun() {
     [consume],
   );
 
+  /**
+   * 把已落库的运行填回运行区。
+   * 只有停在确认节点时才记下上下文，刷新后才能用同一个 runId 继续。
+   */
+  const hydrate = useCallback((input: HydrateInput) => {
+    pausedRef.current = input.paused;
+    contextRef.current = input.paused
+      ? { workflowId: input.workflowId, providerConfigs: input.providerConfigs }
+      : null;
+    setState({ running: false, entries: input.entries, error: null, paused: input.paused });
+  }, []);
+
   const resume = useCallback(
-    async (confirm: WorkflowResume) => {
+    async (
+      confirm: WorkflowResume,
+      providerConfigs: ProviderCredential[],
+      userLocation?: UserLocation,
+    ) => {
       const context = contextRef.current;
       const paused = pausedRef.current;
       if (!context || !paused) return;
+      const location = userLocation ?? context.userLocation;
+      contextRef.current = {
+        workflowId: context.workflowId,
+        providerConfigs,
+        ...(location ? { userLocation: location } : {}),
+      };
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
@@ -226,8 +255,8 @@ export function useWorkflowRun() {
                 text: confirm.text,
                 ...(confirm.optionId ? { optionId: confirm.optionId } : {}),
               },
-              providerConfigs: context.providerConfigs,
-              ...(context.userLocation ? { userLocation: context.userLocation } : {}),
+              providerConfigs,
+              ...(location ? { userLocation: location } : {}),
             }),
             signal: controller.signal,
           },
@@ -244,5 +273,5 @@ export function useWorkflowRun() {
     [consume],
   );
 
-  return { ...state, run, stop, resume };
+  return { ...state, run, stop, resume, hydrate };
 }

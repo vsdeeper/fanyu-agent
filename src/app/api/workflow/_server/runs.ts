@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { generateId } from 'ai';
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq, ne } from 'drizzle-orm';
 import { getDb } from '@/lib/db/client';
 import { workflowRuns } from '@/lib/db/schema';
 import type { NodeOutputMap } from '../_shared/types';
@@ -75,6 +75,22 @@ function toRecord(row: typeof workflowRuns.$inferSelect): WorkflowRunRecord | nu
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+}
+
+/**
+ * 同一工作流最近一次仍有效的运行。
+ * 跳过 abandoned：那是新开运行时被顶掉的旧暂停，不能当作上次结果。
+ */
+export function getLatestWorkflowRun(workflowId: string): WorkflowRunRecord | null {
+  const row = getDb()
+    .select()
+    .from(workflowRuns)
+    .where(and(eq(workflowRuns.workflowId, workflowId), ne(workflowRuns.status, 'abandoned')))
+    .orderBy(desc(workflowRuns.updatedAt))
+    .limit(1)
+    .get();
+  if (!row) return null;
+  return toRecord(row);
 }
 
 /** 读取一条运行记录。不存在或内容损坏时返回 null。 */
