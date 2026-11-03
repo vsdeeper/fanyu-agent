@@ -1366,7 +1366,9 @@ describe('图文配图指令', () => {
     expect(prompt).toContain('只保留症状名称列表，不得补充近义表述');
     expect(prompt).not.toContain('相关记载：【症状名称】');
     expect(prompt).toContain('主标题以正文 `#` 为准');
-    expect(prompt).toContain('急性阑尾炎、阑尾炎、细菌性痢疾、痢疾、腹泻、不孕、阳痿、高血压');
+    expect(prompt).toContain(
+      '急性阑尾炎、阑尾炎、细菌性痢疾、痢疾、腹泻、不孕、阳痿、高血压、鼻塞',
+    );
     expect(prompt).toContain('不要把「高血压」写成「血压偏高」');
     expect(prompt).not.toContain('伤寒、不孕');
     expect(prompt).not.toContain('不孕、月经不调');
