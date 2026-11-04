@@ -1387,6 +1387,8 @@ describe('图文配图指令', () => {
     expect(prompt).not.toContain('中性感受');
     expect(prompt).not.toContain('面部放松、日常保健');
     expect(prompt).toContain('疗效承诺');
+    expect(prompt).toContain('禁用词：极致、口眼歪斜，画面文字不得保留');
+    expect(prompt).toContain('也不要把「口眼歪斜」改成近义说法');
     expect(prompt).toContain('不得保留「健」');
     expect(prompt).toContain('「健脾和胃」写成「补脾和胃」');
     expect(prompt).toContain('「健脾养胃」写成「补脾养胃」');
