@@ -2,13 +2,15 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 
 /**
- * 本机目录：会话目录、云盘备份。只读 `data/local-config.json`。
+ * 本机目录：数据目录、这台电脑的云盘数据目录。只读 `data/local-config.json`。
  * 高德 Key 不在这里，由浏览器随逆地理请求带上。
  * 不加 `server-only`：drizzle-kit 会导入。勿从 Client Component 引用。
  */
 export type LocalConfig = {
-  chatStoreDir: string;
-  chatSyncRemoteDir: string;
+  /** 相对项目的数据目录，里面是 chats、studio、app.db。换电脑仍用相对路径。 */
+  dataDir: string;
+  /** 云盘数据目录。推到云盘的 local-config.json 使用同一个路径。 */
+  remoteDataDir: string;
 };
 
 /** 与 scripts/local-config.mjs 的相对路径保持一致。 */
@@ -29,8 +31,8 @@ function readFileConfig(root: string): Partial<LocalConfig> | null {
     if (!raw || typeof raw !== 'object') return null;
     const record = raw as Record<string, unknown>;
     return {
-      chatStoreDir: pickString(record, 'chatStoreDir'),
-      chatSyncRemoteDir: pickString(record, 'chatSyncRemoteDir'),
+      dataDir: pickString(record, 'dataDir'),
+      remoteDataDir: pickString(record, 'remoteDataDir'),
     };
   } catch {
     return null;
@@ -41,8 +43,8 @@ function readFileConfig(root: string): Partial<LocalConfig> | null {
 export function readLocalConfig(root = process.cwd()): LocalConfig {
   const file = readFileConfig(root);
   return {
-    chatStoreDir: file?.chatStoreDir ?? '',
-    chatSyncRemoteDir: file?.chatSyncRemoteDir ?? '',
+    dataDir: file?.dataDir ?? '',
+    remoteDataDir: file?.remoteDataDir ?? '',
   };
 }
 
@@ -53,20 +55,20 @@ export function writeLocalConfig(config: LocalConfig, root = process.cwd()): voi
   writeFileSync(filePath, `${JSON.stringify(config, null, 2)}\n`, 'utf8');
 }
 
-/** 会话目录。未在应用配置里填写时抛错。 */
-export function readChatStoreDir(root = process.cwd()): string {
-  const dir = readLocalConfig(root).chatStoreDir.trim();
+/** 数据目录。未在应用配置里填写时抛错。 */
+export function readDataDir(root = process.cwd()): string {
+  const dir = readLocalConfig(root).dataDir.trim();
   if (!dir) {
-    throw new Error('请先在应用配置中填写会话目录');
+    throw new Error('请先在应用配置中填写数据目录');
   }
   return dir;
 }
 
 /**
- * 当前进程已经用过会话目录时，新目录要等重启才生效。
+ * 当前进程已经用过数据目录时，新目录要等重启才生效。
  * 未锁定则下次读取会直接用新值。
  */
-export function chatDirNeedsRestart(lockedDir: string | undefined, nextDir: string): boolean {
+export function dataDirNeedsRestart(lockedDir: string | undefined, nextDir: string): boolean {
   if (!lockedDir?.trim()) return false;
   return path.resolve(lockedDir) !== path.resolve(nextDir);
 }

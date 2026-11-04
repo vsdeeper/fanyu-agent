@@ -57,7 +57,7 @@ pnpm run format
 pnpm run build
 ```
 
-本地对话前，在右下角「应用配置」填写供应商、高德 Key、会话目录和云盘备份。应用不读取 `.env.local`。
+本地对话前，在右下角「应用配置」填写供应商、高德 Key、数据目录和云盘备份。应用不读取 `.env.local`。
 
 ### 提交规范
 
@@ -332,16 +332,18 @@ Button/
 
 #### 存储路径
 
-| 用途            | 路径规则                                                 | 默认                       |
-| --------------- | -------------------------------------------------------- | -------------------------- |
-| 会话图片 / 文档 | `data/local-config.json` 的会话目录下 `images/`、`docs/` | `./data/chats/`            |
-| 应用库          | 会话目录上一级的 `app.db`（WAL）                         | `./data/app.db`            |
-| 工作室任务资产  | 会话目录上一级的 `studio/{product}/{taskId}/`            | `./data/studio/{product}/` |
-| 云盘同步对端    | `data/local-config.json` 的云盘备份目录                  | 应指向 `.../chats`         |
+| 用途            | 路径规则                                    | 默认                       |
+| --------------- | ------------------------------------------- | -------------------------- |
+| 数据目录        | `data/local-config.json` 的 `dataDir`       | `./data`                   |
+| 会话图片 / 文档 | 数据目录下 `chats/images/`、`chats/docs/`   | `./data/chats/`            |
+| 应用库          | 数据目录下的 `app.db`（WAL）                | `./data/app.db`            |
+| 工作室任务资产  | 数据目录下 `studio/{product}/{taskId}/`     | `./data/studio/{product}/` |
+| 云盘同步对端    | `data/local-config.json` 的 `remoteDataDir` | 这台电脑的云盘 `data` 目录 |
 
-- 会话目录、云盘备份只在右下角「应用配置 → 本机」，写入 `data/local-config.json`。会话目录被当前进程读过后要重启才换
+- 数据目录、云盘备份只在右下角「应用配置 → 本机」，写入 `data/local-config.json`。数据目录被当前进程读过后要重启才换
+- `dataDir` 用相对路径（`./data`）。`remoteDataDir` 指向云盘里的 data 目录，推到云盘的 `local-config.json` 与这里相同
 - 高德 Key 在「应用配置 → 高德」，存在浏览器 `fanyu-chat-settings`，逆地理请求带上它。未填写则逆地理失败
-- `pnpm sync:data:push` 本地→云盘；`pnpm sync:data:pull` 云盘→本地（镜像 chats、同级 studio、上一级 app.db；pull 覆盖本地）
+- `pnpm sync:data:push` 本地→云盘；`pnpm sync:data:pull` 云盘→本地（镜像整个数据目录；pull 覆盖本地数据，云盘路径与推上去的配置一致）
 - 同步前先关应用，再跑 `pnpm db:checkpoint`（WAL 合回主库）；若仍残留 `-wal`/`-shm` 导致 sync 风险检测中止，关应用后重跑即可
 - 明文落盘 + 云盘同步不适合高敏感内容
 
@@ -367,12 +369,12 @@ Button/
 - 生图：`settings.generateImage` / `settings.editImage`；无 ALS settings 时 `resolveImageModelId` 与 provider 客户端直接抛错
 - Provider：老张 Gemini / GPT Image、方舟 Seedream 等（凭据在 settings 的 `providerConfigs`）
 - 清单与能力：`registry.ts`（`listImageModels` / `describeImageModels`）；尺寸：`IMAGE_SPEC_BY_MODEL_ID`
-- 供应商、模型、高德 Key、会话目录、云盘备份都不读取 `.env.local`
+- 供应商、模型、高德 Key、数据目录、云盘备份都不读取 `.env.local`
 
 #### 资产与前端展示
 
-- 图片：`CHAT_STORE_DIR/images/{chatId}/`；表 `image_assets`；`chats.working_image_asset_id` 为多轮改图默认源
-- DESIGN.md：`CHAT_STORE_DIR/docs/{chatId}/`，经 `save_design_md`；前端下载卡片，不贴全文
+- 图片：数据目录下 `chats/images/{chatId}/`；表 `image_assets`；`chats.working_image_asset_id` 为多轮改图默认源
+- DESIGN.md：数据目录下 `chats/docs/{chatId}/`，经 `save_design_md`；前端下载卡片，不贴全文
 - 展示：`GET /api/images/[assetId]` + antd `Image`；勿直接用上游临时 CDN URL
 - 改图入参用本地 data URL/base64，避免 URL 过期导致下一轮 edit 失败
 - `execute` 返回完整 output（含 `assetId`/`url`）供落盘与 `GenerateImageBlock`；`toModelOutput` 返回不含 `url` 的摘要，避免正文重复插图
@@ -482,7 +484,7 @@ message.warning('…');
 ### 配置
 
 - 供应商、模型、高德 Key 在浏览器「应用配置」（localStorage `fanyu-chat-settings`）
-- 会话目录、云盘备份在 `data/local-config.json`，由「应用配置 → 本机」写入
+- 数据目录、云盘备份在 `data/local-config.json`，由「应用配置 → 本机」写入。数据目录用相对路径；云盘路径会原样同步到云盘上的配置
 - 代码不读取 `.env.local`。缺了就提示去应用配置填写
 
 ### JSON API 响应

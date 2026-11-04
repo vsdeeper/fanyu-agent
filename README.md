@@ -37,7 +37,7 @@ pnpm run dev
 
 打开 [http://localhost:3000](http://localhost:3000)。有历史则进最近会话，否则进入草稿 `/chat`；首条发送后进入 `/chat/[id]`。工作室入口在 `/studio`。
 
-供应商、模型和高德 Key 在右下角「应用配置」里填写，存在这台浏览器。会话目录和云盘备份在同一弹窗的「本机」，写入 `data/local-config.json`。应用不读取 `.env.local`。
+供应商、模型和高德 Key 在右下角「应用配置」里填写，存在这台浏览器。数据目录和云盘备份在同一弹窗的「本机」，写入 `data/local-config.json`。数据目录用相对路径 `./data`，云盘目录与推到云盘的配置一致。应用不读取 `.env.local`。
 
 ## 常用命令
 
@@ -48,15 +48,15 @@ pnpm run dev
 | `pnpm run db:generate`              | 对照 `schema.ts` 生成 `drizzle/` 迁移 SQL（不改库） |
 | `pnpm run db:migrate`               | CLI 把未应用迁移写入 `app.db`（不启动 Next 时用）   |
 | `pnpm db:checkpoint`                | 将 `app.db` 的 WAL 合回主库（同步前用）             |
-| `pnpm sync:data:push` / `pull`      | 本地 ↔ 云盘镜像（pull 会覆盖本地）                  |
+| `pnpm sync:data:push` / `pull`      | 本地 data ↔ 云盘 data（pull 覆盖本地数据）          |
 
 ## 数据与备份
 
-| 路径                                | 内容                                   |
-| ----------------------------------- | -------------------------------------- |
-| `data/local-config.json` 的会话目录 | 会话图片、DESIGN.md                    |
-| 其上一级 `app.db`                   | 应用库（会话 + 工作室任务元数据，WAL） |
-| 同级 `studio/{product}/`            | 工作室任务资产                         |
+| 路径                      | 内容                                   |
+| ------------------------- | -------------------------------------- |
+| 数据目录 `./data/chats/`  | 会话图片、DESIGN.md                    |
+| 数据目录 `./data/app.db`  | 应用库（会话 + 工作室任务元数据，WAL） |
+| 数据目录 `./data/studio/` | 工作室任务资产                         |
 
 ```bash
 # 同步前：先停掉 pnpm dev，再把 WAL 合回主库
@@ -70,7 +70,7 @@ pnpm sync:data:pull -- --yes     # 跳过确认
 
 ## 数据库迁移
 
-表结构的真相在 `src/lib/db/schema.ts`；可执行的变更脚本在 `drizzle/`（须进 Git）。目标库由 `data/local-config.json` 的会话目录解析（其上一级的 `app.db`）。`db:generate` / `db:migrate` **不会**随 `dev` / `build` 自动执行。
+表结构的真相在 `src/lib/db/schema.ts`；可执行的变更脚本在 `drizzle/`（须进 Git）。目标库由 `data/local-config.json` 的数据目录解析（其下的 `app.db`）。`db:generate` / `db:migrate` **不会**随 `dev` / `build` 自动执行。
 
 ### `pnpm run db:generate` — 生成迁移（不改库）
 

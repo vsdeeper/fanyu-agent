@@ -64,7 +64,7 @@ function decodeDataUrl(value: string): { mimeType: string; bytes: Uint8Array } |
 export function createTaskAssets(config: CreateStudioTaskAssetsConfig) {
   const { assetsTable } = config;
 
-  /** 工作室资产根：与 CHAT_STORE_DIR 同级的 studio/{product}。 */
+  /** 工作室资产根：数据目录下的 studio/{product}。 */
   function getTaskAssetsRoot(): string {
     return path.join(path.dirname(path.resolve(getChatDir())), 'studio', config.diskSegment);
   }

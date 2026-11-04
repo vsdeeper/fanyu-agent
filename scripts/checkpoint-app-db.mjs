@@ -6,25 +6,25 @@
  */
 import { createRequire } from 'module';
 import { existsSync, statSync } from 'fs';
-import { dirname, join, resolve } from 'path';
+import { join, resolve } from 'path';
 import { readLocalConfigFile } from './local-config.mjs';
 
 const require = createRequire(import.meta.url);
 const Database = require('better-sqlite3');
 
-/** 解析本地会话资产目录，只读 data/local-config.json */
-function getLocalChatsDir() {
-  const raw = readLocalConfigFile().chatStoreDir?.trim();
+/** 解析本地数据目录，只读 data/local-config.json */
+function getLocalDataDir() {
+  const raw = readLocalConfigFile().dataDir?.trim();
   if (!raw) {
-    console.error('未配置会话目录，请在应用配置中填写');
+    console.error('未配置数据目录，请在应用配置中填写');
     process.exit(1);
   }
   return resolve(process.cwd(), raw);
 }
 
-/** 应用库路径：CHAT_STORE_DIR 上一级的 app.db */
+/** 应用库路径：数据目录下的 app.db */
 function getLocalAppDbPath() {
-  return join(dirname(getLocalChatsDir()), 'app.db');
+  return join(getLocalDataDir(), 'app.db');
 }
 
 /** 格式化文件大小 */

@@ -5,7 +5,7 @@ import path from 'path';
 import Database from 'better-sqlite3';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
-import { readChatStoreDir } from '@/lib/server/local-config';
+import { readDataDir } from '@/lib/server/local-config';
 import { resolveAppDbPath } from './paths';
 import * as schema from './schema';
 
@@ -15,8 +15,8 @@ type GlobalDb = {
   __aiAgentSqlite?: Database.Database;
   __aiAgentDb?: Db;
   __aiAgentDbReady?: boolean;
-  /** 本进程第一次解析到的会话目录；之后忽略配置文件变更，避免库和图片分家 */
-  __aiAgentChatDir?: string;
+  /** 本进程第一次解析到的数据目录；之后忽略配置文件变更，避免库和图片分家 */
+  __aiAgentDataDir?: string;
 };
 
 function getGlobal(): GlobalDb {
@@ -24,20 +24,24 @@ function getGlobal(): GlobalDb {
 }
 
 /**
- * 会话资产目录。本机配置优先于环境变量。
- * 当前进程第一次读到后锁定，改配置要重启才换目录。
+ * 数据目录。当前进程第一次读到后锁定，改配置要重启才换目录。
  */
-export function getChatDir(): string {
+export function getDataDir(): string {
   const g = getGlobal();
-  if (g.__aiAgentChatDir) return g.__aiAgentChatDir;
-  const dir = readChatStoreDir();
-  g.__aiAgentChatDir = dir;
+  if (g.__aiAgentDataDir) return g.__aiAgentDataDir;
+  const dir = readDataDir();
+  g.__aiAgentDataDir = dir;
   return dir;
 }
 
-/** 当前进程是否已经锁定会话目录。 */
-export function isChatDirLocked(): boolean {
-  return Boolean(getGlobal().__aiAgentChatDir);
+/** 会话图片和文档所在目录：数据目录下的 chats。 */
+export function getChatDir(): string {
+  return path.join(getDataDir(), 'chats');
+}
+
+/** 当前进程是否已经锁定数据目录。 */
+export function isDataDirLocked(): boolean {
+  return Boolean(getGlobal().__aiAgentDataDir);
 }
 
 function ensureChatDir(chatDir: string): void {
@@ -47,10 +51,10 @@ function ensureChatDir(chatDir: string): void {
 }
 
 function createDb(): Db {
-  const chatDir = path.resolve(getChatDir());
-  ensureChatDir(chatDir);
+  const dataDir = path.resolve(getDataDir());
+  ensureChatDir(path.join(dataDir, 'chats'));
 
-  const dbPath = resolveAppDbPath(chatDir);
+  const dbPath = resolveAppDbPath(dataDir);
   mkdirSync(path.dirname(dbPath), { recursive: true });
   const sqlite = new Database(dbPath);
   // 修复：WAL 提升并发读；云盘会同步 -wal/-shm，换机前请先关应用以便 checkpoint

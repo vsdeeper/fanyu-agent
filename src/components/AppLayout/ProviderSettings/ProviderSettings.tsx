@@ -35,10 +35,10 @@ import {
   API_KEY_FIELD,
   BASE_URL_FIELD,
   CAPABILITY_TAG_LABEL,
-  CHAT_STORE_DIR_EXTRA,
-  CHAT_STORE_DIR_FIELD,
-  CHAT_SYNC_REMOTE_DIR_EXTRA,
-  CHAT_SYNC_REMOTE_DIR_FIELD,
+  DATA_DIR_EXTRA,
+  DATA_DIR_FIELD,
+  REMOTE_DATA_DIR_EXTRA,
+  REMOTE_DATA_DIR_FIELD,
   DELETE_PROVIDER_CANCEL,
   DELETE_PROVIDER_CONFIRM,
   DELETE_PROVIDER_OK,
@@ -56,9 +56,9 @@ import styles from './ProviderSettings.module.css';
 
 type FormValues = {
   providerConfigs: ProviderCredential[];
-  chatStoreDir: string;
+  dataDir: string;
   amapWebKey: string;
-  chatSyncRemoteDir: string;
+  remoteDataDir: string;
 };
 
 function providerSelectLabel(kind: ProviderKind) {
@@ -107,8 +107,8 @@ export default function ProviderSettings() {
         form.setFieldsValue({
           providerConfigs: configs,
           amapWebKey: useChatSettingsStore.getState().amapWebKey,
-          chatStoreDir: data.chatStoreDir,
-          chatSyncRemoteDir: data.chatSyncRemoteDir,
+          dataDir: data.dataDir,
+          remoteDataDir: data.remoteDataDir,
         });
       })
       .catch(() => {
@@ -154,8 +154,8 @@ export default function ProviderSettings() {
               return;
             }
             const saved = await apiPut<SaveAppLocalConfigResult>('/api/app-config', {
-              chatStoreDir: values.chatStoreDir.trim(),
-              chatSyncRemoteDir: values.chatSyncRemoteDir.trim(),
+              dataDir: values.dataDir.trim(),
+              remoteDataDir: values.remoteDataDir.trim(),
             });
             message.success(saved.restartRequired ? SAVE_RESTART : SAVE_OK);
             setOpen(false);
@@ -302,17 +302,17 @@ export default function ProviderSettings() {
                 {SECTION_LOCAL_HINT}
               </Typography.Text>
               <Form.Item
-                name="chatStoreDir"
-                label={CHAT_STORE_DIR_FIELD}
-                tooltip={CHAT_STORE_DIR_EXTRA}
-                rules={[{ required: true, whitespace: true, message: '请填写会话目录' }]}
+                name="dataDir"
+                label={DATA_DIR_FIELD}
+                tooltip={DATA_DIR_EXTRA}
+                rules={[{ required: true, whitespace: true, message: '请填写数据目录' }]}
               >
-                <Input placeholder="./data/chats" />
+                <Input placeholder="./data" />
               </Form.Item>
               <Form.Item
-                name="chatSyncRemoteDir"
-                label={CHAT_SYNC_REMOTE_DIR_FIELD}
-                tooltip={CHAT_SYNC_REMOTE_DIR_EXTRA}
+                name="remoteDataDir"
+                label={REMOTE_DATA_DIR_FIELD}
+                tooltip={REMOTE_DATA_DIR_EXTRA}
                 rules={[{ required: true, whitespace: true, message: '请填写云盘备份目录' }]}
               >
                 <Input />

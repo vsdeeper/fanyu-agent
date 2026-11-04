@@ -1,8 +1,8 @@
 import 'server-only';
 
-import { getChatDir, isChatDirLocked } from '@/lib/db/client';
+import { getDataDir, isDataDirLocked } from '@/lib/db/client';
 import { ApiErrorCode, jsonFail, jsonOk } from '@/lib/server/api-response';
-import { chatDirNeedsRestart, writeLocalConfig } from '@/lib/server/local-config';
+import { dataDirNeedsRestart, writeLocalConfig } from '@/lib/server/local-config';
 
 import type { AppLocalConfig } from '../_shared/types';
 
@@ -13,7 +13,7 @@ function readField(value: unknown): string | null {
   return trimmed;
 }
 
-/** 保存本机目录。会话目录若已被当前进程使用，只落盘并要求重启。 */
+/** 保存本机目录。数据目录若已被当前进程使用，只落盘并要求重启。 */
 export async function handlePutAppConfig(req: Request): Promise<Response> {
   let body: unknown;
   try {
@@ -27,18 +27,18 @@ export async function handlePutAppConfig(req: Request): Promise<Response> {
   }
 
   const record = body as Record<string, unknown>;
-  const chatStoreDir = readField(record.chatStoreDir);
-  const chatSyncRemoteDir = readField(record.chatSyncRemoteDir);
-  if (!chatStoreDir) {
-    return jsonFail(ApiErrorCode.INVALID_PARAMS, '请填写会话目录', 400);
+  const dataDir = readField(record.dataDir);
+  const remoteDataDir = readField(record.remoteDataDir);
+  if (!dataDir) {
+    return jsonFail(ApiErrorCode.INVALID_PARAMS, '请填写数据目录', 400);
   }
-  if (!chatSyncRemoteDir) {
+  if (!remoteDataDir) {
     return jsonFail(ApiErrorCode.INVALID_PARAMS, '请填写云盘备份目录', 400);
   }
 
-  const config: AppLocalConfig = { chatStoreDir, chatSyncRemoteDir };
-  const lockedDir = isChatDirLocked() ? getChatDir() : undefined;
-  const restartRequired = chatDirNeedsRestart(lockedDir, chatStoreDir);
+  const config: AppLocalConfig = { dataDir, remoteDataDir };
+  const lockedDir = isDataDirLocked() ? getDataDir() : undefined;
+  const restartRequired = dataDirNeedsRestart(lockedDir, dataDir);
 
   try {
     writeLocalConfig(config);
