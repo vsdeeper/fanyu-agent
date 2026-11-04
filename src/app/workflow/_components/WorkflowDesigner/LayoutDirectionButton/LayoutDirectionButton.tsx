@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { BorderHorizontalOutlined, BorderVerticleOutlined } from '@ant-design/icons';
 import { ControlButton, useReactFlow } from '@xyflow/react';
 import type { WorkflowDirection } from '@/app/api/workflow/_shared/types';
+import { HorizontalLayoutIcon, VerticalLayoutIcon } from './icons';
 
 type LayoutDirectionButtonProps = {
   direction: WorkflowDirection;
@@ -30,7 +30,7 @@ export default function LayoutDirectionButton({
   const label = direction === 'vertical' ? '横向显示' : '竖向显示';
   return (
     <ControlButton onClick={onToggle} title={label} aria-label={label}>
-      {direction === 'vertical' ? <BorderHorizontalOutlined /> : <BorderVerticleOutlined />}
+      {direction === 'vertical' ? <HorizontalLayoutIcon /> : <VerticalLayoutIcon />}
     </ControlButton>
   );
 }
