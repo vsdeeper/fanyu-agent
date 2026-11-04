@@ -96,10 +96,14 @@ export type WorkflowViewport = {
   zoom: number;
 };
 
+/** 画布排布方向。缺省是横向，旧图不用迁移。 */
+export type WorkflowDirection = 'horizontal' | 'vertical';
+
 export type WorkflowGraph = {
   nodes: WorkflowNode[];
   edges: WorkflowEdge[];
   viewport?: WorkflowViewport;
+  direction?: WorkflowDirection;
 };
 
 export type WorkflowListItem = {

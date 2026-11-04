@@ -1,6 +1,7 @@
 import { LLM_OUTPUT_FIELD } from '@/app/api/workflow/_shared/constants';
 import { listUpstreamFields } from '@/app/api/workflow/_shared/upstream';
 import type {
+  WorkflowDirection,
   WorkflowEdge,
   WorkflowGraph,
   WorkflowNode,
@@ -36,9 +37,14 @@ export function toFlowNode(node: WorkflowNode): FlowNode {
   };
 }
 
-/** 用来判断是否改过内容。视口缩放不算修改，避免初次适配画布就显示未保存。 */
+/** 用来判断是否改过内容。视口缩放不算修改，避免初次适配画布就显示未保存。方向算进去，否则只改排布时刷新会丢。 */
 export function contentSnapshot(name: string, graph: WorkflowGraph): string {
-  return JSON.stringify({ name, nodes: graph.nodes, edges: graph.edges });
+  return JSON.stringify({
+    name,
+    nodes: graph.nodes,
+    edges: graph.edges,
+    direction: graph.direction ?? 'horizontal',
+  });
 }
 
 /** 收成可提交的图，去掉画布运行时字段。 */
@@ -46,6 +52,7 @@ export function toStoredGraph(
   nodes: FlowNode[],
   edges: Edge[],
   viewport: WorkflowViewport,
+  direction: WorkflowDirection = 'horizontal',
 ): WorkflowGraph {
   const storedNodes: WorkflowNode[] = nodes.map((node) => ({
     id: node.id,
@@ -58,7 +65,7 @@ export function toStoredGraph(
     if (edge.sourceHandle) next.sourceHandle = edge.sourceHandle;
     return next;
   });
-  return { nodes: storedNodes, edges: storedEdges, viewport };
+  return { nodes: storedNodes, edges: storedEdges, viewport, direction };
 }
 
 /** 当前节点可选的上游字段。value 是 `节点id.字段`。 */

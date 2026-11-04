@@ -100,6 +100,7 @@ const graphSchema = z.object({
   nodes: z.array(nodeSchema).min(2).max(40),
   edges: z.array(edgeSchema).max(80),
   viewport: viewportSchema.optional(),
+  direction: z.enum(['horizontal', 'vertical']).optional(),
 });
 
 export type ParseGraphResult = { ok: true; graph: WorkflowGraph } | { ok: false; message: string };
@@ -208,6 +209,7 @@ export function parseWorkflowGraph(input: unknown): ParseGraphResult {
 
   const graph: WorkflowGraph = { nodes, edges };
   if (parsed.data.viewport) graph.viewport = parsed.data.viewport;
+  if (parsed.data.direction) graph.direction = parsed.data.direction;
   return { ok: true, graph };
 }
 

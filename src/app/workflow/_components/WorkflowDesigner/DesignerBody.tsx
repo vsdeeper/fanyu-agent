@@ -25,6 +25,7 @@ import {
 import { parseWorkflowGraph, parseWorkflowName } from '@/app/api/workflow/_shared/parse-graph';
 import type {
   WorkflowDetail,
+  WorkflowDirection,
   WorkflowNodeData,
   WorkflowNodeKind,
   WorkflowRunView,
@@ -37,7 +38,10 @@ import { apiGet, apiPut } from '@/lib/client/api-client';
 import { getUserLocation } from '@/lib/client/user-location';
 import { useChatSettingsStore } from '@/stores/chat-settings';
 import ConfigPanel from './ConfigPanel/ConfigPanel';
-import { DESIGNER_BACK_LABEL, PALETTE_MIME, SAVE_OK } from './constants';
+import { DESIGNER_BACK_LABEL, FLOW_CONTROL_LABELS, PALETTE_MIME, SAVE_OK } from './constants';
+import { WorkflowDirectionProvider } from './direction';
+import LayoutDirectionButton from './LayoutDirectionButton/LayoutDirectionButton';
+import { layoutNodePositions } from './layout';
 import { useWorkflowRun, type LiveWorkflow, type WorkflowResume } from './hooks/useWorkflowRun';
 import NodePalette, { type PaletteKind } from './NodePalette/NodePalette';
 import { workflowEdgeTypes } from './edgeTypes';
@@ -78,6 +82,8 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   const [saving, setSaving] = useState(false);
   const [baseline, setBaseline] = useState('');
   const [viewport, setViewport] = useState<WorkflowViewport>({ x: 0, y: 0, zoom: 1 });
+  const [direction, setDirection] = useState<WorkflowDirection>('horizontal');
+  const [layoutNonce, setLayoutNonce] = useState(0);
   const [side, setSide] = useState<'config' | 'run'>('config');
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [configError, setConfigError] = useState<{ nodeId: string; token: number } | null>(null);
@@ -118,6 +124,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         setNodes(detail.graph.nodes.map(toFlowNode));
         setEdges(detail.graph.edges.map(toFlowEdge));
         setViewport(detail.graph.viewport ?? { x: 0, y: 0, zoom: 1 });
+        setDirection(detail.graph.direction ?? 'horizontal');
         setBaseline(contentSnapshot(detail.name, detail.graph));
 
         const startNode = detail.graph.nodes.find((node) => node.data.kind === 'start');
@@ -162,7 +169,10 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     };
   }, [hydrateRun, setEdges, setNodes, workflowId]);
 
-  const graph = useMemo(() => toStoredGraph(nodes, edges, viewport), [edges, nodes, viewport]);
+  const graph = useMemo(
+    () => toStoredGraph(nodes, edges, viewport, direction),
+    [direction, edges, nodes, viewport],
+  );
   const dirty = contentSnapshot(name.trim(), graph) !== baseline;
   const selected = nodes.find((node) => node.selected) ?? null;
   const start = nodes.find((node) => node.data.kind === 'start');
@@ -206,6 +216,23 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     },
     [nodes],
   );
+
+  const toggleDirection = useCallback(() => {
+    const next: WorkflowDirection = direction === 'horizontal' ? 'vertical' : 'horizontal';
+    setDirection(next);
+    setNodes((current) => {
+      const positions = layoutNodePositions(
+        current.map((node) => ({ id: node.id, position: node.position })),
+        edges.map((edge) => ({ source: edge.source, target: edge.target })),
+        next,
+      );
+      return current.map((node) => {
+        const position = positions.get(node.id);
+        return position ? { ...node, position } : node;
+      });
+    });
+    setLayoutNonce((value) => value + 1);
+  }, [direction, edges, setNodes]);
 
   const addNode = useCallback(
     (kind: PaletteKind, position = { x: 280 + nodes.length * 16, y: 80 + nodes.length * 16 }) => {
@@ -391,42 +418,51 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
             addNode(kind, screenToFlowPosition({ x: event.clientX, y: event.clientY }));
           }}
         >
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={workflowNodeTypes}
-            edgeTypes={workflowEdgeTypes}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onBeforeDelete={async ({ nodes: pendingNodes }) => {
-              if (pendingNodes.length === 0) return true;
-              if (consumeNodeDelete()) return true;
-              requestNodeDeleteConfirm(pendingNodes.map((node) => node.id));
-              return false;
-            }}
-            onConnect={(connection) => {
-              setEdges((current) =>
-                addEdge(
-                  {
-                    ...connection,
-                    id: newEdgeId(),
-                    type: 'workflow',
-                    interactionWidth: 24,
-                  },
-                  current,
-                ),
-              );
-            }}
-            isValidConnection={isValidConnection}
-            defaultViewport={viewport}
-            colorMode={mode}
-            onMoveEnd={(_event, next) => setViewport(next)}
-            fitView
-            deleteKeyCode={['Backspace', 'Delete']}
-          >
-            <Background />
-            <Controls />
-          </ReactFlow>
+          <WorkflowDirectionProvider direction={direction}>
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={workflowNodeTypes}
+              edgeTypes={workflowEdgeTypes}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onBeforeDelete={async ({ nodes: pendingNodes }) => {
+                if (pendingNodes.length === 0) return true;
+                if (consumeNodeDelete()) return true;
+                requestNodeDeleteConfirm(pendingNodes.map((node) => node.id));
+                return false;
+              }}
+              onConnect={(connection) => {
+                setEdges((current) =>
+                  addEdge(
+                    {
+                      ...connection,
+                      id: newEdgeId(),
+                      type: 'workflow',
+                      interactionWidth: 24,
+                    },
+                    current,
+                  ),
+                );
+              }}
+              isValidConnection={isValidConnection}
+              defaultViewport={viewport}
+              colorMode={mode}
+              ariaLabelConfig={FLOW_CONTROL_LABELS}
+              onMoveEnd={(_event, next) => setViewport(next)}
+              fitView
+              deleteKeyCode={['Backspace', 'Delete']}
+            >
+              <Background />
+              <Controls>
+                <LayoutDirectionButton
+                  direction={direction}
+                  nonce={layoutNonce}
+                  onToggle={toggleDirection}
+                />
+              </Controls>
+            </ReactFlow>
+          </WorkflowDirectionProvider>
         </div>
         <ConfigPanel
           side={side}

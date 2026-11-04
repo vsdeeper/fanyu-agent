@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react';
 import { CloseOutlined } from '@ant-design/icons';
 import { Popconfirm } from 'antd';
-import { Handle, Position, useReactFlow, type NodeProps } from '@xyflow/react';
+import {
+  Handle,
+  Position,
+  useReactFlow,
+  useUpdateNodeInternals,
+  type NodeProps,
+} from '@xyflow/react';
 import { ELSE_HANDLE } from '@/app/api/workflow/_shared/constants';
+import { useWorkflowDirection } from '../direction';
 import { armNodeDelete, subscribeNodeDeleteConfirm } from '../node-delete';
 import type { FlowNode } from '../utils';
 import styles from './WorkflowNode.module.css';
+import { branchHandleStyle } from './utils';
 
 const KIND_LABEL = {
   start: '开始',
@@ -18,10 +26,19 @@ const KIND_LABEL = {
 /** 画布上的节点外观。配置在右侧面板，节点本身只展示摘要和连线点。 */
 export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>) {
   const { deleteElements } = useReactFlow();
+  const updateNodeInternals = useUpdateNodeInternals();
+  const direction = useWorkflowDirection();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const removable = data.kind === 'llm' || data.kind === 'condition' || data.kind === 'confirm';
+  const targetPosition = direction === 'vertical' ? Position.Top : Position.Left;
+  const sourcePosition = direction === 'vertical' ? Position.Bottom : Position.Right;
+  const branchCount = data.kind === 'condition' ? data.cases.length + 1 : 0;
 
   useEffect(() => subscribeNodeDeleteConfirm(id, () => setConfirmOpen(true)), [id]);
+  // 出入口换边后，连线仍按测量时的左右方向画，会绕到节点侧面。
+  useEffect(() => {
+    updateNodeInternals(id);
+  }, [direction, id, updateNodeInternals]);
 
   return (
     <div
@@ -51,7 +68,7 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
           </button>
         </Popconfirm>
       ) : null}
-      {data.kind !== 'start' ? <Handle type="target" position={Position.Left} /> : null}
+      {data.kind !== 'start' ? <Handle type="target" position={targetPosition} /> : null}
       <div className={styles.kind}>{KIND_LABEL[data.kind]}</div>
       <div className={styles.title}>{data.title}</div>
       {data.kind === 'llm' ? (
@@ -76,9 +93,9 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
                     : '不为空'}
               <Handle
                 type="source"
-                position={Position.Right}
+                position={sourcePosition}
                 id={item.id}
-                style={{ top: 64 + index * 22 }}
+                style={branchHandleStyle(direction, index, branchCount)}
               />
             </div>
           ))}
@@ -86,15 +103,15 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
             否则
             <Handle
               type="source"
-              position={Position.Right}
+              position={sourcePosition}
               id={ELSE_HANDLE}
-              style={{ top: 64 + data.cases.length * 22 }}
+              style={branchHandleStyle(direction, data.cases.length, branchCount)}
             />
           </div>
         </div>
       ) : null}
       {data.kind === 'start' || data.kind === 'llm' || data.kind === 'confirm' ? (
-        <Handle type="source" position={Position.Right} />
+        <Handle type="source" position={sourcePosition} />
       ) : null}
     </div>
   );

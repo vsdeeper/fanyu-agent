@@ -49,7 +49,7 @@ function parseInputs(raw: unknown): Record<string, string> | null {
   return inputs;
 }
 
-/** 视口不算配置变化，和设计器里的未保存判断一致。 */
+/** 视口不算配置变化，和设计器里的未保存判断一致。方向要算进去，否则只改排布时运行不会入库。 */
 function sameStoredContent(
   name: string,
   graph: WorkflowGraph,
@@ -57,8 +57,18 @@ function sameStoredContent(
   other: WorkflowGraph,
 ): boolean {
   return (
-    JSON.stringify({ name, nodes: graph.nodes, edges: graph.edges }) ===
-    JSON.stringify({ name: otherName, nodes: other.nodes, edges: other.edges })
+    JSON.stringify({
+      name,
+      nodes: graph.nodes,
+      edges: graph.edges,
+      direction: graph.direction ?? 'horizontal',
+    }) ===
+    JSON.stringify({
+      name: otherName,
+      nodes: other.nodes,
+      edges: other.edges,
+      direction: other.direction ?? 'horizontal',
+    })
   );
 }
 

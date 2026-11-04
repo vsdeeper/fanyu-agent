@@ -115,6 +115,22 @@ describe('parseWorkflowGraph', () => {
   it('接受默认图', () => {
     const parsed = parseWorkflowGraph(createDefaultGraph());
     expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.graph.direction).toBeUndefined();
+  });
+
+  it('接受排布方向，缺省保持横向', () => {
+    const graph = { ...createDefaultGraph(), direction: 'vertical' as const };
+    const parsed = parseWorkflowGraph(graph);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.graph.direction).toBe('vertical');
+  });
+
+  it('拒绝未知排布方向', () => {
+    const graph = { ...createDefaultGraph(), direction: 'diagonal' };
+    const parsed = parseWorkflowGraph(graph);
+    expect(parsed.ok).toBe(false);
   });
 
   it('旧大模型节点缺少开关时默认开启', () => {
