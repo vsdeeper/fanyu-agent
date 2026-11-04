@@ -9,5 +9,5 @@ export async function handleRegeoPost(req: Request): Promise<Response> {
     return parsed;
   }
 
-  return regeoFromCoordinates(parsed.latitude, parsed.longitude);
+  return regeoFromCoordinates(parsed.latitude, parsed.longitude, parsed.amapWebKey);
 }

@@ -54,7 +54,7 @@ export default function AnalyzeForm({ disabled }: AnalyzeFormProps) {
       <Form.Item
         name="productDescription"
         label={PRODUCT_DESCRIPTION_LABEL}
-        extra={PRODUCT_DESCRIPTION_HINT}
+        tooltip={PRODUCT_DESCRIPTION_HINT}
       >
         <Input.TextArea
           autoSize={{ minRows: 4, maxRows: 8 }}

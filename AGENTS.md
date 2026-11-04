@@ -57,11 +57,7 @@ pnpm run format
 pnpm run build
 ```
 
-本地对话前：
-
-```bash
-cp .env.example .env.local
-```
+本地对话前，在右下角「应用配置」填写供应商、高德 Key、会话目录和云盘备份。应用不读取 `.env.local`。
 
 ### 提交规范
 
@@ -336,13 +332,15 @@ Button/
 
 #### 存储路径
 
-| 用途            | 路径规则                                              | 默认                       |
-| --------------- | ----------------------------------------------------- | -------------------------- |
-| 会话图片 / 文档 | `CHAT_STORE_DIR` 下 `images/`、`docs/`                | `./data/chats/`            |
-| 应用库          | `dirname(CHAT_STORE_DIR)/app.db`（WAL）               | `./data/app.db`            |
-| 工作室任务资产  | `dirname(CHAT_STORE_DIR)/studio/{product}/{taskId}/`  | `./data/studio/{product}/` |
-| 云盘同步对端    | `CHAT_SYNC_REMOTE_DIR`（须 `.env.local`，无代码默认） | 应指向 `.../chats`         |
+| 用途            | 路径规则                                                 | 默认                       |
+| --------------- | -------------------------------------------------------- | -------------------------- |
+| 会话图片 / 文档 | `data/local-config.json` 的会话目录下 `images/`、`docs/` | `./data/chats/`            |
+| 应用库          | 会话目录上一级的 `app.db`（WAL）                         | `./data/app.db`            |
+| 工作室任务资产  | 会话目录上一级的 `studio/{product}/{taskId}/`            | `./data/studio/{product}/` |
+| 云盘同步对端    | `data/local-config.json` 的云盘备份目录                  | 应指向 `.../chats`         |
 
+- 会话目录、云盘备份只在右下角「应用配置 → 本机」，写入 `data/local-config.json`。会话目录被当前进程读过后要重启才换
+- 高德 Key 在「应用配置 → 高德」，存在浏览器 `fanyu-chat-settings`，逆地理请求带上它。未填写则逆地理失败
 - `pnpm sync:data:push` 本地→云盘；`pnpm sync:data:pull` 云盘→本地（镜像 chats、同级 studio、上一级 app.db；pull 覆盖本地）
 - 同步前先关应用，再跑 `pnpm db:checkpoint`（WAL 合回主库）；若仍残留 `-wal`/`-shm` 导致 sync 风险检测中止，关应用后重跑即可
 - 明文落盘 + 云盘同步不适合高敏感内容
@@ -366,10 +364,10 @@ Button/
 #### 模型选型
 
 - 对话与工作室的供应商 / 模型 / 凭据一律来自客户端 `ChatSettingsPayload`（localStorage `fanyu-chat-settings` → `src/stores/chat-settings`），经请求体传入后由 `runWithChatSettings` 注入 ALS
-- 生图：`settings.generateImage` / `settings.editImage`；无 ALS settings 时 `resolveImageModelId` 与 provider 客户端直接抛错，**不回退** env
+- 生图：`settings.generateImage` / `settings.editImage`；无 ALS settings 时 `resolveImageModelId` 与 provider 客户端直接抛错
 - Provider：老张 Gemini / GPT Image、方舟 Seedream 等（凭据在 settings 的 `providerConfigs`）
 - 清单与能力：`registry.ts`（`listImageModels` / `describeImageModels`）；尺寸：`IMAGE_SPEC_BY_MODEL_ID`
-- `.env.local` 可作人工备份对照，运行时不读取上述凭据/模型 env
+- 供应商、模型、高德 Key、会话目录、云盘备份都不读取 `.env.local`
 
 #### 资产与前端展示
 
@@ -444,7 +442,21 @@ Button/
 - 改完对改动文件执行格式化；提交前由 lint-staged 检查
 - 写 Next.js 相关代码前先查 `node_modules/next/dist/docs/`
 - **`types.ts` 与 `constants.ts` 分离**：types 只导出类型；运行时常量放 `constants.ts`
-- **antd 反馈 API**：组件 / Hook 内用 `App.useApp()` 取 `message` / `modal` / `notification`；**禁止** `Modal.confirm`、`message.xxx` 等静态调用（吃不到动态主题，控制台会告警）。非 React 模块仅经 `lib/client/antd-message` 注入的实例。参考 `useChatManageList`
+- **文本框说明**：输入框、多行文本的说明放在标签旁的问号里，用 antd `Form.Item` 的 `tooltip`，悬停才显示。参照工作流「使用定位」。不要写成输入框下方的 `extra`。分组标题下的一句总说明可以留在标题旁边，那不是某个文本框的说明。
+
+```tsx
+<Form.Item label="会话目录" tooltip="图片、文档和应用库都在这个目录下">
+  <Input />
+</Form.Item>
+```
+
+- **antd 反馈 API**：组件与 Hook 内用 `App.useApp()` 取 `message` / `modal` / `notification`。**禁止** `import { Modal, message } from 'antd'` 后再 `Modal.confirm`、`message.xxx`（吃不到动态主题，控制台会告警）。非 React 模块只用 `lib/client/antd-message` 注入的实例。参考 `src/app/chat/_components/ChatManageList/hooks/useChatManageList.ts`。
+
+```ts
+const { message, modal } = App.useApp();
+modal.confirm({ ... });
+message.warning('…');
+```
 
 ### AI SDK v7
 
@@ -467,11 +479,11 @@ Button/
 - 「修复 / 防回归 / 勿再踩 / 否则会 BUG」**只能**出现在修复 diff 所改行上；新增行出现即违规
 - 业务逻辑函数须有基本说明注释（职责、入参/返回值要点）；显而易见的单行包装或框架生命周期回调可从简
 
-### 环境变量
+### 配置
 
-- `.env.example` → `.env.local`，所列变量必须填写；业务代码假定已配置且非空
-- 用 [`requireEnv(name)`](src/lib/server/env.ts) 读取；**勿** `?? 默认值` / `|| 'fallback'` / Route 内判空
-- 缺失或空字符串直接 `throw`；面向用户的 JSON API 不因「未配置 env」单独返回 503
+- 供应商、模型、高德 Key 在浏览器「应用配置」（localStorage `fanyu-chat-settings`）
+- 会话目录、云盘备份在 `data/local-config.json`，由「应用配置 → 本机」写入
+- 代码不读取 `.env.local`。缺了就提示去应用配置填写
 
 ### JSON API 响应
 
@@ -486,12 +498,12 @@ Button/
 
 **用户端 `message`：**
 
-- 勿暴露 env 名、业务码含义、Provider/SDK 原文、`err.message`
+- 勿暴露业务码含义、Provider/SDK 原文、`err.message`
 - 上游不可用：「XX 服务暂不可用」
 - 用户输入问题：简短说明缺什么
 - 兜底：「服务暂时不可用，请稍后重试」
 
-业务码（`ApiErrorCode`）：`40001` 参数无效、`40401` 会话不存在、`50201` 高德上游失败；`50301`/`50302` 保留（env 缺省改由 `requireEnv` 抛错）。
+业务码（`ApiErrorCode`）：`40001` 参数无效、`40401` 会话不存在、`50201` 高德上游失败；`50301`/`50302` 保留未用。
 
 **例外：**
 

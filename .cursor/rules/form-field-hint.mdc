@@ -1,0 +1,25 @@
+---
+description: 文本框说明用标签旁的问号，不要写在输入框下方
+globs: src/**/*.tsx
+alwaysApply: true
+---
+
+# 文本框说明
+
+输入框、多行文本的说明放在标签旁的问号里，用 antd `Form.Item` 的 `tooltip`。悬停问号才出现说明。参照工作流「使用定位」。
+
+```tsx
+<Form.Item label="会话目录" tooltip="图片、文档和应用库都在这个目录下">
+  <Input />
+</Form.Item>
+```
+
+不要把说明写成输入框下方的 `extra`：
+
+```tsx
+<Form.Item label="会话目录" extra="图片、文档和应用库都在这个目录下">
+  <Input />
+</Form.Item>
+```
+
+分组标题下的一句总说明可以留在标题旁边，那不是某个文本框的说明。

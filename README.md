@@ -32,30 +32,12 @@
 
 ```bash
 pnpm install
-cp .env.example .env.local
-# 按 .env.example 注释填写密钥（所列变量须非空；`EDIT_IMAGE_MODEL_ID` 可留空）
 pnpm run dev
 ```
 
 打开 [http://localhost:3000](http://localhost:3000)。有历史则进最近会话，否则进入草稿 `/chat`；首条发送后进入 `/chat/[id]`。工作室入口在 `/studio`。
 
-**环境变量要点**（完整列表以 [`.env.example`](./.env.example) 为准）：
-
-| 变量                               | 说明                                            |
-| ---------------------------------- | ----------------------------------------------- |
-| `CHAT_PROVIDER`                    | `deepseek`（默认）/ `ark` / `zhipu`             |
-| `DEEPSEEK_*` / `ARK_*` / `ZHIPU_*` | 对应 Provider 的 Key、Base URL、三档模型 ID     |
-| `LAOZHANG_*`                       | 生图默认走老张；选用 Seedream 时另需 `ARK_*`    |
-| `IMAGE_MODEL_ID`                   | **必填**；主对话生图模型                        |
-| `EDIT_IMAGE_MODEL_ID`              | 可选；主对话改图模型，留空则同 `IMAGE_MODEL_ID` |
-| `AMAP_WEB_KEY`                     | 高德 Web 服务（逆地理等）                       |
-| `CHAT_STORE_DIR`                   | 会话资产目录（默认 `./data/chats`）             |
-| `CHAT_SYNC_REMOTE_DIR`             | 云盘备份对端（应指向 `.../chats`）              |
-
-说明：
-
-- DeepSeek / 智谱主对话的联网搜索走本地 `web_search` → 智谱 API，故即使用 DeepSeek 也须配置 `ZHIPU_*`
-- `db:generate` / `db:migrate` / `db:checkpoint` / `sync:data:*` 会读 `.env.local`（drizzle-kit 经 `loadEnvLocal`，不依赖 Next 自动注入）
+供应商、模型和高德 Key 在右下角「应用配置」里填写，存在这台浏览器。会话目录和云盘备份在同一弹窗的「本机」，写入 `data/local-config.json`。应用不读取 `.env.local`。
 
 ## 常用命令
 
@@ -70,11 +52,11 @@ pnpm run dev
 
 ## 数据与备份
 
-| 路径                                    | 内容                                   |
-| --------------------------------------- | -------------------------------------- |
-| `CHAT_STORE_DIR`（默认 `./data/chats`） | 会话图片、DESIGN.md                    |
-| `dirname(CHAT_STORE_DIR)/app.db`        | 应用库（会话 + 工作室任务元数据，WAL） |
-| 同级 `studio/{product}/`                | 工作室任务资产                         |
+| 路径                                | 内容                                   |
+| ----------------------------------- | -------------------------------------- |
+| `data/local-config.json` 的会话目录 | 会话图片、DESIGN.md                    |
+| 其上一级 `app.db`                   | 应用库（会话 + 工作室任务元数据，WAL） |
+| 同级 `studio/{product}/`            | 工作室任务资产                         |
 
 ```bash
 # 同步前：先停掉 pnpm dev，再把 WAL 合回主库
@@ -88,7 +70,7 @@ pnpm sync:data:pull -- --yes     # 跳过确认
 
 ## 数据库迁移
 
-表结构的真相在 `src/lib/db/schema.ts`；可执行的变更脚本在 `drizzle/`（须进 Git）。目标库由 `.env.local` 的 `CHAT_STORE_DIR` 解析（默认 `./data/app.db`）。`db:generate` / `db:migrate` **不会**随 `dev` / `build` 自动执行。
+表结构的真相在 `src/lib/db/schema.ts`；可执行的变更脚本在 `drizzle/`（须进 Git）。目标库由 `data/local-config.json` 的会话目录解析（其上一级的 `app.db`）。`db:generate` / `db:migrate` **不会**随 `dev` / `build` 自动执行。
 
 ### `pnpm run db:generate` — 生成迁移（不改库）
 
@@ -169,7 +151,7 @@ scripts/               # checkpoint / sync-data 等 Node 脚本
 
 ## 对话与工具
 
-主对话由 `CHAT_PROVIDER` 选择 Provider；工具跑完后主模型再汇总。
+主对话的供应商在「应用配置」里选；工具跑完后主模型再汇总。
 
 | 工具             | 作用                                                               |
 | ---------------- | ------------------------------------------------------------------ |
@@ -177,7 +159,7 @@ scripts/               # checkpoint / sync-data 等 Node 脚本
 | `save_design_md` | DESIGN.md 落盘，对话内仅下载卡片                                   |
 | `web_search`     | 联网搜索（方舟侧透传；DeepSeek / 智谱走本地工具调智谱 Web Search） |
 
-生图模型：主对话 generate 用 `IMAGE_MODEL_ID`（必填），edit 用 `EDIT_IMAGE_MODEL_ID`（未设则同 IMAGE）。工作室由表单显式选择。清单见 [`registry.ts`](src/app/api/images/_server/registry.ts)（Seedream 4.5 / 5.0 Lite、Gemini Flash Image / Lite、GPT Image 2.5 Flare / Sunburst VIP）。图片经 `GET /api/images/[assetId]` 展示，勿直链上游 CDN。
+生图模型：主对话的生图和改图用「应用配置」里选的模型。工作室由表单显式选择。清单见 [`registry.ts`](src/app/api/images/_server/registry.ts)（Seedream 4.5 / 5.0 Lite、Gemini Flash Image / Lite、GPT Image 2.5 Flare / Sunburst VIP）。图片经 `GET /api/images/[assetId]` 展示，勿直链上游 CDN。
 
 ## Skills
 

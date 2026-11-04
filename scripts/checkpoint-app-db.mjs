@@ -5,33 +5,20 @@
  * 请先确认 pnpm dev / next 已退出，再运行本脚本。
  */
 import { createRequire } from 'module';
-import { existsSync, readFileSync, statSync } from 'fs';
+import { existsSync, statSync } from 'fs';
 import { dirname, join, resolve } from 'path';
+import { readLocalConfigFile } from './local-config.mjs';
 
 const require = createRequire(import.meta.url);
 const Database = require('better-sqlite3');
 
-const DEFAULT_LOCAL = './data/chats';
-
-/** 读取 .env.local 中的键值（不覆盖已有 process.env） */
-function loadEnvLocal() {
-  const envPath = join(process.cwd(), '.env.local');
-  if (!existsSync(envPath)) return {};
-  const vars = {};
-  for (const line of readFileSync(envPath, 'utf8').split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const eq = trimmed.indexOf('=');
-    if (eq === -1) continue;
-    vars[trimmed.slice(0, eq).trim()] = trimmed.slice(eq + 1).trim();
-  }
-  return vars;
-}
-
-/** 解析本地会话资产目录（images/docs） */
+/** 解析本地会话资产目录，只读 data/local-config.json */
 function getLocalChatsDir() {
-  const envLocal = loadEnvLocal();
-  const raw = process.env.CHAT_STORE_DIR ?? envLocal.CHAT_STORE_DIR ?? DEFAULT_LOCAL;
+  const raw = readLocalConfigFile().chatStoreDir?.trim();
+  if (!raw) {
+    console.error('未配置会话目录，请在应用配置中填写');
+    process.exit(1);
+  }
   return resolve(process.cwd(), raw);
 }
 

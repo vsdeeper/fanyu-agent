@@ -5,50 +5,27 @@
  * pull：CHAT_SYNC_REMOTE_DIR 与同级 studio、上一级 app.db → 本地
  * --yes：跳过 pull 确认与风险中止（风险清单仍会打印）
  */
-import {
-  copyFileSync,
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  statSync,
-} from 'fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'fs';
 import { dirname, join, resolve } from 'path';
 import { spawnSync } from 'child_process';
 import { createInterface } from 'readline';
+import { readLocalConfigFile } from './local-config.mjs';
 
-const DEFAULT_LOCAL = './data/chats';
-
-/** 读取 .env.local 中的键值（不覆盖已有 process.env） */
-function loadEnvLocal() {
-  const envPath = join(process.cwd(), '.env.local');
-  if (!existsSync(envPath)) return {};
-  const vars = {};
-  for (const line of readFileSync(envPath, 'utf8').split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const eq = trimmed.indexOf('=');
-    if (eq === -1) continue;
-    vars[trimmed.slice(0, eq).trim()] = trimmed.slice(eq + 1).trim();
-  }
-  return vars;
-}
-
-/** 解析本地会话目录 */
+/** 解析本地会话目录，只读 data/local-config.json */
 function getLocalChatsDir() {
-  const envLocal = loadEnvLocal();
-  const raw = process.env.CHAT_STORE_DIR ?? envLocal.CHAT_STORE_DIR ?? DEFAULT_LOCAL;
+  const raw = readLocalConfigFile().chatStoreDir?.trim();
+  if (!raw) {
+    console.error('未配置会话目录，请在应用配置中填写');
+    process.exit(1);
+  }
   return resolve(process.cwd(), raw);
 }
 
-/** 解析云盘会话备份目录；必须配置 CHAT_SYNC_REMOTE_DIR，仓库不内置个人路径 */
+/** 解析云盘会话备份目录，只读 data/local-config.json */
 function getRemoteChatsDir() {
-  const envLocal = loadEnvLocal();
-  const raw = (process.env.CHAT_SYNC_REMOTE_DIR ?? envLocal.CHAT_SYNC_REMOTE_DIR)?.trim();
+  const raw = readLocalConfigFile().chatSyncRemoteDir?.trim();
   if (!raw) {
-    console.error('未配置 CHAT_SYNC_REMOTE_DIR，请在 .env.local 中填写云盘备份路径');
+    console.error('未配置云盘备份目录，请在应用配置中填写');
     process.exit(1);
   }
   return resolve(raw);

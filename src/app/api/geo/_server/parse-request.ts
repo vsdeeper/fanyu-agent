@@ -28,6 +28,8 @@ export function parseUserLocation(value: unknown): UserLocation | undefined {
 export type RegeoBody = {
   latitude: number;
   longitude: number;
+  /** 浏览器里保存的高德 Key */
+  amapWebKey?: string;
 };
 
 export async function parseRegeoBody(req: Request): Promise<RegeoBody | Response> {
@@ -38,10 +40,12 @@ export async function parseRegeoBody(req: Request): Promise<RegeoBody | Response
     return jsonFail(ApiErrorCode.INVALID_PARAMS, '无效 JSON', 400);
   }
 
-  const { latitude, longitude } = (body ?? {}) as {
+  const record = (body ?? {}) as {
     latitude?: unknown;
     longitude?: unknown;
+    amapWebKey?: unknown;
   };
+  const { latitude, longitude } = record;
 
   if (
     typeof latitude !== 'number' ||
@@ -56,5 +60,17 @@ export async function parseRegeoBody(req: Request): Promise<RegeoBody | Response
     return jsonFail(ApiErrorCode.INVALID_PARAMS, '经纬度参数无效', 400);
   }
 
-  return { latitude, longitude };
+  let amapWebKey: string | undefined;
+  if (record.amapWebKey != null && record.amapWebKey !== '') {
+    if (typeof record.amapWebKey !== 'string') {
+      return jsonFail(ApiErrorCode.INVALID_PARAMS, '高德 Key 无效', 400);
+    }
+    const key = record.amapWebKey.trim();
+    if (!key || key.includes('\n') || key.includes('\r')) {
+      return jsonFail(ApiErrorCode.INVALID_PARAMS, '高德 Key 无效', 400);
+    }
+    amapWebKey = key;
+  }
+
+  return { latitude, longitude, ...(amapWebKey ? { amapWebKey } : {}) };
 }

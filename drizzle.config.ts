@@ -1,11 +1,8 @@
 import { defineConfig } from 'drizzle-kit';
 import { resolveAppDbPath } from './src/lib/db/paths';
-import { loadEnvLocal, requireEnv } from './src/lib/server/env';
+import { readChatStoreDir } from './src/lib/server/local-config';
 
-// drizzle-kit 不加载 Next 的 .env.local，须先补进 process.env
-loadEnvLocal();
-
-const storeDir = requireEnv('CHAT_STORE_DIR');
+const storeDir = readChatStoreDir();
 
 export default defineConfig({
   schema: './src/lib/db/schema.ts',

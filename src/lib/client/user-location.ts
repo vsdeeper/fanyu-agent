@@ -1,6 +1,7 @@
 import 'client-only';
 
 import { apiPost } from '@/lib/client/api-client';
+import { useChatSettingsStore } from '@/stores/chat-settings';
 
 import type { UserLocation } from '@/app/api/geo/_shared/types';
 
@@ -48,9 +49,14 @@ export async function getUserLocation(): Promise<UserLocation> {
     const position = await readPosition();
     const { latitude, longitude } = position.coords;
 
+    const amapWebKey = useChatSettingsStore.getState().amapWebKey.trim();
     const data = await apiPost<UserLocation>(
       '/api/geo/regeo',
-      { latitude, longitude },
+      {
+        latitude,
+        longitude,
+        ...(amapWebKey ? { amapWebKey } : {}),
+      },
       { silent: true },
     );
 

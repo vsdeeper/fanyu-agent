@@ -20,6 +20,8 @@ export type ProviderConfigsWriteResult = { ok: true } | { ok: false; message: st
 export type ChatSettingsStore = {
   /** 全局供应商凭据。整份对话设置尚未配齐时也可以单独存在。 */
   providerConfigs: ProviderCredential[];
+  /** 高德 Web 服务 Key。存在同一份 localStorage，逆地理请求再带上。 */
+  amapWebKey: string;
   settings: ChatSettingsPayload | null;
   hydrated: boolean;
   /** 客户端挂载后从 localStorage 恢复（只执行一次） */
@@ -30,6 +32,7 @@ export type ChatSettingsStore = {
    * 对话/生图/改图所选供应商已不在列表中时，改成剩余列表里的第一项。
    */
   setProviderConfigs: (providerConfigs: ProviderCredential[]) => ProviderConfigsWriteResult;
+  setAmapWebKey: (amapWebKey: string) => void;
   setChatProvider: (chatProvider: ChatProviderId) => void;
 };
 
@@ -49,6 +52,19 @@ function readRaw(): Record<string, unknown> | null {
 function writeRaw(value: unknown) {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(CHAT_SETTINGS_STORAGE_KEY, JSON.stringify(value));
+}
+
+function readAmapWebKey(raw: Record<string, unknown> | null): string {
+  const value = raw?.amapWebKey;
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/** 写回对话设置时带上高德 Key。解析对话设置会丢掉这个字段，不能靠 settings 自己留住。 */
+function writeStored(body: object, amapWebKey: string) {
+  const next: Record<string, unknown> = { ...(body as Record<string, unknown>) };
+  delete next.amapWebKey;
+  if (amapWebKey) next.amapWebKey = amapWebKey;
+  writeRaw(next);
 }
 
 function readProviderConfigs(raw: Record<string, unknown> | null): ProviderCredential[] {
@@ -107,15 +123,18 @@ function retargetImage(
 /** 对话设置：localStorage 持久化；chat / studio 跨路由共享 */
 export const useChatSettingsStore = create<ChatSettingsStore>((set, get) => ({
   providerConfigs: [],
+  amapWebKey: '',
   settings: null,
   hydrated: false,
   hydrate: () => {
     if (get().hydrated) return;
     const raw = readRaw();
+    const amapWebKey = readAmapWebKey(raw);
     const parsed = raw ? parseChatSettingsPayload(raw) : { ok: false as const, message: '' };
     if (parsed.ok) {
       set({
         providerConfigs: parsed.settings.providerConfigs,
+        amapWebKey,
         settings: parsed.settings,
         hydrated: true,
       });
@@ -123,6 +142,7 @@ export const useChatSettingsStore = create<ChatSettingsStore>((set, get) => ({
     }
     set({
       providerConfigs: readProviderConfigs(raw),
+      amapWebKey,
       settings: null,
       hydrated: true,
     });
@@ -130,7 +150,7 @@ export const useChatSettingsStore = create<ChatSettingsStore>((set, get) => ({
   setSettings: (settings) => {
     const parsed = parseChatSettingsPayload(settings);
     if (!parsed.ok) return;
-    writeRaw(parsed.settings);
+    writeStored(parsed.settings, get().amapWebKey);
     set({
       providerConfigs: parsed.settings.providerConfigs,
       settings: parsed.settings,
@@ -144,8 +164,9 @@ export const useChatSettingsStore = create<ChatSettingsStore>((set, get) => ({
     const base = get().settings ?? raw;
     const reconciled = reconcileSelections(base as Record<string, unknown>, parsed.providerConfigs);
     const full = parseChatSettingsPayload(reconciled);
+    const amapWebKey = get().amapWebKey;
     if (full.ok) {
-      writeRaw(full.settings);
+      writeStored(full.settings, amapWebKey);
       set({
         providerConfigs: full.settings.providerConfigs,
         settings: full.settings,
@@ -153,9 +174,14 @@ export const useChatSettingsStore = create<ChatSettingsStore>((set, get) => ({
       });
       return { ok: true };
     }
-    writeRaw({ ...raw, providerConfigs: parsed.providerConfigs });
+    writeStored({ ...raw, providerConfigs: parsed.providerConfigs }, amapWebKey);
     set({ providerConfigs: parsed.providerConfigs, settings: null, hydrated: true });
     return { ok: true };
+  },
+  setAmapWebKey: (amapWebKey) => {
+    const key = amapWebKey.trim();
+    writeStored(readRaw() ?? {}, key);
+    set({ amapWebKey: key });
   },
   setChatProvider: (chatProvider) => {
     const cur = get().settings;

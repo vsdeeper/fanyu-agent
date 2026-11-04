@@ -19,6 +19,20 @@
   min-width: 0;
 }
 
+.sectionTitle {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+
+.localSection {
+  margin-top: 20px;
+}
+
+.sectionHint {
+  display: block;
+  margin: -4px 0 12px;
+}
+
 .deleteCol {
   flex: 0 0 40px;
   width: 40px;

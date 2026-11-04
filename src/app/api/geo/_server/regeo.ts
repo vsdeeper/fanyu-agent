@@ -1,7 +1,6 @@
 import 'server-only';
 
 import { ApiErrorCode, jsonFail, jsonOk } from '@/lib/server/api-response';
-import { requireEnv } from '@/lib/server/env';
 
 import type { UserLocation } from '../_shared/types';
 
@@ -37,9 +36,19 @@ type AmapRegeoResponse = {
   };
 };
 
-/** 经纬度逆地理编码，返回近似用户位置 */
-export async function regeoFromCoordinates(latitude: number, longitude: number): Promise<Response> {
-  const key = requireEnv('AMAP_WEB_KEY');
+/**
+ * 经纬度逆地理编码，返回近似用户位置。
+ * Key 只接受本次请求从浏览器带上的值。
+ */
+export async function regeoFromCoordinates(
+  latitude: number,
+  longitude: number,
+  amapWebKey?: string,
+): Promise<Response> {
+  const key = amapWebKey?.trim();
+  if (!key) {
+    return jsonFail(ApiErrorCode.INVALID_PARAMS, '请先在应用配置中填写高德 Key', 400);
+  }
 
   // 修复：高德 location 为「经度,纬度」，小数点后不超过 6 位
   const location = `${longitude.toFixed(6)},${latitude.toFixed(6)}`;

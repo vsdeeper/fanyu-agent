@@ -53,7 +53,12 @@ const VALID: ChatSettingsPayload = {
 
 beforeEach(() => {
   memory.clear();
-  useChatSettingsStore.setState({ providerConfigs: [], settings: null, hydrated: false });
+  useChatSettingsStore.setState({
+    providerConfigs: [],
+    amapWebKey: '',
+    settings: null,
+    hydrated: false,
+  });
 });
 
 describe('useChatSettingsStore', () => {
@@ -88,6 +93,21 @@ describe('useChatSettingsStore', () => {
     useChatSettingsStore.getState().hydrate();
     expect(useChatSettingsStore.getState().settings).toEqual(VALID);
     expect(useChatSettingsStore.getState().providerConfigs).toEqual(VALID.providerConfigs);
+  });
+
+  it('保存供应商或整份设置时保留高德 Key', () => {
+    memory.set(CHAT_SETTINGS_STORAGE_KEY, JSON.stringify({ ...VALID, amapWebKey: 'amap-key' }));
+    useChatSettingsStore.getState().hydrate();
+    expect(useChatSettingsStore.getState().amapWebKey).toBe('amap-key');
+
+    useChatSettingsStore.getState().setProviderConfigs(VALID.providerConfigs);
+    expect(JSON.parse(memory.get(CHAT_SETTINGS_STORAGE_KEY)!).amapWebKey).toBe('amap-key');
+
+    useChatSettingsStore.getState().setAmapWebKey('  next-key  ');
+    useChatSettingsStore.getState().setSettings(VALID);
+    const stored = JSON.parse(memory.get(CHAT_SETTINGS_STORAGE_KEY)!) as { amapWebKey?: string };
+    expect(stored.amapWebKey).toBe('next-key');
+    expect(useChatSettingsStore.getState().settings?.chatProvider).toBe('deepseek');
   });
 
   it('没有完整对话设置时仍能单独保存供应商凭据', () => {

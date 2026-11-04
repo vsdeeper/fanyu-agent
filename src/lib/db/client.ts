@@ -5,19 +5,9 @@ import path from 'path';
 import Database from 'better-sqlite3';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
-import { requireEnv } from '@/lib/server/env';
+import { readChatStoreDir } from '@/lib/server/local-config';
 import { resolveAppDbPath } from './paths';
 import * as schema from './schema';
-
-export function getChatDir(): string {
-  return requireEnv('CHAT_STORE_DIR');
-}
-
-function ensureChatDir(chatDir: string): void {
-  if (!existsSync(chatDir)) {
-    mkdirSync(chatDir, { recursive: true });
-  }
-}
 
 type Db = BetterSQLite3Database<typeof schema>;
 
@@ -25,10 +15,35 @@ type GlobalDb = {
   __aiAgentSqlite?: Database.Database;
   __aiAgentDb?: Db;
   __aiAgentDbReady?: boolean;
+  /** 本进程第一次解析到的会话目录；之后忽略配置文件变更，避免库和图片分家 */
+  __aiAgentChatDir?: string;
 };
 
 function getGlobal(): GlobalDb {
   return globalThis as unknown as GlobalDb;
+}
+
+/**
+ * 会话资产目录。本机配置优先于环境变量。
+ * 当前进程第一次读到后锁定，改配置要重启才换目录。
+ */
+export function getChatDir(): string {
+  const g = getGlobal();
+  if (g.__aiAgentChatDir) return g.__aiAgentChatDir;
+  const dir = readChatStoreDir();
+  g.__aiAgentChatDir = dir;
+  return dir;
+}
+
+/** 当前进程是否已经锁定会话目录。 */
+export function isChatDirLocked(): boolean {
+  return Boolean(getGlobal().__aiAgentChatDir);
+}
+
+function ensureChatDir(chatDir: string): void {
+  if (!existsSync(chatDir)) {
+    mkdirSync(chatDir, { recursive: true });
+  }
 }
 
 function createDb(): Db {
