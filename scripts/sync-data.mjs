@@ -13,6 +13,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -79,28 +80,102 @@ function describeDb(dataDir) {
 }
 
 /**
- * 把单个文件替换到目标路径。
- * 云盘盘符上不能先写旁路文件再改名：客户端会跟上 `*.syncing`，文件一消失就报「文件不存在」。
- * 也不能 cpSync / 对已有文件 copyFileSync：前者 unlink 被当成 errno 0 失败，后者在客户端占用时 EBUSY。
- * 先删掉目标，再把源复制到这个空路径。
+ * 源文件若是云盘脱机占位（attrib 带 O），CopyFile 不会把内容召回。
+ * 华为云盘这时返回 Win32 203，Node 报 UNKNOWN / -4094，而且要等近一分钟才失败。
  */
-function copyFileReplacing(from, to) {
-  if (existsSync(to)) {
-    try {
-      rmSync(to, { force: true });
-    } catch (err) {
-      const removed = err && (err.errno === 0 || err.code === '');
-      if (!removed && existsSync(to)) throw err;
-    }
+function assertSourceHydrated(from) {
+  if (process.platform !== 'win32' || !isOfflinePlaceholder(from)) return;
+  console.error(`源文件还在云盘脱机占位，内容不在本机: ${from}`);
+  console.error('请在华为云盘中对该文件选择下载，或设为「始终保留在此设备」。');
+  console.error('资源管理器里这个文件的大小不再带括号后，再重新同步。');
+  process.exit(1);
+}
+
+/** attrib 属性区里的 O 表示 Offline。路径可能是本地代码页，只看盘符前的属性字母。 */
+function isOfflinePlaceholder(filePath) {
+  const attrib = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'attrib.exe');
+  const result = spawnSync(attrib, [filePath], { encoding: 'utf8', windowsHide: true });
+  if (result.error || result.status !== 0) return false;
+  const line = result.stdout.split(/\r?\n/).find((item) => /[A-Za-z]:\\/.test(item));
+  if (!line) return false;
+  const attrs = line.slice(0, line.search(/[A-Za-z]:\\/));
+  return attrs.includes('O');
+}
+
+/** 删掉目标。云盘客户端有时把 unlink 报成 errno 0，文件其实已经没了。 */
+function removeReplacing(to) {
+  if (!existsSync(to)) return;
+  try {
+    rmSync(to, { force: true });
+  } catch (err) {
+    const removed = err && (err.errno === 0 || err.code === '');
+    if (!removed && existsSync(to)) throw err;
   }
   if (existsSync(to)) {
     throw new Error(`无法替换被占用的文件: ${to}`);
   }
-  copyFileSync(from, to);
 }
 
-/** 将应用库及 WAL 副档复制到目标数据目录的 app.db */
-function copyDbFiles(srcData, destData) {
+function copyFileSyncOrExplain(from, to) {
+  try {
+    copyFileSync(from, to);
+  } catch (err) {
+    if (err && err.code === 'UNKNOWN' && err.syscall === 'copyfile') {
+      const wrapped = new Error(
+        `复制失败（云盘返回了 Node 不识别的错误 ${err.errno}）: ${from} → ${to}`,
+      );
+      wrapped.cause = err;
+      throw wrapped;
+    }
+    throw err;
+  }
+}
+
+/**
+ * 先写到同目录临时文件，成功后再换上目标。
+ * 只用于本地目标：复制失败时原来的文件还在。云盘目标不能这么做。
+ */
+function copyViaStaging(from, to) {
+  const staging = `${to}.${process.pid}.partial`;
+  const backup = `${to}.${process.pid}.bak`;
+  removeReplacing(staging);
+  try {
+    copyFileSyncOrExplain(from, staging);
+    if (existsSync(to)) renameSync(to, backup);
+    try {
+      renameSync(staging, to);
+    } catch (err) {
+      if (!existsSync(to) && existsSync(backup)) renameSync(backup, to);
+      throw err;
+    }
+    if (existsSync(backup)) rmSync(backup, { force: true });
+  } catch (err) {
+    if (existsSync(staging)) rmSync(staging, { force: true });
+    throw err;
+  }
+}
+
+/**
+ * 把单个文件替换到目标路径。
+ * 云盘盘符上不能先写旁路文件再改名：客户端会跟上 `*.syncing`，文件一消失就报「文件不存在」。
+ * 也不能 cpSync / 对已有文件 copyFileSync：前者 unlink 被当成 errno 0 失败，后者在客户端占用时 EBUSY。
+ * 写到云盘时先删掉目标，再把源复制到这个空路径。拉回本地时用 stage，避免复制失败把本地库删掉。
+ */
+function copyFileReplacing(from, to, { stage = false } = {}) {
+  assertSourceHydrated(from);
+  if (stage) {
+    copyViaStaging(from, to);
+    return;
+  }
+  removeReplacing(to);
+  copyFileSyncOrExplain(from, to);
+}
+
+/**
+ * 将应用库及 WAL 副档复制到目标数据目录的 app.db。
+ * stage 为真时先写临时文件再替换，用于 pull 到本地盘。
+ */
+function copyDbFiles(srcData, destData, { stage }) {
   const srcDb = appDbPath(srcData);
   if (!existsSync(srcDb)) {
     console.error(`源应用库不存在: ${srcDb}`);
@@ -113,7 +188,7 @@ function copyDbFiles(srcData, destData) {
     const from = `${srcDb}${suffix}`;
     const to = `${destDb}${suffix}`;
     if (existsSync(from)) {
-      copyFileReplacing(from, to);
+      copyFileReplacing(from, to, { stage });
     } else if (suffix !== '' && existsSync(to)) {
       rmSync(to, { force: true });
     }
@@ -317,7 +392,7 @@ async function main() {
 
   if (direction === 'push') {
     mirrorAssetDirs(localData, remoteData);
-    copyDbFiles(localData, remoteData);
+    copyDbFiles(localData, remoteData, { stage: false });
     pushPortableConfig(remoteData);
     console.log('同步完成。');
     return;
@@ -333,7 +408,7 @@ async function main() {
   }
   const localBefore = readJson(localConfigFilePath());
   mirrorAssetDirs(remoteData, localData);
-  copyDbFiles(remoteData, localData);
+  copyDbFiles(remoteData, localData, { stage: true });
   pullMergedConfig(remoteData, localBefore);
   console.log('同步完成。');
 }
