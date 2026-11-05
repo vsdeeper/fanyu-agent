@@ -1210,6 +1210,7 @@ describe('图文配图指令', () => {
   it('无「我的要求」时正文仅作来源，须取舍精简，不含「我的要求」优先语义', () => {
     const prompt = buildImageTextPrompt(body, {
       hasStyleReference: true,
+      includeDisclaimer: true,
     });
 
     expect(prompt).toContain('【本张画面 / 图文内容】');
@@ -1259,6 +1260,7 @@ describe('图文配图指令', () => {
     const prompt = buildImageTextPrompt(body, {
       hasStyleReference: true,
       characterRequirement: requirement,
+      includeDisclaimer: true,
     });
 
     expect(prompt).toContain('【我的要求】');
@@ -1304,7 +1306,8 @@ describe('图文配图指令', () => {
     expect(prompt).toContain('科普口径硬约束');
     expect(prompt).toContain('疗效承诺');
     expect(prompt).toContain('画面文字去掉「治」「主治」「医治」「诊疗」「诊治」');
-    expect(prompt).toContain('画面须含小字「仅供了解，非诊疗建议」');
+    expect(prompt).not.toContain('画面须含小字「仅供了解，非诊疗建议」');
+    expect(prompt).not.toContain('免责声明硬约束');
     expect(prompt).not.toContain('画面不要出现');
   });
 
@@ -1324,6 +1327,7 @@ describe('图文配图指令', () => {
     const prompt = buildImageTextPrompt(body, {
       hasStyleReference: true,
       characterRequirement: requirement,
+      includeDisclaimer: true,
     });
 
     expect(prompt).toContain('穴位标记只标标题本穴');

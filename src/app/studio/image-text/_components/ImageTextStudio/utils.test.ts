@@ -178,9 +178,20 @@ describe('图文出图分组与预览顺序', () => {
 });
 
 describe('readGenerateSnapshot', () => {
-  it('旧快照没有免责声明字段时默认开启', () => {
+  it('旧快照没有免责声明和质量时，免责声明关闭、质量为最高', () => {
+    const snapshot = readGenerateSnapshot({ model: 'm', aspectRatio: '3:4', clarity: '2K' });
+    expect(snapshot?.includeDisclaimer).toBe(false);
+    expect(snapshot?.quality).toBe('max');
+  });
+
+  it('显式开启免责声明时保留开启', () => {
     expect(
-      readGenerateSnapshot({ model: 'm', aspectRatio: '3:4', clarity: '2K' })?.includeDisclaimer,
+      readGenerateSnapshot({
+        model: 'm',
+        aspectRatio: '3:4',
+        clarity: '2K',
+        includeDisclaimer: true,
+      })?.includeDisclaimer,
     ).toBe(true);
   });
 

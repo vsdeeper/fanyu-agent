@@ -456,6 +456,7 @@ describe('buildGeneratePlan 批次展开', () => {
       prompt: '一杯咖啡放在木桌上',
       styleReferenceDataUrl: img('style').dataUrl,
       characterRequirement: '半身侧影，看向窗外',
+      includeDisclaimer: true,
     });
 
     expect(plan).toHaveLength(1);
@@ -489,7 +490,7 @@ describe('buildGeneratePlan 批次展开', () => {
     expect(plan[0]?.prompt).toContain('取舍精简');
     expect(plan[0]?.prompt).toContain('留足边距');
     expect(plan[0]?.prompt).toContain('科普口径硬约束');
-    expect(plan[0]?.prompt).toContain('画面须含小字「仅供了解，非诊疗建议」');
+    expect(plan[0]?.prompt).not.toContain('画面须含小字「仅供了解，非诊疗建议」');
     expect(plan[0]?.prompt).not.toContain('我的要求');
     expect(plan[0]?.prompt).not.toContain('知识库');
   });
@@ -500,6 +501,7 @@ describe('buildGeneratePlan 批次展开', () => {
       kind: 'imageText',
       count: 1,
       prompt: '# 认识本穴\n\n## 取穴\n沿经找到本穴',
+      includeDisclaimer: true,
     });
 
     expect(plan[0]?.prompt).toContain('科普口径硬约束');

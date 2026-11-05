@@ -23,5 +23,5 @@ export const IMAGE_TEXT_MAX_PLAN_REQUIREMENT_LENGTH = 1000;
  */
 export const IMAGE_TEXT_CAPTION_SECTION_TITLE = '配文';
 
-/** 图文成图角落或文末的固定免责句。开关默认开启。 */
+/** 图文成图角落或文末的固定免责句。开关默认关闭。 */
 export const IMAGE_TEXT_DISCLAIMER = '仅供了解，非诊疗建议';

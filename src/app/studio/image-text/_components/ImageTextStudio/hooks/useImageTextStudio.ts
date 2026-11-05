@@ -64,7 +64,7 @@ function defaultSpec(): GenerateSpecFields {
   return {
     model: DEFAULT_IMAGE_MODEL,
     aspectRatio: DEFAULT_IMAGE_ASPECT,
-    quality: capability?.qualityDefault ?? DEFAULT_IMAGE_QUALITY,
+    quality: resolveQualityForModel(DEFAULT_IMAGE_MODEL, DEFAULT_IMAGE_QUALITY),
     clarity: capability?.clarityDefault ?? DEFAULT_IMAGE_CLARITY,
     count: '1',
   };
@@ -101,7 +101,7 @@ export function useImageTextStudio(task: ImageTextTaskDetail) {
       planRequirement: initialPlan?.planRequirement ?? '',
       styleReferenceImages: toImageItems(initialGenerate?.styleReferenceUrl),
       characterRequirement: initialGenerate?.characterRequirement ?? '',
-      includeDisclaimer: initialGenerate?.includeDisclaimer !== false,
+      includeDisclaimer: initialGenerate?.includeDisclaimer === true,
       spec: {
         ...base,
         model,
@@ -201,7 +201,7 @@ export function useImageTextStudio(task: ImageTextTaskDetail) {
       images: imagesRef.current,
       ...(styleReferenceUrl ? { styleReferenceUrl } : {}),
       ...(characterRequirement ? { characterRequirement } : {}),
-      includeDisclaimer: values.includeDisclaimer !== false,
+      includeDisclaimer: values.includeDisclaimer === true,
     });
     const urls = new Map(saved.images.map((item) => [item.id, item.url]));
     setImages((current) =>
@@ -357,7 +357,7 @@ export function useImageTextStudio(task: ImageTextTaskDetail) {
             prompt,
             ...(styleReferenceDataUrl ? { styleReferenceDataUrl } : {}),
             ...(characterRequirement ? { characterRequirement } : {}),
-            includeDisclaimer: values.includeDisclaimer !== false,
+            includeDisclaimer: values.includeDisclaimer === true,
             slotIds: [imageId],
           }),
         ),

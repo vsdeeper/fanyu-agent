@@ -483,21 +483,21 @@ export function buildLongArticleInlinePrompt(prompt: string, visualStyle?: strin
  * 主标题与画面可读文字必须以正文为准，禁止沿用视觉参考图上的标题/文案（GPT Image 等易复刻参考字）。
  * Markdown `#` / `##` 等是结构标记，禁止画进画面（否则标题前会出现字面量 `#`）。
  * 穴位标记只在正文确属穴位、按摩或疾病时注入，避免饮食等选题被示例穴名带进画面。
- * 免责句只在 includeDisclaimer 为开时注入；关闭时提示词不提该句，避免被画进画面。缺省开启。
+ * 免责句只在 includeDisclaimer 为开时注入；关闭时提示词不提该句，避免被画进画面。缺省关闭。
  */
 export function buildImageTextPrompt(
   prompt: string,
   refs?: {
     hasStyleReference?: boolean;
     characterRequirement?: string;
-    /** 缺省 true。关闭时不注入免责句。 */
+    /** 缺省 false。开启时才注入免责句。 */
     includeDisclaimer?: boolean;
   },
 ): string {
   const requirement = refs?.characterRequirement?.trim();
   // 饮食、食谱若始终带上穴位约束，出图会凭空画出取穴图。
   const wellness = needsWellnessImageGuard(`${prompt}\n${requirement ?? ''}`);
-  const includeDisclaimer = refs?.includeDisclaimer !== false;
+  const includeDisclaimer = refs?.includeDisclaimer === true;
   const lines = ['生成恰好一张图文卡片成品图，不要输出说明文字。'];
 
   if (wellness) {
