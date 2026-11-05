@@ -60,7 +60,6 @@ export default function WorkflowList() {
     onOpen: list.open,
     onRename: (item) => {
       setEditing(item);
-      form.setFieldsValue({ name: item.name });
     },
     onDelete: (item) => {
       modal.confirm({
@@ -120,13 +119,7 @@ export default function WorkflowList() {
         </Card>
         <Card className={styles.tableCard} variant="borderless">
           <div className={styles.toolbar}>
-            <Button
-              type="primary"
-              onClick={() => {
-                form.setFieldsValue({ name: '' });
-                setCreating(true);
-              }}
-            >
+            <Button type="primary" onClick={() => setCreating(true)}>
               {CREATE_LABEL}
             </Button>
             <Button
@@ -163,7 +156,15 @@ export default function WorkflowList() {
         onCancel={closeModal}
         onOk={() => void submit()}
       >
-        <Form form={form} layout="vertical" preserve={false}>
+        {/* 实例在弹层外。提前 setFieldsValue 时 Form 还没挂上，会警告未连接。
+            destroyOnHidden 只卸字段，store 仍会盖住下一次 initialValues，关掉时要清空。 */}
+        <Form
+          form={form}
+          layout="vertical"
+          preserve={false}
+          clearOnDestroy
+          initialValues={{ name: editing?.name ?? '' }}
+        >
           <Form.Item
             name="name"
             label={NAME_LABEL}
