@@ -26,6 +26,7 @@ import {
   type ExecuteWorkflowResult,
 } from '../_shared/execute';
 import type { NodeOutputMap, WorkflowGraph, WorkflowRunView } from '../_shared/types';
+import { sameWorkflowContent } from '../_shared/content-snapshot';
 import { parseWorkflowGraph, parseWorkflowName } from '../_shared/parse-graph';
 import { outputsBeforeNode } from '../_shared/rewind';
 import { runWorkflowLlm } from './run-llm';
@@ -49,32 +50,9 @@ function parseInputs(raw: unknown): Record<string, string> | null {
   return inputs;
 }
 
-/** 视口不算配置变化，和设计器里的未保存判断一致。方向要算进去，否则只改排布时运行不会入库。 */
-function sameStoredContent(
-  name: string,
-  graph: WorkflowGraph,
-  otherName: string,
-  other: WorkflowGraph,
-): boolean {
-  return (
-    JSON.stringify({
-      name,
-      nodes: graph.nodes,
-      edges: graph.edges,
-      direction: graph.direction ?? 'horizontal',
-    }) ===
-    JSON.stringify({
-      name: otherName,
-      nodes: other.nodes,
-      edges: other.edges,
-      direction: other.direction ?? 'horizontal',
-    })
-  );
-}
-
 /**
  * 用请求里的当前图执行。
- * 名称、节点或连线和库里不同时先写入，避免继续仍跑旧提示词。
+ * 名称、节点、连线、排布、视口或锁定和库里不同时先写入，避免继续仍跑旧图。
  */
 function acceptLiveGraph(
   id: string,
@@ -94,7 +72,7 @@ function acceptLiveGraph(
   const parsed = parseWorkflowGraph(rawGraph);
   if (!parsed.ok)
     return { ok: false, response: jsonFail(ApiErrorCode.INVALID_PARAMS, parsed.message, 400) };
-  if (!sameStoredContent(parsedName.name, parsed.graph, detail.name, detail.graph)) {
+  if (!sameWorkflowContent(parsedName.name, parsed.graph, detail.name, detail.graph)) {
     try {
       updateWorkflow(id, { name: parsedName.name, graph: parsed.graph });
     } catch (err) {

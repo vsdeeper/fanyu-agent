@@ -14,4 +14,8 @@ export const DESIGNER_BACK_LABEL = '返回工作流列表';
 
 export const SAVE_OK = '已保存';
 
+export const AUTOSAVE_OK = '已自动保存';
+
+export const AUTOSAVE_INTERVAL_MS = 30_000;
+
 export const RUN_STOPPED = '已停止';

@@ -133,6 +133,49 @@ describe('parseWorkflowGraph', () => {
     expect(parsed.ok).toBe(false);
   });
 
+  it('接受锁定画布', () => {
+    const graph = { ...createDefaultGraph(), interactive: false as const };
+    const parsed = parseWorkflowGraph(graph);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.graph.interactive).toBe(false);
+  });
+
+  it('可编辑时不写出锁定字段', () => {
+    const graph = { ...createDefaultGraph(), interactive: true as const };
+    const parsed = parseWorkflowGraph(graph);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.graph.interactive).toBeUndefined();
+  });
+
+  it('拒绝非布尔锁定值', () => {
+    const graph = { ...createDefaultGraph(), interactive: 'no' };
+    const parsed = parseWorkflowGraph(graph);
+    expect(parsed.ok).toBe(false);
+  });
+
+  it('保留选中节点，未选中不落字段', () => {
+    const graph = createDefaultGraph();
+    graph.nodes = graph.nodes.map((node) =>
+      node.id === 'llm' ? { ...node, selected: true } : { ...node, selected: false },
+    );
+    const parsed = parseWorkflowGraph(graph);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.graph.nodes.find((node) => node.id === 'llm')?.selected).toBe(true);
+    expect(parsed.graph.nodes.find((node) => node.id === 'start')?.selected).toBeUndefined();
+  });
+
+  it('拒绝非布尔选中值', () => {
+    const graph = createDefaultGraph();
+    graph.nodes = graph.nodes.map((node) =>
+      node.id === 'start' ? { ...node, selected: 'yes' as unknown as boolean } : node,
+    );
+    const parsed = parseWorkflowGraph(graph);
+    expect(parsed.ok).toBe(false);
+  });
+
   it('旧大模型节点缺少开关时默认开启', () => {
     const graph = createDefaultGraph();
     const llm = graph.nodes.find((node) => node.id === 'llm');

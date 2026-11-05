@@ -26,46 +26,48 @@ export function toFlowEdge(edge: WorkflowEdge): Edge {
   };
 }
 
-/** 把落盘节点变成画布节点。开始和结束不能删除。 */
+/** 把落盘节点变成画布节点。开始和结束不能删除。选中状态一并还原。 */
 export function toFlowNode(node: WorkflowNode): FlowNode {
   return {
     id: node.id,
     type: 'workflow',
     position: node.position,
     data: node.data,
+    selected: node.selected === true,
     deletable: node.data.kind !== 'start' && node.data.kind !== 'end',
   };
 }
 
-/** 用来判断是否改过内容。视口缩放不算修改，避免初次适配画布就显示未保存。方向算进去，否则只改排布时刷新会丢。 */
-export function contentSnapshot(name: string, graph: WorkflowGraph): string {
-  return JSON.stringify({
-    name,
-    nodes: graph.nodes,
-    edges: graph.edges,
-    direction: graph.direction ?? 'horizontal',
-  });
-}
-
-/** 收成可提交的图，去掉画布运行时字段。 */
+/**
+ * 收成可提交的图，去掉画布运行时字段。
+ * 锁定时写入 interactive:false；可编辑时省略，和缺省旧图是同一份内容。
+ * 只有选中的节点写入 selected，未选中省略。
+ */
 export function toStoredGraph(
   nodes: FlowNode[],
   edges: Edge[],
   viewport: WorkflowViewport,
   direction: WorkflowDirection = 'horizontal',
+  interactive = true,
 ): WorkflowGraph {
-  const storedNodes: WorkflowNode[] = nodes.map((node) => ({
-    id: node.id,
-    type: 'workflow',
-    position: { x: node.position.x, y: node.position.y },
-    data: node.data,
-  }));
+  const storedNodes: WorkflowNode[] = nodes.map((node) => {
+    const stored: WorkflowNode = {
+      id: node.id,
+      type: 'workflow',
+      position: { x: node.position.x, y: node.position.y },
+      data: node.data,
+    };
+    if (node.selected) stored.selected = true;
+    return stored;
+  });
   const storedEdges: WorkflowEdge[] = edges.map((edge) => {
     const next: WorkflowEdge = { id: edge.id, source: edge.source, target: edge.target };
     if (edge.sourceHandle) next.sourceHandle = edge.sourceHandle;
     return next;
   });
-  return { nodes: storedNodes, edges: storedEdges, viewport, direction };
+  const graph: WorkflowGraph = { nodes: storedNodes, edges: storedEdges, viewport, direction };
+  if (!interactive) graph.interactive = false;
+  return graph;
 }
 
 /** 当前节点可选的上游字段。value 是 `节点id.字段`。 */

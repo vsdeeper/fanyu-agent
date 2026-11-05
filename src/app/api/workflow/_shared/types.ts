@@ -81,6 +81,8 @@ export type WorkflowNode = {
   type: 'workflow';
   position: { x: number; y: number };
   data: WorkflowNodeData;
+  /** 是否选中。缺省是未选中，旧图不用迁移。 */
+  selected?: boolean;
 };
 
 export type WorkflowEdge = {
@@ -104,6 +106,8 @@ export type WorkflowGraph = {
   edges: WorkflowEdge[];
   viewport?: WorkflowViewport;
   direction?: WorkflowDirection;
+  /** 画布是否可编辑。false 为锁定。缺省是可编辑，旧图不用迁移。 */
+  interactive?: boolean;
 };
 
 export type WorkflowListItem = {

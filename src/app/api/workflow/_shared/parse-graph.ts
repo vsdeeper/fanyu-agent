@@ -81,6 +81,7 @@ const nodeSchema = z.object({
     confirmSchema,
     endSchema,
   ]),
+  selected: z.boolean().optional(),
 });
 
 const edgeSchema = z.object({
@@ -101,6 +102,7 @@ const graphSchema = z.object({
   edges: z.array(edgeSchema).max(80),
   viewport: viewportSchema.optional(),
   direction: z.enum(['horizontal', 'vertical']).optional(),
+  interactive: z.boolean().optional(),
 });
 
 export type ParseGraphResult = { ok: true; graph: WorkflowGraph } | { ok: false; message: string };
@@ -147,7 +149,11 @@ export function parseWorkflowGraph(input: unknown): ParseGraphResult {
   const parsed = graphSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: GRAPH_INVALID_MESSAGE };
 
-  const nodes = parsed.data.nodes as WorkflowNode[];
+  const nodes: WorkflowNode[] = parsed.data.nodes.map((node) => {
+    const next = { ...node } as WorkflowNode;
+    if (next.selected !== true) delete next.selected;
+    return next;
+  });
   if (!unique(nodes.map((node) => node.id))) {
     return { ok: false, message: GRAPH_INVALID_MESSAGE };
   }
@@ -210,6 +216,7 @@ export function parseWorkflowGraph(input: unknown): ParseGraphResult {
   const graph: WorkflowGraph = { nodes, edges };
   if (parsed.data.viewport) graph.viewport = parsed.data.viewport;
   if (parsed.data.direction) graph.direction = parsed.data.direction;
+  if (parsed.data.interactive === false) graph.interactive = false;
   return { ok: true, graph };
 }
 

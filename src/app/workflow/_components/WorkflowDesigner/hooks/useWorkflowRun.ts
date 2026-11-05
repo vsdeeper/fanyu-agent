@@ -22,11 +22,10 @@ export type WorkflowResume = {
   text: string;
 };
 
-/** 画布上当前的名称和图。请求被接受后回调，用来清掉未保存标记。 */
+/** 画布上当前的名称和图。运行请求会带上，服务端在内容有变化时先入库。 */
 export type LiveWorkflow = {
   name: string;
   graph: WorkflowGraph;
-  onAccepted?: () => void;
 };
 
 type RunState = {
@@ -209,6 +208,7 @@ export function useWorkflowRun() {
       runIdRef.current = null;
       setState({ running: true, entries: [], error: null, paused: null });
 
+      let accepted = false;
       try {
         const response = await fetch(`/api/workflow/${encodeURIComponent(workflowId)}/run`, {
           method: 'POST',
@@ -222,14 +222,16 @@ export function useWorkflowRun() {
           }),
           signal: controller.signal,
         });
-        if (response.ok) live.onAccepted?.();
+        accepted = response.ok;
         await consume(response);
+        return accepted;
       } catch {
         if (controller.signal.aborted) {
           setState((current) => ({ ...current, running: false, error: RUN_STOPPED }));
-          return;
+          return accepted;
         }
         setState((current) => ({ ...current, running: false, error: '运行失败，请稍后重试' }));
+        return false;
       }
     },
     [consume],
@@ -258,7 +260,7 @@ export function useWorkflowRun() {
     ) => {
       const context = contextRef.current;
       const runId = runIdRef.current;
-      if (!context || !runId) return;
+      if (!context || !runId) return false;
       const location = userLocation ?? context.userLocation;
       contextRef.current = {
         workflowId: context.workflowId,
@@ -282,6 +284,7 @@ export function useWorkflowRun() {
         };
       });
 
+      let accepted = false;
       try {
         const response = await fetch(
           `/api/workflow/${encodeURIComponent(context.workflowId)}/run`,
@@ -303,14 +306,16 @@ export function useWorkflowRun() {
             signal: controller.signal,
           },
         );
-        if (response.ok) live.onAccepted?.();
+        accepted = response.ok;
         await consume(response);
+        return accepted;
       } catch {
         if (controller.signal.aborted) {
           setState((current) => ({ ...current, running: false, error: RUN_STOPPED }));
-          return;
+          return accepted;
         }
         setState((current) => ({ ...current, running: false, error: '运行失败，请稍后重试' }));
+        return false;
       }
     },
     [consume],

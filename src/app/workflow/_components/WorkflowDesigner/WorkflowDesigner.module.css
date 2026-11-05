@@ -17,11 +17,6 @@
   min-width: 0;
 }
 
-.dirty {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
 .headerSpacer {
   flex: 1;
 }

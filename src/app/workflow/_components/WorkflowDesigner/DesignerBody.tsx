@@ -23,9 +23,11 @@ import {
   createLlmNode,
 } from '@/app/api/workflow/_shared/create-node';
 import { parseWorkflowGraph, parseWorkflowName } from '@/app/api/workflow/_shared/parse-graph';
+import { workflowContentSnapshot } from '@/app/api/workflow/_shared/content-snapshot';
 import type {
   WorkflowDetail,
   WorkflowDirection,
+  WorkflowGraph,
   WorkflowNodeData,
   WorkflowNodeKind,
   WorkflowRunView,
@@ -42,6 +44,7 @@ import { DESIGNER_BACK_LABEL, FLOW_CONTROL_LABELS, PALETTE_MIME, SAVE_OK } from 
 import { WorkflowDirectionProvider } from './direction';
 import LayoutDirectionButton from './LayoutDirectionButton/LayoutDirectionButton';
 import { layoutNodePositions } from './layout';
+import { useWorkflowAutosave } from './hooks/useWorkflowAutosave';
 import { useWorkflowRun, type LiveWorkflow, type WorkflowResume } from './hooks/useWorkflowRun';
 import NodePalette, { type PaletteKind } from './NodePalette/NodePalette';
 import { workflowEdgeTypes } from './edgeTypes';
@@ -49,14 +52,7 @@ import { consumeNodeDelete, requestNodeDeleteConfirm } from './node-delete';
 import { workflowNodeTypes } from './nodeTypes';
 import RunPanel from './RunPanel/RunPanel';
 import { entriesFromOutputs } from './RunPanel/utils';
-import {
-  contentSnapshot,
-  toFlowEdge,
-  toFlowNode,
-  toStoredGraph,
-  upstreamOptions,
-  type FlowNode,
-} from './utils';
+import { toFlowEdge, toFlowNode, toStoredGraph, upstreamOptions, type FlowNode } from './utils';
 import styles from './WorkflowDesigner.module.css';
 
 type DesignerBodyProps = {
@@ -73,22 +69,30 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   const { message } = App.useApp();
   const router = useRouter();
   const { mode } = useThemeMode();
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, fitView, getViewport } = useReactFlow();
   const providerConfigs = useChatSettingsStore((state) => state.providerConfigs);
   const hydrate = useChatSettingsStore((state) => state.hydrate);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
-  const [baseline, setBaseline] = useState('');
   const [viewport, setViewport] = useState<WorkflowViewport>({ x: 0, y: 0, zoom: 1 });
   const [direction, setDirection] = useState<WorkflowDirection>('horizontal');
+  const [interactive, setInteractive] = useState(true);
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  const [fitToken, setFitToken] = useState(0);
   const [layoutNonce, setLayoutNonce] = useState(0);
   const [side, setSide] = useState<'config' | 'run'>('config');
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [configError, setConfigError] = useState<{ nodeId: string; token: number } | null>(null);
   const [starting, setStarting] = useState(false);
   const startingRef = useRef(false);
+  const saveLockRef = useRef(false);
+  const rememberRef = useRef<(snapshot: string) => void>(() => {});
+  const fitBaseRef = useRef<{ name: string; graph: WorkflowGraph } | null>(null);
+  const nameRef = useRef('');
+  const graphRef = useRef<WorkflowGraph | null>(null);
+  const nodesRef = useRef<FlowNode[]>([]);
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const runner = useWorkflowRun();
@@ -107,6 +111,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
 
   useEffect(() => {
     let cancelled = false;
+    fitBaseRef.current = null;
     void (async () => {
       try {
         const detailPromise = apiGet<WorkflowDetail>(
@@ -120,12 +125,21 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         const detail = await detailPromise;
         const latest = await runPromise;
         if (cancelled) return;
+        const nextViewport = detail.graph.viewport ?? { x: 0, y: 0, zoom: 1 };
+        const nextDirection = detail.graph.direction ?? 'horizontal';
+        const nextInteractive = detail.graph.interactive !== false;
         setName(detail.name);
         setNodes(detail.graph.nodes.map(toFlowNode));
         setEdges(detail.graph.edges.map(toFlowEdge));
-        setViewport(detail.graph.viewport ?? { x: 0, y: 0, zoom: 1 });
-        setDirection(detail.graph.direction ?? 'horizontal');
-        setBaseline(contentSnapshot(detail.name, detail.graph));
+        setViewport(nextViewport);
+        setDirection(nextDirection);
+        setInteractive(nextInteractive);
+        rememberRef.current(workflowContentSnapshot(detail.name, detail.graph));
+        if (!detail.graph.viewport) {
+          fitBaseRef.current = { name: detail.name, graph: detail.graph };
+          setFitToken((value) => value + 1);
+        }
+        setLoadedId(workflowId);
 
         const startNode = detail.graph.nodes.find((node) => node.data.kind === 'start');
         const names = new Set(
@@ -170,10 +184,15 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   }, [hydrateRun, setEdges, setNodes, workflowId]);
 
   const graph = useMemo(
-    () => toStoredGraph(nodes, edges, viewport, direction),
-    [direction, edges, nodes, viewport],
+    () => toStoredGraph(nodes, edges, viewport, direction, interactive),
+    [direction, edges, interactive, nodes, viewport],
   );
-  const dirty = contentSnapshot(name.trim(), graph) !== baseline;
+  const snapshot = workflowContentSnapshot(name, graph);
+  useEffect(() => {
+    nameRef.current = name;
+    graphRef.current = graph;
+    nodesRef.current = nodes;
+  }, [graph, name, nodes]);
   const selected = nodes.find((node) => node.selected) ?? null;
   const start = nodes.find((node) => node.data.kind === 'start');
   const variables = start?.data.kind === 'start' ? start.data.variables : [];
@@ -263,19 +282,25 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     }
   };
 
-  const save = async (): Promise<boolean> => {
+  /**
+   * 写入当前图。手动保存会提示校验和结果；定时保存校验失败或请求失败时静默跳过。
+   * 定时保存往返期间画布又变了，就不把本地节点盖回响应。
+   */
+  const persist = async (mode: 'manual' | 'auto'): Promise<string | null> => {
+    if (saveLockRef.current) return null;
     const parsedName = parseWorkflowName(name);
     if (!parsedName.ok) {
-      message.warning(parsedName.message);
-      return false;
+      if (mode === 'manual') message.warning(parsedName.message);
+      return null;
     }
     const parsed = parseWorkflowGraph(graph);
     if (!parsed.ok) {
-      message.warning(parsed.message);
-      return false;
+      if (mode === 'manual') message.warning(parsed.message);
+      return null;
     }
-    const selectedId = selected?.id;
-    setSaving(true);
+    const liveAtStart = snapshot;
+    saveLockRef.current = true;
+    if (mode === 'manual') setSaving(true);
     try {
       const saved = await apiPut<WorkflowDetail>(
         `/api/workflow/${encodeURIComponent(workflowId)}`,
@@ -283,24 +308,65 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           name: parsedName.name,
           graph: parsed.graph,
         },
+        mode === 'auto' ? { silent: true } : undefined,
       );
-      setName(saved.name);
-      setNodes(
-        saved.graph.nodes.map((node) => ({
-          ...toFlowNode(node),
-          selected: node.id === selectedId,
-        })),
-      );
-      setEdges(saved.graph.edges.map(toFlowEdge));
-      setBaseline(contentSnapshot(saved.name, saved.graph));
-      message.success(SAVE_OK);
-      return true;
+      const stored = workflowContentSnapshot(saved.name, saved.graph);
+      const currentGraph = graphRef.current;
+      const unchanged =
+        currentGraph !== null &&
+        workflowContentSnapshot(nameRef.current, currentGraph) === liveAtStart;
+      if (mode === 'manual' || unchanged) {
+        const selectedId =
+          mode === 'manual' ? selected?.id : nodesRef.current.find((node) => node.selected)?.id;
+        setName(saved.name);
+        setNodes(
+          saved.graph.nodes.map((node) => ({
+            ...toFlowNode(node),
+            selected: node.id === selectedId,
+          })),
+        );
+        setEdges(saved.graph.edges.map(toFlowEdge));
+        if (saved.graph.viewport) setViewport(saved.graph.viewport);
+        setDirection(saved.graph.direction ?? 'horizontal');
+        setInteractive(saved.graph.interactive !== false);
+      }
+      rememberRef.current(stored);
+      if (mode === 'manual') message.success(SAVE_OK);
+      return stored;
     } catch {
-      return false;
+      return null;
     } finally {
-      setSaving(false);
+      saveLockRef.current = false;
+      if (mode === 'manual') setSaving(false);
     }
   };
+
+  const { remember } = useWorkflowAutosave({
+    enabled: loadedId === workflowId && !loading && !missing,
+    snapshot,
+    save: () => persist('auto'),
+  });
+  useEffect(() => {
+    rememberRef.current = remember;
+  }, [remember]);
+
+  // 没有存过视口的旧图只适配一次，并把适配后的视口记成已入库，避免一进页就自动保存。
+  useEffect(() => {
+    const base = fitBaseRef.current;
+    if (!base) return;
+    let cancelled = false;
+    void fitView().then((fitted) => {
+      if (cancelled || fitBaseRef.current !== base) return;
+      fitBaseRef.current = null;
+      if (!fitted) return;
+      const next = getViewport();
+      setViewport(next);
+      rememberRef.current(workflowContentSnapshot(base.name, { ...base.graph, viewport: next }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fitToken, fitView, getViewport]);
 
   const showConfigIssue = (issue: { nodeId: string; message: string }) => {
     message.warning(issue.message);
@@ -315,7 +381,6 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   const liveWorkflow = (): LiveWorkflow => ({
     name: name.trim(),
     graph,
-    onAccepted: () => setBaseline(contentSnapshot(name.trim(), graph)),
   });
 
   const run = async (nextInputs: Record<string, string>) => {
@@ -329,6 +394,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     if (startingRef.current || runner.running) return;
     startingRef.current = true;
     setStarting(true);
+    const sent = snapshot;
     try {
       setSide('run');
       let userLocation: UserLocation | undefined;
@@ -336,7 +402,14 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         const location = await getUserLocation();
         if (hasApproximatePlace(location)) userLocation = location;
       }
-      await runner.run(workflowId, nextInputs, providerConfigs, liveWorkflow(), userLocation);
+      const accepted = await runner.run(
+        workflowId,
+        nextInputs,
+        providerConfigs,
+        liveWorkflow(),
+        userLocation,
+      );
+      if (accepted) rememberRef.current(sent);
     } finally {
       startingRef.current = false;
       setStarting(false);
@@ -355,7 +428,9 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
       const location = await getUserLocation();
       if (hasApproximatePlace(location)) userLocation = location;
     }
-    await runner.resume(confirm, providerConfigs, liveWorkflow(), userLocation);
+    const sent = snapshot;
+    const accepted = await runner.resume(confirm, providerConfigs, liveWorkflow(), userLocation);
+    if (accepted) rememberRef.current(sent);
   };
 
   if (loading) {
@@ -389,13 +464,8 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         <Typography.Text className={styles.name} ellipsis={{ tooltip: name }}>
           {name}
         </Typography.Text>
-        {dirty ? (
-          <Typography.Text type="secondary" className={styles.dirty}>
-            未保存
-          </Typography.Text>
-        ) : null}
         <div className={styles.headerSpacer} />
-        <Button loading={saving} onClick={() => void save()}>
+        <Button loading={saving} onClick={() => void persist('manual')}>
           保存
         </Button>
         <Button type="primary" onClick={() => setSide('run')}>
@@ -447,14 +517,16 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
               }}
               isValidConnection={isValidConnection}
               defaultViewport={viewport}
+              nodesDraggable={interactive}
+              nodesConnectable={interactive}
+              elementsSelectable={interactive}
               colorMode={mode}
               ariaLabelConfig={FLOW_CONTROL_LABELS}
               onMoveEnd={(_event, next) => setViewport(next)}
-              fitView
               deleteKeyCode={['Backspace', 'Delete']}
             >
               <Background />
-              <Controls>
+              <Controls onInteractiveChange={setInteractive}>
                 <LayoutDirectionButton
                   direction={direction}
                   nonce={layoutNonce}
