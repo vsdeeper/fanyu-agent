@@ -1,6 +1,7 @@
 .host {
   position: absolute;
-  z-index: 110;
+  /* 高于回到底部按钮，悬浮列表展开时不被按钮挡住 */
+  z-index: 130;
   top: 12px;
   right: calc(var(--scrollbar-size) + 2px);
   bottom: calc(var(--composer-height, 148px) + 12px);
@@ -20,7 +21,8 @@
   flex-direction: column;
   flex: 0 1 auto;
   min-height: 0;
-  max-height: 100%;
+  /* 刻度和悬浮列表共用。高度不一致时，指针落到悬浮框下面会反复展开收起 */
+  max-height: min(360px, 100%);
   width: 36px;
   padding: 6px 4px;
   overflow: auto;
@@ -41,7 +43,7 @@
 
 .cardExpanded {
   width: min(248px, 100%);
-  padding: 8px 6px 8px 8px;
+  padding: 6px 6px 6px 8px;
   background: var(--fanyu-color-bg-elevated);
   box-shadow:
     0 0 0 1px var(--fanyu-color-border-secondary),
@@ -118,10 +120,20 @@
   height: 2px;
   border-radius: 999px;
   background: var(--fanyu-color-text-quaternary);
+  transition:
+    width 0.32s ease,
+    height 0.32s ease,
+    background-color 0.32s ease;
 }
 
 .tickBarActive {
   width: 22px;
   height: 3px;
   background: var(--fanyu-color-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tickBar {
+    transition: none;
+  }
 }

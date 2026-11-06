@@ -2,7 +2,13 @@ import type { UIMessage } from 'ai';
 import { formatSkillTagLabel } from '@/lib/skills/format-tag-label';
 import { parseSkillTokensInText } from '@/lib/skills/parse-tokens';
 import { getPartsText } from '../utils';
-import { USER_ANCHOR_BOTTOM_GAP, USER_ANCHOR_TOP_GAP } from './constants';
+import {
+  TICK_RAIL_EDGE_CONTEXT,
+  TICK_RAIL_SCROLL_MAX_MS,
+  TICK_RAIL_SCROLL_MIN_MS,
+  USER_ANCHOR_BOTTOM_GAP,
+  USER_ANCHOR_TOP_GAP,
+} from './constants';
 
 export type UserMessageAnchorItem = {
   id: string;
@@ -13,6 +19,24 @@ export type UserMessageAnchorItem = {
 export type VerticalSpan = {
   top: number;
   bottom: number;
+};
+
+export type TickRailScrollMetrics = {
+  scrollTop: number;
+  clientHeight: number;
+  scrollHeight: number;
+  /** 高亮行顶边相对滚动内容顶边 */
+  rowTop: number;
+  rowHeight: number;
+  /** 高亮行前面还有刻度 */
+  hasBefore: boolean;
+  /** 高亮行后面还有刻度 */
+  hasAfter: boolean;
+  /**
+   * 矮屏时高亮行上方保留的条数。设置后不再贴边让一位，
+   * 而是把高亮留在顶部附近，后面的刻度铺满其余高度。
+   */
+  leadRows?: number;
 };
 
 type AnchorScrollMetrics = {
@@ -71,6 +95,67 @@ export function resolveActiveAnchorIndex(
     if (spans[index].top < viewTop) lastAbove = index;
   }
   return lastAbove === -1 ? 0 : lastAbove;
+}
+
+/** 刻度滚动的缓动。progress 取 0–1，先快后慢，方便看清刻度被追加进来 */
+export function easeTickRailScroll(progress: number): number {
+  const t = Math.min(1, Math.max(0, progress));
+  return 1 - (1 - t) ** 3;
+}
+
+/** 按滚动距离给出过渡时长，短距离也保留一段能看出来的时间 */
+export function tickRailScrollDuration(distance: number): number {
+  return Math.min(
+    TICK_RAIL_SCROLL_MAX_MS,
+    Math.max(TICK_RAIL_SCROLL_MIN_MS, Math.round(Math.abs(distance) * 1.4)),
+  );
+}
+
+/**
+ * 刻度条跟随高亮行的 scrollTop。
+ * 普通高度先保证高亮行完整可见，贴在首尾时再让出相邻一条。
+ * 矮屏传入 leadRows 时，把高亮留在顶部附近，后面的刻度铺满其余高度。
+ * 视口放不下让位时，只保证高亮行完整可见。
+ */
+export function resolveTickRailScrollTop(metrics: TickRailScrollMetrics): number {
+  if (metrics.clientHeight <= 0 || metrics.rowHeight <= 0) return metrics.scrollTop;
+
+  const maxScroll = Math.max(0, metrics.scrollHeight - metrics.clientHeight);
+  if (metrics.leadRows != null) {
+    if (!metrics.hasBefore) return 0;
+    const lead = metrics.rowHeight * Math.max(0, metrics.leadRows);
+    return clampTickRailScroll(metrics.rowTop - lead, maxScroll);
+  }
+
+  const rowBottom = metrics.rowTop + metrics.rowHeight;
+  let next = metrics.scrollTop;
+
+  if (metrics.rowTop < next) {
+    next = metrics.rowTop;
+  } else if (rowBottom > next + metrics.clientHeight) {
+    next = rowBottom - metrics.clientHeight;
+  }
+
+  const contextBefore = metrics.hasBefore ? metrics.rowHeight * TICK_RAIL_EDGE_CONTEXT : 0;
+  const contextAfter = metrics.hasAfter ? metrics.rowHeight * TICK_RAIL_EDGE_CONTEXT : 0;
+  const beforeDeficit = next - (metrics.rowTop - contextBefore);
+  const afterDeficit = rowBottom + contextAfter - (next + metrics.clientHeight);
+
+  if (beforeDeficit > afterDeficit && beforeDeficit > 0) {
+    const candidate = metrics.rowTop - contextBefore;
+    if (rowBottom <= candidate + metrics.clientHeight) next = candidate;
+  } else if (afterDeficit > 0) {
+    const candidate = rowBottom + contextAfter - metrics.clientHeight;
+    if (metrics.rowTop >= candidate) next = candidate;
+  }
+
+  return clampTickRailScroll(next, maxScroll);
+}
+
+function clampTickRailScroll(value: number, maxScroll: number): number {
+  if (value < 0) return 0;
+  if (value > maxScroll) return maxScroll;
+  return value;
 }
 
 /**
