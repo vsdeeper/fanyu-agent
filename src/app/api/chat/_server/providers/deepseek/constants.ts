@@ -36,7 +36,7 @@ export const DEEPSEEK_MAX_OUTPUT_TOKENS = 393_216;
 export function getDeepseekReasoningEffort(): DeepseekReasoningEffort {
   const settings = getChatSettings();
   if (!settings) {
-    throw new Error('缺少对话设置，无法解析思考强度');
+    throw new Error('缺少模型运行配置，无法解析思考强度');
   }
   const fromSettings = settings.reasoningEffort?.trim();
   if (fromSettings && (DEEPSEEK_REASONING_EFFORTS as readonly string[]).includes(fromSettings)) {

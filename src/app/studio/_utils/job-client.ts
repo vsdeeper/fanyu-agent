@@ -5,7 +5,7 @@ import type {
   StudioJobPublicSnapshot,
 } from '@/app/api/studio/_shared/job-types';
 import { apiDelete, apiGet, apiPost } from '@/lib/client/api-client';
-import { withChatSettingsBody } from './chat-settings';
+import { withModelRuntimeBody } from './chat-settings';
 
 function jobsUrl(apiBase: string, taskId: string): string {
   return `${apiBase}/tasks/${encodeURIComponent(taskId)}/jobs`;
@@ -19,7 +19,7 @@ export async function createStudioJob(
 ): Promise<string> {
   const data = await apiPost<CreateStudioJobData>(
     jobsUrl(apiBase, taskId),
-    withChatSettingsBody(payload),
+    withModelRuntimeBody(payload),
   );
   return data.jobId;
 }

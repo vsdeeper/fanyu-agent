@@ -17,7 +17,7 @@ import type {
   NovelVolumeDesign,
 } from '@/app/api/studio/novel/_shared/types';
 import type { NovelTaskDetail } from '@/app/api/studio/novel/_shared/task-types';
-import { withChatSettingsBody } from '@/app/studio/_utils/chat-settings';
+import { withModelRuntimeBody } from '@/app/studio/_utils/chat-settings';
 import { validateForm } from '@/app/studio/_utils/form-validate';
 import type { StyleDimensionSelections } from '@/app/studio/_components/StyleDimensionPicker';
 import { revokeLocalUploadItemUrls } from '@/lib/client/upload-items';
@@ -574,7 +574,7 @@ export function useNovelStudio(task: NovelTaskDetail) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
         body: JSON.stringify(
-          withChatSettingsBody({ ...body, reasoningEffort: reasoningEffortRef.current }),
+          withModelRuntimeBody({ ...body, reasoningEffort: reasoningEffortRef.current }),
         ),
         signal: controller.signal,
       });
@@ -1133,7 +1133,7 @@ export function useNovelStudio(task: NovelTaskDetail) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
         body: JSON.stringify(
-          withChatSettingsBody({
+          withModelRuntimeBody({
             reasoningEffort: reasoningEffortRef.current,
             worldview: currentWorldviewSections(),
             topic: selectedTopic,
@@ -1450,7 +1450,7 @@ export function useNovelStudio(task: NovelTaskDetail) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
         body: JSON.stringify(
-          withChatSettingsBody({
+          withModelRuntimeBody({
             reasoningEffort: reasoningEffortRef.current,
             unitId,
             worldview: currentWorldviewSections(),
@@ -1548,7 +1548,7 @@ export function useNovelStudio(task: NovelTaskDetail) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
         body: JSON.stringify(
-          withChatSettingsBody({
+          withModelRuntimeBody({
             reasoningEffort: reasoningEffortRef.current,
             body: previousBody.trim(),
             label: resolved.label,

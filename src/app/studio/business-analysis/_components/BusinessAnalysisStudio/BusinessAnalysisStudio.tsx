@@ -30,7 +30,7 @@ import {
   toAnalyzePayload,
 } from './utils';
 import styles from './BusinessAnalysisStudio.module.css';
-import { withChatSettingsBody } from '@/app/studio/_utils/chat-settings';
+import { withModelRuntimeBody } from '@/app/studio/_utils/chat-settings';
 
 type BusinessAnalysisStudioProps = {
   task: BusinessAnalysisTaskDetail;
@@ -124,7 +124,7 @@ export default function BusinessAnalysisStudio({ task }: BusinessAnalysisStudioP
           'Content-Type': 'application/json',
           Accept: 'text/event-stream',
         },
-        body: JSON.stringify(withChatSettingsBody(payload)),
+        body: JSON.stringify(withModelRuntimeBody(payload)),
         signal: controller.signal,
       });
       await assertOkOrJsonFail(res);

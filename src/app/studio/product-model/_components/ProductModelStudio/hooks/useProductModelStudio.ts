@@ -30,7 +30,7 @@ import {
   saveProductModelStep,
   toProductModelPayload,
 } from '../utils';
-import { withChatSettingsBody } from '@/app/studio/_utils/chat-settings';
+import { withModelRuntimeBody } from '@/app/studio/_utils/chat-settings';
 
 /** 管理产品模特两步工作流的上传、规格、生成、落盘与导出。 */
 export function useProductModelStudio(task: ProductModelTaskDetail) {
@@ -120,7 +120,7 @@ export function useProductModelStudio(task: ProductModelTaskDetail) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
-          withChatSettingsBody(
+          withModelRuntimeBody(
             await toProductModelPayload(
               form,
               productImages,

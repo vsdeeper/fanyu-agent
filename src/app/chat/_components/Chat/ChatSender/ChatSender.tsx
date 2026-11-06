@@ -9,7 +9,7 @@ import { listSkillSummaries } from '@/lib/skills/summaries';
 import {
   PROVIDER_LABELS,
   type ChatProviderId,
-  type ChatSettingsPayload,
+  type ModelRuntimeSettings,
 } from '@/app/api/chat/_shared/chat-settings';
 import AttachmentPreviewList from './AttachmentPreviewList';
 import ChatSettingsModal from './ChatSettingsModal';
@@ -48,7 +48,7 @@ export type ChatSenderProps = {
   activeSkillIds: string[];
   onSkillChange: (skillIds: string[]) => void;
   onCancel: () => void;
-  onSend: (payload: { text: string; files?: FileList; settings: ChatSettingsPayload }) => void;
+  onSend: (payload: { text: string; files?: FileList; settings: ModelRuntimeSettings }) => void;
 };
 
 export default function ChatSender({
@@ -323,7 +323,7 @@ export default function ChatSender({
                 const files = createFileListFromAttachments(attachmentItems);
                 if (!text && !files?.length) return;
 
-                onSend({ text, files, settings });
+                onSend({ text, files, settings: { ...settings, providerConfigs } });
                 // 修复：草稿首条发送后的导航改由 Chat 在流式开始后触发（避免与落库竞态 404），
                 // 此处不再同步 replace
                 revokeBlobUrls(attachmentItems);

@@ -17,7 +17,7 @@ import UserMessageAnchor, { type UserMessageAnchorHandle } from './UserMessageAn
 import styles from './Chat.module.css';
 import { AWAITING_ASSISTANT_BUBBLE_KEY, bubbleRole, CHAT_ROOT_ATTR } from './constants';
 import { getPartsText, isMessageStopped, isNearBottom, submitChatMessage } from './utils';
-import type { ChatSettingsPayload } from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings } from '@/app/api/chat/_shared/chat-settings';
 
 type ChatProps = {
   chat: ChatInstance<UIMessage>;
@@ -159,7 +159,7 @@ export default function Chat({ chat, isDraft = false, onFirstMessageSent }: Chat
   }: {
     text: string;
     files?: FileList;
-    settings: ChatSettingsPayload;
+    settings: ModelRuntimeSettings;
   }) => {
     anchorRef.current?.clearSpacer();
     submitChatMessage({

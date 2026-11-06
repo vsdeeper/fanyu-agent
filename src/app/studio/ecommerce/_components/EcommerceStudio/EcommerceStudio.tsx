@@ -113,7 +113,7 @@ import {
   resolveEcommerceWorkflow,
 } from './workflow';
 import styles from './EcommerceStudio.module.css';
-import { withChatSettingsBody } from '@/app/studio/_utils/chat-settings';
+import { withModelRuntimeBody } from '@/app/studio/_utils/chat-settings';
 
 /**
  * 电商设计工作台：左侧参数，右侧规划与出图。
@@ -558,7 +558,7 @@ export default function EcommerceStudio({ task, initialJob = null }: EcommerceSt
           'Content-Type': 'application/json',
           Accept: 'text/event-stream',
         },
-        body: JSON.stringify(withChatSettingsBody(payload)),
+        body: JSON.stringify(withModelRuntimeBody(payload)),
         signal: controller.signal,
       });
       await assertOkOrJsonFail(res);
@@ -657,7 +657,7 @@ export default function EcommerceStudio({ task, initialJob = null }: EcommerceSt
       }
     } catch (err) {
       console.error('[ecommerce-studio] start visual job', err);
-      // 缺 settings / 建作业失败：Toast 已由 withChatSettingsBody 或 api-client 发出
+      // 缺 settings / 建作业失败：Toast 已由 withModelRuntimeBody 或 api-client 发出
       setVisualImages(visualImages);
       setPhase('visual');
     }
@@ -778,7 +778,7 @@ export default function EcommerceStudio({ task, initialJob = null }: EcommerceSt
       }
     } catch (err) {
       console.error('[ecommerce-studio] start design job', err);
-      // 缺 settings / 建作业失败：Toast 已由 withChatSettingsBody 或 api-client 发出
+      // 缺 settings / 建作业失败：Toast 已由 withModelRuntimeBody 或 api-client 发出
       setDesignResultGroups(designResultGroups);
       setPhase('design');
     }
@@ -993,7 +993,7 @@ export default function EcommerceStudio({ task, initialJob = null }: EcommerceSt
           productDocs.length > 0 ? await readProductDocsAsText(productDocs) : '';
         const data = await apiPost<RewriteCardResult>(
           '/api/studio/ecommerce/rewrite-card',
-          withChatSettingsBody({
+          withModelRuntimeBody({
             kind: detailImage ? 'detailImage' : 'mainImage',
             themeId,
             draft,
@@ -1012,7 +1012,7 @@ export default function EcommerceStudio({ task, initialJob = null }: EcommerceSt
         );
         return data.requirement;
       } catch (err) {
-        // 缺 settings 时 withChatSettingsBody 已 Toast；api 错误由 api-client Toast
+        // 缺 settings 时 withModelRuntimeBody 已 Toast；api 错误由 api-client Toast
         console.error('[ecommerce-studio] rewrite card', err);
         return '';
       }

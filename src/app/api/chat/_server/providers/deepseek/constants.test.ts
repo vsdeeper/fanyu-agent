@@ -14,7 +14,7 @@ const getSettings = vi.mocked(getChatSettings);
 describe('getDeepseekReasoningEffort', () => {
   it('无 ALS settings 时抛错', () => {
     getSettings.mockReturnValue(undefined);
-    expect(() => getDeepseekReasoningEffort()).toThrow(/对话设置/);
+    expect(() => getDeepseekReasoningEffort()).toThrow(/模型运行配置/);
   });
 
   it('有 settings 但未填 reasoningEffort 时用默认值', () => {

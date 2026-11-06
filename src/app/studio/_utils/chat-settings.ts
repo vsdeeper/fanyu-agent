@@ -1,22 +1,22 @@
 import 'client-only';
 
-import type { ChatSettingsPayload } from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings } from '@/app/api/chat/_shared/chat-settings';
 import { getAntdMessage } from '@/lib/client/antd-message';
 import { useChatSettingsStore } from '@/stores/chat-settings';
 
-export const CHAT_SETTINGS_REQUIRED = '请先在对话页完成设置（供应商与模型）';
+export const CHAT_SETTINGS_REQUIRED = '请先在对话页完成对话设置';
 
 /**
- * 读取已 hydrate 的对话设置；未配置时 Toast 并抛错（由调用方中止）。
- * 调用前应确保 store 已 hydrate（本函数会尝试同步 hydrate）。
+ * 拼出本轮请求的模型运行配置：应用配置里的供应商凭据 + 对话设置。
+ * 对话设置未配齐时 Toast 并抛错（由调用方中止）。会尝试同步 hydrate。
  */
-export function getRequiredChatSettings(): ChatSettingsPayload {
+export function getRequiredModelRuntime(): ModelRuntimeSettings {
   const store = useChatSettingsStore.getState();
   if (!store.hydrated) {
     store.hydrate();
   }
-  const settings = useChatSettingsStore.getState().settings;
-  if (!settings) {
+  const chatSettings = useChatSettingsStore.getState().chatSettings;
+  if (!chatSettings) {
     try {
       getAntdMessage().warning(CHAT_SETTINGS_REQUIRED);
     } catch {
@@ -24,12 +24,12 @@ export function getRequiredChatSettings(): ChatSettingsPayload {
     }
     throw new Error(CHAT_SETTINGS_REQUIRED);
   }
-  return settings;
+  return { ...chatSettings, providerConfigs: useChatSettingsStore.getState().providerConfigs };
 }
 
-/** 把对话 settings 合并进请求体（顶层字段） */
-export function withChatSettingsBody<T>(body: T): T & { settings: ChatSettingsPayload } {
-  return { ...(body as object), settings: getRequiredChatSettings() } as T & {
-    settings: ChatSettingsPayload;
+/** 把模型运行配置合并进请求体（顶层 settings） */
+export function withModelRuntimeBody<T>(body: T): T & { settings: ModelRuntimeSettings } {
+  return { ...(body as object), settings: getRequiredModelRuntime() } as T & {
+    settings: ModelRuntimeSettings;
   };
 }

@@ -48,7 +48,7 @@ import {
   toRefinePayload,
   toggleSelectedId,
 } from '../utils';
-import { withChatSettingsBody } from '@/app/studio/_utils/chat-settings';
+import { withModelRuntimeBody } from '@/app/studio/_utils/chat-settings';
 
 /** 管理产品精修三步工作流的表单、选择、请求、结果与任务快照持久化。 */
 export function useProductRetouchStudio(task: ProductRetouchTaskDetail) {
@@ -204,7 +204,7 @@ export function useProductRetouchStudio(task: ProductRetouchTaskDetail) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
-          withChatSettingsBody(
+          withModelRuntimeBody(
             await toRefinePayload(
               refineForm,
               images,
@@ -279,7 +279,7 @@ export function useProductRetouchStudio(task: ProductRetouchTaskDetail) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
-          withChatSettingsBody(
+          withModelRuntimeBody(
             toMultiviewPayload(
               multiviewForm,
               refinedImageDataUrls,

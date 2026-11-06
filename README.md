@@ -37,7 +37,7 @@ pnpm run dev
 
 打开 [http://localhost:3000](http://localhost:3000)。有历史则进最近会话，否则进入草稿 `/chat`；首条发送后进入 `/chat/[id]`。工作室入口在 `/studio`。
 
-供应商、模型和高德 Key 在右下角「应用配置」里填写，存在这台浏览器。数据目录和云盘备份在同一弹窗的「本机」，写入 `data/local-config.json`。数据目录用相对路径 `./data`，云盘目录与推到云盘的配置一致。应用不读取 `.env.local`。
+供应商凭据和高德 Key 在右下角「应用配置」里填写，存在这台浏览器。对话用的模型在对话页「对话设置」。数据目录和云盘备份在「应用配置 → 本机」，写入 `data/local-config.json`。数据目录用相对路径 `./data`，云盘目录与推到云盘的配置一致。应用不读取 `.env.local`。
 
 ## 常用命令
 
@@ -151,7 +151,7 @@ scripts/               # checkpoint / sync-data 等 Node 脚本
 
 ## 对话与工具
 
-主对话的供应商在「应用配置」里选；工具跑完后主模型再汇总。
+主对话用哪家供应商、哪档模型，在对话页「对话设置」里选；凭据在「应用配置」。工具跑完后主模型再汇总。
 
 | 工具             | 作用                                                               |
 | ---------------- | ------------------------------------------------------------------ |
@@ -159,7 +159,7 @@ scripts/               # checkpoint / sync-data 等 Node 脚本
 | `save_design_md` | DESIGN.md 落盘，对话内仅下载卡片                                   |
 | `web_search`     | 联网搜索（方舟侧透传；DeepSeek / 智谱走本地工具调智谱 Web Search） |
 
-生图模型：主对话的生图和改图用「应用配置」里选的模型。工作室由表单显式选择。清单见 [`registry.ts`](src/app/api/images/_server/registry.ts)（Seedream 4.5 / 5.0 Lite、Gemini Flash Image / Lite、GPT Image 2.5 Flare / Sunburst VIP）。图片经 `GET /api/images/[assetId]` 展示，勿直链上游 CDN。
+生图模型：主对话的生图和改图用「对话设置」里选的模型。工作室由表单显式选择。清单见 [`registry.ts`](src/app/api/images/_server/registry.ts)（Seedream 4.5 / 5.0 Lite、Gemini Flash Image / Lite、GPT Image 2.5 Flare / Sunburst VIP）。图片经 `GET /api/images/[assetId]` 展示，勿直链上游 CDN。
 
 ## Skills
 

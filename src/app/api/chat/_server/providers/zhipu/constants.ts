@@ -20,7 +20,7 @@ export const DEFAULT_ZHIPU_REASONING_EFFORT = 'high' as const;
 export function getZhipuReasoningEffort(): 'low' | 'high' | 'max' {
   const settings = getChatSettings();
   if (!settings) {
-    throw new Error('缺少对话设置，无法解析思考强度');
+    throw new Error('缺少模型运行配置，无法解析思考强度');
   }
   const fromSettings = settings.reasoningEffort?.trim();
   if (fromSettings && ZHIPU_REASONING_EFFORT_VALUES.has(fromSettings)) {

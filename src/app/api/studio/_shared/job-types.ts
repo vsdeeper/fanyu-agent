@@ -1,4 +1,4 @@
-import type { ChatSettingsPayload } from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings } from '@/app/api/chat/_shared/chat-settings';
 import type { STUDIO_JOB_KINDS, STUDIO_JOB_STATUSES } from './job-constants';
 import type { StudioGenerateImageEvent, StudioGenerateRequest } from './generate-types';
 
@@ -56,7 +56,7 @@ export type StudioJobData = {
   events: StudioGenerateImageEvent[];
   pending: StudioJobPendingPlan;
   /** 建作业时的对话设置，后台出图凭据只用这份；**勿**经列表/RSC 回传客户端 */
-  settings: ChatSettingsPayload;
+  settings: ModelRuntimeSettings;
 };
 
 /** 面向客户端的作业 data：不含 settings（密钥不得出站） */
@@ -106,7 +106,7 @@ export type CreateStudioJobRequest = {
   kind: StudioJobKind;
   pending: StudioJobPendingPlan;
   body: StudioGenerateRequest;
-  settings: ChatSettingsPayload;
+  settings: ModelRuntimeSettings;
 };
 
 export type CreateStudioJobData = {

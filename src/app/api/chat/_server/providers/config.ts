@@ -12,14 +12,14 @@ export function getChatProvider(): ChatProvider {
   if (fromSettings === 'deepseek' || fromSettings === 'ark' || fromSettings === 'zhipu') {
     return fromSettings;
   }
-  throw new Error('缺少对话设置，无法解析对话供应商');
+  throw new Error('缺少模型运行配置，无法解析对话供应商');
 }
 
 /** 按 Provider + 档位获取模型 ID；仅本轮请求 settings.chatModels */
 export function getModelId(provider: ChatProvider, tier: ModelTier): string {
   const settings = getChatSettings();
   if (!settings) {
-    throw new Error('缺少对话设置，无法解析模型 ID');
+    throw new Error('缺少模型运行配置，无法解析模型 ID');
   }
   if (tier === 'pro') return settings.chatModels.modelPro;
   if (tier === 'lite') return settings.chatModels.modelLite;

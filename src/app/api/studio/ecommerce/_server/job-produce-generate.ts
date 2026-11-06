@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { ChatSettingsPayload } from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings } from '@/app/api/chat/_shared/chat-settings';
 import type { StudioGenerateRequest } from '@/app/api/studio/_shared/generate-types';
 import {
   JOB_SLOT_MISMATCH_MESSAGE,
@@ -34,7 +34,7 @@ export function createEcommerceJobProducer(
   stepKey: string;
   body: StudioGenerateRequest;
   pending: StudioJobPendingPlan;
-  settings: ChatSettingsPayload;
+  settings: ModelRuntimeSettings;
 }) => StudioJobProducer {
   return ({ taskId, stepKey, body, pending, settings }) =>
     async ({ signal, emit }: StudioJobProducerContext) => {

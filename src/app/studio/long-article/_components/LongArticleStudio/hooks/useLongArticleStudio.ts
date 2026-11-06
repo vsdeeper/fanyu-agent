@@ -87,7 +87,7 @@ import {
 } from '../utils';
 import { buildArticleCopyHtml } from '../article-copy';
 import { formatStyleSelections } from '@/app/studio/_components/StyleDimensionPicker';
-import { withChatSettingsBody } from '@/app/studio/_utils/chat-settings';
+import { withModelRuntimeBody } from '@/app/studio/_utils/chat-settings';
 
 /** 管理长文五步：调研 → 思路 → 成稿 → 成稿配图 → 完成。 */
 export function useLongArticleStudio(task: LongArticleTaskDetail) {
@@ -352,7 +352,7 @@ export function useLongArticleStudio(task: LongArticleTaskDetail) {
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-        body: JSON.stringify(withChatSettingsBody(body)),
+        body: JSON.stringify(withModelRuntimeBody(body)),
         signal: controller.signal,
       });
       await assertOkOrJsonFail(res);
@@ -755,7 +755,7 @@ export function useLongArticleStudio(task: LongArticleTaskDetail) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
-          withChatSettingsBody({
+          withModelRuntimeBody({
             kind: 'longArticleInline',
             count: 1,
             model,

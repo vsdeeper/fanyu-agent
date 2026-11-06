@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { ChatSettingsPayload } from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings } from '@/app/api/chat/_shared/chat-settings';
 import { ApiErrorCode, jsonFail, jsonOk } from '@/lib/server/api-response';
 import type { StudioGenerateRequest } from '../_shared/generate-types';
 import {
@@ -33,7 +33,7 @@ export type StudioJobProducerFactory = (input: {
   body: StudioGenerateRequest;
   /** 本批占位槽，顺序即出图清单顺序；生产者据此把每张图回传给对应槽位 */
   pending: StudioJobPendingPlan;
-  settings: ChatSettingsPayload;
+  settings: ModelRuntimeSettings;
 }) => StudioJobProducer;
 
 export type StudioJobHandlersContext = {

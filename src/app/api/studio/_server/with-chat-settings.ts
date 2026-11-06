@@ -1,14 +1,14 @@
 import 'server-only';
 
 import {
-  parseChatSettingsPayload,
-  type ChatSettingsPayload,
+  parseModelRuntimeSettings,
+  type ModelRuntimeSettings,
 } from '@/app/api/chat/_shared/chat-settings';
 import { runWithChatSettings } from '@/app/api/chat/_server/request-settings';
 import { ApiErrorCode, jsonFail } from '@/lib/server/api-response';
 
 export type BodyWithSettings<T> = {
-  settings: ChatSettingsPayload;
+  settings: ModelRuntimeSettings;
   body: T;
 };
 
@@ -17,12 +17,12 @@ export type BodyWithSettings<T> = {
  */
 export function splitChatSettings(
   json: unknown,
-): { ok: true; settings: ChatSettingsPayload; rest: unknown } | { ok: false; message: string } {
+): { ok: true; settings: ModelRuntimeSettings; rest: unknown } | { ok: false; message: string } {
   if (!json || typeof json !== 'object' || Array.isArray(json)) {
     return { ok: false, message: '请求体无效' };
   }
   const record = json as Record<string, unknown>;
-  const parsed = parseChatSettingsPayload(record.settings);
+  const parsed = parseModelRuntimeSettings(record.settings);
   if (!parsed.ok) {
     return { ok: false, message: parsed.message };
   }
@@ -35,7 +35,7 @@ export function settingsFailResponse(message: string): Response {
   return jsonFail(ApiErrorCode.INVALID_PARAMS, message, 400);
 }
 
-/** 在对话 settings ALS 内执行 */
-export function withStudioChatSettings<T>(settings: ChatSettingsPayload, fn: () => T): T {
+/** 在模型运行配置的 ALS 内执行。 */
+export function withStudioChatSettings<T>(settings: ModelRuntimeSettings, fn: () => T): T {
   return runWithChatSettings(settings, fn);
 }

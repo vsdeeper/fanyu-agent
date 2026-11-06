@@ -57,7 +57,7 @@ pnpm run format
 pnpm run build
 ```
 
-本地对话前，在右下角「应用配置」填写供应商、高德 Key、数据目录和云盘备份。应用不读取 `.env.local`。
+本地对话前，在右下角「应用配置」填写供应商凭据、高德 Key、数据目录和云盘备份；对话用的模型在对话页「对话设置」。应用不读取 `.env.local`。
 
 ### 提交规范
 
@@ -342,7 +342,7 @@ Button/
 
 - 数据目录、云盘备份只在右下角「应用配置 → 本机」，写入 `data/local-config.json`。数据目录被当前进程读过后要重启才换
 - `dataDir` 用相对路径（`./data`）。`remoteDataDir` 指向云盘里的 data 目录，推到云盘的 `local-config.json` 与这里相同
-- 高德 Key 在「应用配置 → 高德」，存在浏览器 `fanyu-chat-settings`，逆地理请求带上它。未填写则逆地理失败
+- 供应商凭据和高德 Key 在「应用配置」，存在浏览器 `fanyu-app-settings`。对话设置在 `fanyu-chat-settings`。旧版若把凭据和高德 Key 写在对话键里，读取时拆到应用键。逆地理请求带上高德 Key，未填写则失败
 - `pnpm sync:data:push` 本地→云盘。应用库写成新的 `app-YYYYMMDD-HHmm.db`，不覆盖云盘上已有的库。`pnpm sync:data:pull` 取最新一份快照覆盖本地 `app.db`；没有快照时仍用云盘上的 `app.db`。chats / studio 仍是目录镜像。pull 覆盖本地数据，云盘路径与推上去的配置一致
 - 同步前先关应用，再跑 `pnpm db:checkpoint`（WAL 合回主库）；若仍残留 `-wal`/`-shm` 导致 sync 风险检测中止，关应用后重跑即可
 - 明文落盘 + 云盘同步不适合高敏感内容
@@ -365,9 +365,10 @@ Button/
 
 #### 模型选型
 
-- 对话与工作室的供应商 / 模型 / 凭据一律来自客户端 `ChatSettingsPayload`（localStorage `fanyu-chat-settings` → `src/stores/chat-settings`），经请求体传入后由 `runWithChatSettings` 注入 ALS
-- 生图：`settings.generateImage` / `settings.editImage`；无 ALS settings 时 `resolveImageModelId` 与 provider 客户端直接抛错
-- Provider：老张 Gemini / GPT Image、方舟 Seedream 等（凭据在 settings 的 `providerConfigs`）
+- 应用配置是供应商凭据（`providerConfigs`）和高德 Key，存在 localStorage `fanyu-app-settings`。对话设置是 `ChatSettings`（供应商选择、模型、思考强度、生图/改图），存在 `fanyu-chat-settings`。两者都由 `src/stores/chat-settings` 读写
+- 对话与工作室发请求时合成 `ModelRuntimeSettings`（凭据 + 对话设置），由 `runWithChatSettings` 注入 ALS。`getChatSettings()` 读到的是这份运行时配置
+- 生图选型在对话设置的 `generateImage` / `editImage`；无 ALS 运行时配置时 `resolveImageModelId` 与 provider 客户端直接抛错
+- Provider：老张 Gemini / GPT Image、方舟 Seedream 等（凭据来自应用配置，随 `providerConfigs` 进入请求）
 - 清单与能力：`registry.ts`（`listImageModels` / `describeImageModels`）；尺寸：`IMAGE_SPEC_BY_MODEL_ID`
 - 供应商、模型、高德 Key、数据目录、云盘备份都不读取 `.env.local`
 
@@ -483,9 +484,9 @@ message.warning('…');
 
 ### 配置
 
-- 供应商、模型、高德 Key 在浏览器「应用配置」（localStorage `fanyu-chat-settings`）
+- 供应商凭据、高德 Key 在浏览器「应用配置」（localStorage `fanyu-app-settings`）；对话的模型选型在对话页「对话设置」（`fanyu-chat-settings`）
 - 数据目录、云盘备份在 `data/local-config.json`，由「应用配置 → 本机」写入。数据目录用相对路径；云盘路径会原样同步到云盘上的配置
-- 代码不读取 `.env.local`。缺了就提示去应用配置填写
+- 代码不读取 `.env.local`。缺凭据或目录时提示去应用配置填写，缺模型选型时提示去对话设置
 
 ### JSON API 响应
 

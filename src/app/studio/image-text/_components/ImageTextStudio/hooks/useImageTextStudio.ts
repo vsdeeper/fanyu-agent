@@ -57,7 +57,7 @@ import {
   toPersistableImageUrl,
   toPlanDocuments,
 } from '../utils';
-import { withChatSettingsBody } from '@/app/studio/_utils/chat-settings';
+import { withModelRuntimeBody } from '@/app/studio/_utils/chat-settings';
 
 function defaultSpec(): GenerateSpecFields {
   const capability = getModelCapability(DEFAULT_IMAGE_MODEL);
@@ -245,7 +245,7 @@ export function useImageTextStudio(task: ImageTextTaskDetail) {
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
         body: JSON.stringify(
-          withChatSettingsBody({
+          withModelRuntimeBody({
             materialDataUrls,
             ...(planDocuments.length > 0 ? { documents: planDocuments } : {}),
             ...(content ? { content } : {}),
@@ -344,7 +344,7 @@ export function useImageTextStudio(task: ImageTextTaskDetail) {
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
         body: JSON.stringify(
-          withChatSettingsBody({
+          withModelRuntimeBody({
             kind: 'imageText',
             count: 1,
             model: currentSpec.model,

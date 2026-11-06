@@ -30,7 +30,7 @@ describe('splitChatSettings', () => {
   it('缺少 settings 返回失败', () => {
     const result = splitChatSettings({ kind: 'visual', model: 'seedream' });
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.message).toMatch(/设置|供应商/);
+    if (!result.ok) expect(result.message).toMatch(/模型配置|供应商/);
   });
 
   it('settings 非法返回失败', () => {

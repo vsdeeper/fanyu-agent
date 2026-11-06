@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  parseChatSettingsPayload,
-  type ChatSettingsPayload,
+  parseModelRuntimeSettings,
+  type ModelRuntimeSettings,
   type ProviderCredential,
 } from '@/app/api/chat/_shared/chat-settings';
 
@@ -139,7 +139,7 @@ describe('serializeSettingsSection / parseSettingsSectionPayload', () => {
     expect(chat.ok && generate.ok && edit.ok).toBe(true);
     if (!chat.ok || !generate.ok || !edit.ok) return;
 
-    const payload: ChatSettingsPayload = {
+    const payload: ModelRuntimeSettings = {
       providerConfigs: PROVIDERS,
       chatProvider: chat.value.chatProvider,
       chatModels: chat.value.chatModels,
@@ -147,7 +147,7 @@ describe('serializeSettingsSection / parseSettingsSectionPayload', () => {
       generateImage: generate.value,
       editImage: edit.value,
     };
-    const saved = parseChatSettingsPayload(payload);
+    const saved = parseModelRuntimeSettings(payload);
     expect(saved).toEqual({ ok: true, settings: payload });
   });
 });

@@ -1,21 +1,21 @@
 import type { UIMessage } from 'ai';
 
 import {
-  parseChatSettingsPayload,
-  type ChatSettingsPayload,
+  parseModelRuntimeSettings,
+  type ModelRuntimeSettings,
 } from '@/app/api/chat/_shared/chat-settings';
 
 export type ChatPostBody = {
   id: string;
   message?: UIMessage;
   userLocation?: unknown;
-  settings: ChatSettingsPayload;
+  settings: ModelRuntimeSettings;
 };
 
 export async function parseChatPostBody(req: Request): Promise<ChatPostBody | { error: string }> {
   const raw = (await req.json()) as Record<string, unknown>;
   const id = typeof raw.id === 'string' ? raw.id : '';
-  const parsed = parseChatSettingsPayload(raw.settings);
+  const parsed = parseModelRuntimeSettings(raw.settings);
   if (!parsed.ok) {
     return { error: parsed.message };
   }

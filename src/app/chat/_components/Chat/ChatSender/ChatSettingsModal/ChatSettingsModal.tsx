@@ -12,7 +12,7 @@ import {
   PROVIDER_LABELS,
   ZHIPU_REASONING_EFFORTS,
   type ChatProviderId,
-  type ChatSettingsPayload,
+  type ChatSettings,
   type ImageQualityValue,
   type ImageSettingsProvider,
   type ImageSizeValue,
@@ -44,12 +44,12 @@ import {
 
 type ChatSettingsModalProps = {
   open: boolean;
-  settings: ChatSettingsPayload | null;
+  settings: ChatSettings | null;
   onOpenChange: (open: boolean) => void;
-  onSave: (settings: ChatSettingsPayload) => void;
+  onSave: (settings: ChatSettings) => void;
 };
 
-type FormValues = ChatSettingsPayload;
+type FormValues = ChatSettings;
 
 /** 按模型 sizePresets 生成尺寸下拉 */
 function toImageSizeOptions(modelId: string | undefined) {
@@ -73,7 +73,6 @@ const DEFAULT_LAOZHANG_IMAGE_MODEL = IMAGE_MODELS_BY_PROVIDER.laozhang[0].id;
 
 /** 无本地设置时的空表骨架（用户手动配置） */
 const EMPTY_SETTINGS_FORM: FormValues = {
-  providerConfigs: [],
   chatProvider: 'deepseek',
   chatModels: { modelPro: '', modelLite: '', modelMini: '' },
   generateImage: {
@@ -260,7 +259,7 @@ export default function ChatSettingsModal({
             message.warning(NEED_CHAT_PROVIDER);
             return;
           }
-          onSave({ ...values, providerConfigs });
+          onSave(values);
           message.success(SAVE_OK);
           onOpenChange(false);
         } catch {

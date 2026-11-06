@@ -118,9 +118,9 @@ export default function ControlPanel({
   onStyleSelectionsChange,
   onWritingModelChange,
 }: ControlPanelProps) {
-  const chatProvider = useChatSettingsStore((state) => state.settings?.chatProvider);
+  const chatProvider = useChatSettingsStore((state) => state.chatSettings?.chatProvider);
   const modelPro =
-    useChatSettingsStore((state) => state.settings?.chatModels.modelPro)?.trim() ?? '';
+    useChatSettingsStore((state) => state.chatSettings?.chatModels.modelPro)?.trim() ?? '';
   const settingsHydrated = useChatSettingsStore((state) => state.hydrated);
   useEffect(() => {
     if (!settingsHydrated) useChatSettingsStore.getState().hydrate();

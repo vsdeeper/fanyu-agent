@@ -1,4 +1,4 @@
-/** 对话请求可覆盖的供应商与能力选型（Client + Server 共用契约） */
+/** 供应商、对话设置与模型运行配置的共用契约（Client + Server）。 */
 
 export type ProviderKind = 'deepseek' | 'ark' | 'zhipu' | 'laozhang' | 'apiyi';
 export type ProviderCapability = 'chat' | 'generate' | 'edit';
@@ -172,14 +172,34 @@ export type ImageCapabilityConfig = {
   quality?: ImageQualityValue;
 };
 
-export type ChatSettingsPayload = {
-  providerConfigs: ProviderCredential[];
+/** 对话设置：这一轮用哪个供应商、哪档模型。不含凭据。 */
+export type ChatSettings = {
   chatProvider: ChatProviderId;
   chatModels: ChatModelsConfig;
   reasoningEffort?: string;
   generateImage: ImageCapabilityConfig;
   editImage: ImageCapabilityConfig;
 };
+
+/**
+ * 一次模型调用要带上的运行时配置。
+ * JSON 仍是扁平对象：应用配置里的供应商凭据，加上对话设置。
+ * 高德 Key 和本机目录不进这条链路。
+ */
+export type ModelRuntimeSettings = ChatSettings & {
+  providerConfigs: ProviderCredential[];
+};
+
+/** 从运行时配置里取出对话设置，丢掉供应商凭据。 */
+export function toChatSettings(runtime: ModelRuntimeSettings): ChatSettings {
+  return {
+    chatProvider: runtime.chatProvider,
+    chatModels: runtime.chatModels,
+    ...(runtime.reasoningEffort ? { reasoningEffort: runtime.reasoningEffort } : {}),
+    generateImage: runtime.generateImage,
+    editImage: runtime.editImage,
+  };
+}
 
 /** 按模型 id 查找生图选项 */
 export function findImageModelOption(modelId: string): ImageModelOption | undefined {
@@ -280,12 +300,12 @@ function nonEmptyString(value: unknown): string | null {
 export type ParseProviderConfigsResult =
   { ok: true; providerConfigs: ProviderCredential[] } | { ok: false; message: string };
 
-export type ParseChatSettingsResult =
-  { ok: true; settings: ChatSettingsPayload } | { ok: false; message: string };
+export type ParseModelRuntimeResult =
+  { ok: true; settings: ModelRuntimeSettings } | { ok: false; message: string };
 
 /**
- * 校验供应商凭据列表。空数组合法（全局配置可以先清空）。
- * 同名供应商只保留第一条，与整份对话设置的解析一致。
+ * 校验供应商凭据列表。空数组合法（应用配置可以先清空）。
+ * 同名供应商只保留第一条，与模型运行配置的解析一致。
  */
 export function parseProviderConfigs(raw: unknown): ParseProviderConfigsResult {
   if (raw == null) return { ok: true, providerConfigs: [] };
@@ -316,10 +336,10 @@ export function parseProviderConfigs(raw: unknown): ParseProviderConfigsResult {
   return { ok: true, providerConfigs };
 }
 
-/** 校验并规范化客户端 settings；失败返回中文可读原因 */
-export function parseChatSettingsPayload(raw: unknown): ParseChatSettingsResult {
+/** 校验并规范化模型运行配置；失败返回中文可读原因。 */
+export function parseModelRuntimeSettings(raw: unknown): ParseModelRuntimeResult {
   if (!raw || typeof raw !== 'object') {
-    return { ok: false, message: '缺少对话设置' };
+    return { ok: false, message: '缺少模型配置' };
   }
   const body = raw as Record<string, unknown>;
 
@@ -337,7 +357,7 @@ export function parseChatSettingsPayload(raw: unknown): ParseChatSettingsResult 
     return { ok: false, message: '所选供应商不支持对话' };
   }
   if (!findCredential(providerConfigs, body.chatProvider)) {
-    return { ok: false, message: '对话供应商未在上方配置' };
+    return { ok: false, message: '对话供应商未在应用配置中填写' };
   }
 
   const chatModelsRaw =
@@ -411,7 +431,7 @@ function parseImageCapability(
     return { ok: false, message: `所选供应商不支持${label}` };
   }
   if (!findCredential(configs, record.provider)) {
-    return { ok: false, message: `${label}供应商未在上方配置` };
+    return { ok: false, message: `${label}供应商未在应用配置中填写` };
   }
   const requestedModelId = nonEmptyString(record.modelId);
   if (!requestedModelId) {

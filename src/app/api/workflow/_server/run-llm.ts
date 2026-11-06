@@ -4,7 +4,7 @@ import { stepCountIs, streamText, type ToolSet } from 'ai';
 import {
   findCredential,
   type ChatProviderId,
-  type ChatSettingsPayload,
+  type ModelRuntimeSettings,
   type ProviderCredential,
 } from '@/app/api/chat/_shared/chat-settings';
 import { getChatProviderRuntimeFor } from '@/app/api/chat/_server/providers/resolve';
@@ -16,7 +16,7 @@ import { MISSING_CREDENTIAL_MESSAGE, MODEL_FAILED_MESSAGE } from '../_shared/con
 import { WorkflowAbortedError, WorkflowExecutionError } from '../_shared/execute';
 
 /**
- * ChatSettingsPayload 的生图字段是必填类型，这条链路只调用对话模型，不会读取它们。
+ * 模型运行配置的生图字段是必填类型，这条链路只调用对话模型，不会读取它们。
  * 放一份合法占位，避免为了工作流去改对话设置的类型。
  */
 const UNUSED_IMAGE = {
@@ -53,7 +53,7 @@ export async function runWorkflowLlm(args: {
   const location =
     args.useLocation && hasApproximatePlace(args.userLocation) ? args.userLocation : undefined;
 
-  const settings: ChatSettingsPayload = {
+  const settings: ModelRuntimeSettings = {
     providerConfigs: args.providerConfigs,
     chatProvider: args.provider,
     chatModels: {

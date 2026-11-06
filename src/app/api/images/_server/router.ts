@@ -57,7 +57,7 @@ export function resolveImageProviderId(
 export function resolveImageModelId({ mode }: { mode: 'generate' | 'edit' }): string {
   const settings = getChatSettings();
   if (!settings) {
-    throw new Error('缺少对话设置，无法解析生图模型');
+    throw new Error('缺少模型运行配置，无法解析生图模型');
   }
   return mode === 'edit' ? settings.editImage.modelId : settings.generateImage.modelId;
 }
@@ -68,7 +68,7 @@ export function resolveImageModelId({ mode }: { mode: 'generate' | 'edit' }): st
 export function resolveImageSizeSetting({ mode }: { mode: 'generate' | 'edit' }): string {
   const settings = getChatSettings();
   if (!settings) {
-    throw new Error('缺少对话设置，无法解析生图尺寸');
+    throw new Error('缺少模型运行配置，无法解析生图尺寸');
   }
   return mode === 'edit' ? settings.editImage.size : settings.generateImage.size;
 }
@@ -83,7 +83,7 @@ export function resolveImageQualitySetting({
 }): string | undefined {
   const settings = getChatSettings();
   if (!settings) {
-    throw new Error('缺少对话设置，无法解析生图质量');
+    throw new Error('缺少模型运行配置，无法解析生图质量');
   }
   return mode === 'edit' ? settings.editImage.quality : settings.generateImage.quality;
 }

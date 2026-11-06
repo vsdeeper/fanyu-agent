@@ -74,7 +74,7 @@ describe('resolveImageModelId', () => {
 
   it('无 settings 时抛错', () => {
     vi.mocked(getChatSettings).mockReturnValue(undefined);
-    expect(() => resolveImageModelId({ mode: 'generate' })).toThrow(/对话设置/);
+    expect(() => resolveImageModelId({ mode: 'generate' })).toThrow(/模型运行配置/);
   });
 });
 
@@ -115,7 +115,7 @@ describe('resolveImageQualitySetting', () => {
 
   it('无 settings 时抛错', () => {
     vi.mocked(getChatSettings).mockReturnValue(undefined);
-    expect(() => resolveImageQualitySetting({ mode: 'generate' })).toThrow(/对话设置/);
+    expect(() => resolveImageQualitySetting({ mode: 'generate' })).toThrow(/模型运行配置/);
   });
 });
 
@@ -144,7 +144,7 @@ describe('resolveImageSizeSetting', () => {
 
   it('无 settings 时抛错', () => {
     vi.mocked(getChatSettings).mockReturnValue(undefined);
-    expect(() => resolveImageSizeSetting({ mode: 'generate' })).toThrow(/对话设置/);
+    expect(() => resolveImageSizeSetting({ mode: 'generate' })).toThrow(/模型运行配置/);
   });
 });
 
