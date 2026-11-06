@@ -61,8 +61,8 @@ pnpm run dev
 ```bash
 # 同步前：先停掉 pnpm dev，再把 WAL 合回主库
 pnpm db:checkpoint
-pnpm sync:data:push              # 本地 → 云盘
-pnpm sync:data:pull              # 云盘 → 本地（覆盖）
+pnpm sync:data:push              # 本地 → 云盘（应用库写成 app-YYYYMMDD-HHmm.db）
+pnpm sync:data:pull              # 云盘最新快照 → 本地 app.db（覆盖）
 pnpm sync:data:pull -- --yes     # 跳过确认
 ```
 

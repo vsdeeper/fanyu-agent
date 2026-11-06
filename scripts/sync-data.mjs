@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * 手动镜像同步数据目录（本地 data ↔ 云盘 data）。
- * 目录里有 chats、studio、app.db、local-config.json。
- * push：本地 → 云盘。local-config.json 里的云盘路径与本机配置一致。
- * pull：云盘 → 本地。云盘上的云盘路径写回本机配置。
+ * 目录里有 chats、studio、应用库快照、local-config.json。
+ * push：本地 → 云盘。应用库写成新的 app-YYYYMMDD-HHmm.db，不覆盖已有文件。
+ * pull：云盘上最新一份快照 → 本地 app.db。没有快照时仍用云盘上的 app.db。
+ * local-config.json 里的云盘路径与本机配置一致；pull 把云盘上的云盘路径写回本机。
  * --yes：跳过 pull 确认与风险中止（风险清单仍会打印）
  */
 import {
@@ -22,6 +23,7 @@ import { dirname, join, resolve } from 'path';
 import { tmpdir } from 'os';
 import { spawnSync } from 'child_process';
 import { createInterface } from 'readline';
+import { pathToFileURL } from 'url';
 import {
   localConfigFilePath,
   mergePulledLocalConfig,
@@ -55,6 +57,78 @@ function appDbPath(dataDir) {
   return join(dataDir, 'app.db');
 }
 
+/** 快照文件名。分钟名 app-YYYYMMDD-HHmm.db；同一分钟再推则带秒。 */
+const SNAPSHOT_NAME = /^app-(\d{8})-(\d{4})(\d{2})?(?:-(\d+))?\.db$/;
+
+/**
+ * 把时间格式化成快照文件名。用本地时区，与资源管理器里看到的时间一致。
+ * withSeconds 为真时带秒，用来避开同一分钟里已经存在的文件。
+ */
+export function snapshotFileName(date, withSeconds = false) {
+  const pad = (value) => String(value).padStart(2, '0');
+  const day = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
+  const hm = `${pad(date.getHours())}${pad(date.getMinutes())}`;
+  const stamp = withSeconds ? `${hm}${pad(date.getSeconds())}` : hm;
+  return `app-${day}-${stamp}.db`;
+}
+
+/**
+ * 快照文件名的排序键。不匹配的名字（app.db、app(1).db）返回 null。
+ * 缺省的秒和序号补零，使 app-20261106-2000.db 早于带秒或带序号的同分钟文件。
+ */
+export function snapshotSortKey(name) {
+  const match = SNAPSHOT_NAME.exec(name);
+  if (!match) return null;
+  const seconds = match[3] ?? '00';
+  const serial = (match[4] ?? '0').padStart(4, '0');
+  return `${match[1]}${match[2]}${seconds}${serial}`;
+}
+
+/** 在文件名列表里选最新一份快照。没有则返回 null。 */
+export function pickSnapshotName(names) {
+  let best = null;
+  let bestKey = '';
+  for (const name of names) {
+    const key = snapshotSortKey(name);
+    if (key === null || key <= bestKey) continue;
+    best = name;
+    bestKey = key;
+  }
+  return best;
+}
+
+/**
+ * 为这次推送分配一个还不存在的文件名。
+ * 先用分钟精度；占用了再用秒；秒也占用或与分钟名排序键相同（整秒为 0）时加序号。
+ * exists 接收文件名，返回该名字是否已占用。
+ */
+export function allocateSnapshotName(date, exists) {
+  const minuteName = snapshotFileName(date, false);
+  if (!exists(minuteName)) return minuteName;
+  const secondName = snapshotFileName(date, true);
+  const secondKey = snapshotSortKey(secondName);
+  const minuteKey = snapshotSortKey(minuteName);
+  if (!exists(secondName) && secondKey > minuteKey) return secondName;
+  const base = secondName.slice(0, -'.db'.length);
+  for (let serial = 2; serial < 100; serial += 1) {
+    const name = `${base}-${serial}.db`;
+    if (!exists(name)) return name;
+  }
+  throw new Error('同一秒内的快照文件名已用尽');
+}
+
+/**
+ * 云盘上要拉取的库。有快照时用最新一份，忽略 app(1).db 这类冲突副本。
+ * 还没有任何快照时，沿用以前推上去的 app.db。
+ */
+function remoteDbPath(remoteData) {
+  if (!existsSync(remoteData)) return null;
+  const snapshot = pickSnapshotName(readdirSync(remoteData));
+  if (snapshot) return join(remoteData, snapshot);
+  const legacy = appDbPath(remoteData);
+  return existsSync(legacy) ? legacy : null;
+}
+
 /** 会话图片和文档目录 */
 function chatsDir(dataDir) {
   return join(dataDir, 'chats');
@@ -65,16 +139,14 @@ function studioDir(dataDir) {
   return join(dataDir, 'studio');
 }
 
-/** 应用在跑时库带 WAL 副档；此时镜像等于在连接底下换库 */
-function hasWal(dataDir) {
-  const dbPath = appDbPath(dataDir);
+/** 这个库文件是否带着 WAL 副档。应用在跑时副档还在，此时换库会丢未合并的写入。 */
+function hasWalFile(dbPath) {
   return existsSync(`${dbPath}-wal`) || existsSync(`${dbPath}-shm`);
 }
 
 /** 应用库摘要（路径、修改时间、大小），供 pull 覆盖前核对两侧差异 */
-function describeDb(dataDir) {
-  const dbPath = appDbPath(dataDir);
-  if (!existsSync(dbPath)) return `${dbPath}（不存在）`;
+function describeDbFile(dbPath) {
+  if (!dbPath || !existsSync(dbPath)) return `${dbPath ?? '应用库'}（不存在）`;
   const stat = statSync(dbPath);
   return `${dbPath}（${stat.mtime.toLocaleString()}，${(stat.size / 1024 / 1024).toFixed(1)}MB）`;
 }
@@ -172,16 +244,15 @@ function copyFileReplacing(from, to, { stage = false } = {}) {
 }
 
 /**
- * 将应用库及 WAL 副档复制到目标数据目录的 app.db。
+ * 把一份库复制到目标路径，连同存在的 WAL 副档。
  * stage 为真时先写临时文件再替换，用于 pull 到本地盘。
+ * 源没有副档而目标有时删掉目标副档，避免旧 WAL 套到新库上。
  */
-function copyDbFiles(srcData, destData, { stage }) {
-  const srcDb = appDbPath(srcData);
-  if (!existsSync(srcDb)) {
-    console.error(`源应用库不存在: ${srcDb}`);
+function copyDbFile(srcDb, destDb, { stage }) {
+  if (!srcDb || !existsSync(srcDb)) {
+    console.error(`源应用库不存在: ${srcDb ?? '云盘上没有快照或 app.db'}`);
     process.exit(1);
   }
-  const destDb = appDbPath(destData);
   mkdirSync(dirname(destDb), { recursive: true });
   console.log(`复制应用库: ${srcDb} → ${destDb}`);
   for (const suffix of ['', '-wal', '-shm']) {
@@ -196,17 +267,50 @@ function copyDbFiles(srcData, destData, { stage }) {
 }
 
 /**
+ * 把本地 app.db 写成云盘上的新快照。不删除、不覆盖已有的 app.db 或旧快照，
+ * 避免云盘客户端把替换看成冲突并另存 app(1).db。
+ */
+function pushDbSnapshot(localData, remoteData) {
+  const srcDb = appDbPath(localData);
+  if (!existsSync(srcDb)) {
+    console.error(`源应用库不存在: ${srcDb}`);
+    process.exit(1);
+  }
+  mkdirSync(remoteData, { recursive: true });
+  const name = allocateSnapshotName(new Date(), (fileName) =>
+    existsSync(join(remoteData, fileName)),
+  );
+  const destDb = join(remoteData, name);
+  console.log(`推送应用库快照: ${srcDb} → ${destDb}`);
+  const written = [];
+  try {
+    for (const suffix of ['', '-wal', '-shm']) {
+      const from = `${srcDb}${suffix}`;
+      if (!existsSync(from)) continue;
+      const to = `${destDb}${suffix}`;
+      copyFileSyncOrExplain(from, to);
+      written.push(to);
+    }
+  } catch (err) {
+    for (const file of written) rmSync(file, { force: true });
+    throw err;
+  }
+}
+
+/**
  * 收集本次同步的风险：DB 是会话与资产的引用方，库正在写入或资产目录缺失时同步，
  * 只会得到「有记录、无文件」的资产 404，且要到之后访问任务时才暴露。
  */
 function collectSyncRisks({ direction, localData, remoteData }) {
   const risks = [];
-  if (hasWal(localData)) {
-    risks.push(`本地应用库存在 -wal/-shm（应用可能正在运行）: ${appDbPath(localData)}`);
+  const localDb = appDbPath(localData);
+  if (hasWalFile(localDb)) {
+    risks.push(`本地应用库存在 -wal/-shm（应用可能正在运行）: ${localDb}`);
   }
   if (direction === 'pull') {
-    if (hasWal(remoteData)) {
-      risks.push(`云盘应用库存在 -wal/-shm（上次未关闭应用就同步）: ${appDbPath(remoteData)}`);
+    const remoteDb = remoteDbPath(remoteData);
+    if (remoteDb && hasWalFile(remoteDb)) {
+      risks.push(`云盘应用库存在 -wal/-shm（上次未关闭应用就同步）: ${remoteDb}`);
     }
     if (!existsSync(studioDir(remoteData))) {
       risks.push(
@@ -392,15 +496,21 @@ async function main() {
 
   if (direction === 'push') {
     mirrorAssetDirs(localData, remoteData);
-    copyDbFiles(localData, remoteData, { stage: false });
+    pushDbSnapshot(localData, remoteData);
     pushPortableConfig(remoteData);
     console.log('同步完成。');
     return;
   }
 
+  const remoteDb = remoteDbPath(remoteData);
+  const localDb = appDbPath(localData);
+  if (!remoteDb) {
+    console.error(`云盘上没有应用库快照或 app.db: ${remoteData}`);
+    process.exit(1);
+  }
   console.log(`即将从云盘拉取并覆盖本地: ${remoteData} → ${localData}`);
-  console.log(`  云盘侧: ${describeDb(remoteData)}`);
-  console.log(`  本地侧: ${describeDb(localData)}`);
+  console.log(`  云盘侧: ${describeDbFile(remoteDb)}`);
+  console.log(`  本地侧: ${describeDbFile(localDb)}`);
   const ok = await confirmPull(localData);
   if (!ok) {
     console.log('已取消。');
@@ -408,12 +518,21 @@ async function main() {
   }
   const localBefore = readJson(localConfigFilePath());
   mirrorAssetDirs(remoteData, localData);
-  copyDbFiles(remoteData, localData, { stage: true });
+  copyDbFile(remoteDb, localDb, { stage: true });
   pullMergedConfig(remoteData, localBefore);
   console.log('同步完成。');
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+/** 被测试导入时不要跑同步。 */
+function isCliEntry() {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  return import.meta.url === pathToFileURL(entry).href;
+}
+
+if (isCliEntry()) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

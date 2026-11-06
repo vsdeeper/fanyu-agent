@@ -343,7 +343,7 @@ Button/
 - 数据目录、云盘备份只在右下角「应用配置 → 本机」，写入 `data/local-config.json`。数据目录被当前进程读过后要重启才换
 - `dataDir` 用相对路径（`./data`）。`remoteDataDir` 指向云盘里的 data 目录，推到云盘的 `local-config.json` 与这里相同
 - 高德 Key 在「应用配置 → 高德」，存在浏览器 `fanyu-chat-settings`，逆地理请求带上它。未填写则逆地理失败
-- `pnpm sync:data:push` 本地→云盘；`pnpm sync:data:pull` 云盘→本地（镜像整个数据目录；pull 覆盖本地数据，云盘路径与推上去的配置一致）
+- `pnpm sync:data:push` 本地→云盘。应用库写成新的 `app-YYYYMMDD-HHmm.db`，不覆盖云盘上已有的库。`pnpm sync:data:pull` 取最新一份快照覆盖本地 `app.db`；没有快照时仍用云盘上的 `app.db`。chats / studio 仍是目录镜像。pull 覆盖本地数据，云盘路径与推上去的配置一致
 - 同步前先关应用，再跑 `pnpm db:checkpoint`（WAL 合回主库）；若仍残留 `-wal`/`-shm` 导致 sync 风险检测中止，关应用后重跑即可
 - 明文落盘 + 云盘同步不适合高敏感内容
 
