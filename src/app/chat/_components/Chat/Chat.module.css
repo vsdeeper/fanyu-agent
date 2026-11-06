@@ -45,7 +45,8 @@
   padding-right: calc(
     max(calc((100% - var(--message-list-max-width)) / 2), 16px) + 12px
   ) !important;
-  padding-bottom: var(--composer-height, 148px) !important;
+  /* 锚点把消息滚到上沿时，临时加上 --anchor-scroll-spacer，否则末尾几条贴着输入区 */
+  padding-bottom: calc(var(--composer-height, 148px) + var(--anchor-scroll-spacer, 0px)) !important;
 }
 
 /* 覆盖 BubbleList 默认 start/end 对侧 15% padding，让气泡在内容区内拉满 */

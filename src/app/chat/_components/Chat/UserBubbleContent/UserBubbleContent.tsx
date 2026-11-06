@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Tag } from 'antd';
 import { formatSkillTagLabel } from '@/lib/skills/format-tag-label';
 import { parseSkillTokensInText } from '@/lib/skills/parse-tokens';
+import { USER_MESSAGE_ANCHOR_ATTR } from '../constants';
 import UserAttachmentList from './UserAttachmentList';
 import styles from './UserBubbleContent.module.css';
 import {
@@ -12,11 +13,11 @@ import {
 
 export type { UserBubbleContentProps };
 
-function UserBubbleContent({ text, parts }: UserBubbleContentProps) {
+function UserBubbleContent({ messageId, text, parts }: UserBubbleContentProps) {
   const segments = text ? parseSkillTokensInText(text) : [];
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} {...{ [USER_MESSAGE_ANCHOR_ATTR]: messageId }}>
       <UserAttachmentList parts={parts} />
       {text ? (
         <div className={styles.text}>

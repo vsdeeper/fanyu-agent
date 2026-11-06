@@ -3,6 +3,7 @@ import type { SkillTextSegment } from '@/lib/skills/parse-tokens';
 export type MessagePart = { type: string; [key: string]: unknown };
 
 export type UserBubbleContentProps = {
+  messageId: string;
   text: string;
   parts: ReadonlyArray<MessagePart> | undefined;
 };
@@ -23,5 +24,5 @@ export function userBubbleContentPropsAreEqual(
   prev: UserBubbleContentProps,
   next: UserBubbleContentProps,
 ): boolean {
-  return prev.text === next.text && prev.parts === next.parts;
+  return prev.messageId === next.messageId && prev.text === next.text && prev.parts === next.parts;
 }

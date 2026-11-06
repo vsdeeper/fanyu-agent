@@ -13,8 +13,9 @@ import AiBubbleFooter from './AiBubbleFooter';
 import ChatSender from './ChatSender';
 import MessageCopyButton from './MessageCopyButton';
 import UserBubbleContent from './UserBubbleContent';
+import UserMessageAnchor, { type UserMessageAnchorHandle } from './UserMessageAnchor';
 import styles from './Chat.module.css';
-import { AWAITING_ASSISTANT_BUBBLE_KEY, bubbleRole } from './constants';
+import { AWAITING_ASSISTANT_BUBBLE_KEY, bubbleRole, CHAT_ROOT_ATTR } from './constants';
 import { getPartsText, isMessageStopped, isNearBottom, submitChatMessage } from './utils';
 import type { ChatSettingsPayload } from '@/app/api/chat/_shared/chat-settings';
 
@@ -35,6 +36,7 @@ export default function Chat({ chat, isDraft = false, onFirstMessageSent }: Chat
   const chatRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<BubbleListRef>(null);
+  const anchorRef = useRef<UserMessageAnchorHandle>(null);
   const sentOnceRef = useRef(false);
 
   const { messages, sendMessage, status, stop } = useChat({
@@ -88,7 +90,7 @@ export default function Chat({ chat, isDraft = false, onFirstMessageSent }: Chat
         content: isAi ? (
           <AiBubbleContent streaming={streaming} stopped={stopped} messageParts={message.parts} />
         ) : (
-          <UserBubbleContent text={text} parts={message.parts} />
+          <UserBubbleContent messageId={message.id} text={text} parts={message.parts} />
         ),
         streaming,
         loading: bubbleLoading,
@@ -159,6 +161,7 @@ export default function Chat({ chat, isDraft = false, onFirstMessageSent }: Chat
     files?: FileList;
     settings: ChatSettingsPayload;
   }) => {
+    anchorRef.current?.clearSpacer();
     submitChatMessage({
       text,
       files,
@@ -181,7 +184,7 @@ export default function Chat({ chat, isDraft = false, onFirstMessageSent }: Chat
   };
 
   return (
-    <div ref={chatRef} className={styles.chat}>
+    <div ref={chatRef} className={styles.chat} {...{ [CHAT_ROOT_ATTR]: '' }}>
       {hasMessages ? (
         <>
           <div className={styles.messages}>
@@ -202,6 +205,7 @@ export default function Chat({ chat, isDraft = false, onFirstMessageSent }: Chat
                 icon={<DownOutlined />}
                 aria-label="滚动到底部"
                 onClick={() => {
+                  anchorRef.current?.clearSpacer();
                   listRef.current?.scrollTo({ top: 'bottom', behavior: 'smooth' });
                   setShowScrollBottom(false);
                 }}
@@ -216,6 +220,12 @@ export default function Chat({ chat, isDraft = false, onFirstMessageSent }: Chat
               内容由 AI 生成，请仔细甄别
             </Typography.Text>
           </div>
+          <UserMessageAnchor
+            ref={anchorRef}
+            messages={messages}
+            chatRef={chatRef}
+            composerRef={composerRef}
+          />
         </>
       ) : (
         <div className={styles.emptyStage}>

@@ -1,0 +1,127 @@
+.host {
+  position: absolute;
+  z-index: 110;
+  top: 12px;
+  right: calc(var(--scrollbar-size) + 2px);
+  bottom: calc(var(--composer-height, 148px) + 12px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  pointer-events: none;
+}
+
+.card {
+  pointer-events: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  width: 36px;
+  padding: 6px 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-radius: 12px;
+  background: transparent;
+  transition:
+    width 0.16s ease,
+    padding 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.card::-webkit-scrollbar {
+  display: none;
+}
+
+.cardExpanded {
+  width: min(248px, 100%);
+  padding: 8px 6px 8px 8px;
+  background: var(--fanyu-color-bg-elevated);
+  box-shadow:
+    0 0 0 1px var(--fanyu-color-border-secondary),
+    0 6px 16px rgba(0, 0, 0, 0.08);
+}
+
+:global(html[data-theme='dark']) .cardExpanded {
+  box-shadow:
+    0 0 0 1px var(--fanyu-color-border-secondary),
+    0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex: none;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  padding: 0 2px 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fanyu-color-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cardExpanded .row {
+  gap: 8px;
+}
+
+.cardExpanded .row:hover {
+  background: var(--fanyu-color-fill-tertiary);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--fanyu-color-primary);
+  outline-offset: -2px;
+}
+
+.rowActive {
+  color: var(--fanyu-color-primary);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+}
+
+.cardExpanded .label {
+  opacity: 1;
+}
+
+.tick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  width: 22px;
+  height: 100%;
+}
+
+.tickBar {
+  width: 12px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--fanyu-color-text-quaternary);
+}
+
+.tickBarActive {
+  width: 22px;
+  height: 3px;
+  background: var(--fanyu-color-primary);
+}
