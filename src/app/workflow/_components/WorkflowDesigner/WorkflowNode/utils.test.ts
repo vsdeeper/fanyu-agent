@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { branchHandleStyle } from './utils';
+import { branchHandleStyle, endOutputNames } from './utils';
+
+describe('endOutputNames', () => {
+  it('多个输出名用英文逗号连接', () => {
+    expect(endOutputNames([{ name: 'result' }, { name: 'summary' }])).toBe('result,summary');
+  });
+
+  it('没有输出时为空', () => {
+    expect(endOutputNames([])).toBe('');
+  });
+});
 
 describe('branchHandleStyle', () => {
   it('横向用 top 对齐行', () => {

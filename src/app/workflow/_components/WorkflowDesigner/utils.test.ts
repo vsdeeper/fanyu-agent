@@ -21,11 +21,9 @@ describe('workflowContentSnapshot', () => {
     );
   });
 
-  it('缺省视口和默认视口是同一份内容，改缩放算变化', () => {
+  it('新建图不写视口，和默认视口是同一份内容，改缩放算变化', () => {
     const graph = createDefaultGraph();
-    const without = { ...graph };
-    delete without.viewport;
-    expect(workflowContentSnapshot('测试', without)).toBe(workflowContentSnapshot('测试', graph));
+    expect(graph.viewport).toBeUndefined();
     expect(
       sameWorkflowContent('测试', graph, '测试', { ...graph, viewport: { x: 0, y: 0, zoom: 1 } }),
     ).toBe(true);

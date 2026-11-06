@@ -1,7 +1,11 @@
 import { LLM_OUTPUT_FIELD } from './constants';
 import type { WorkflowGraph } from './types';
 
-/** 新建工作流时的初始图：开始 → 大模型 → 结束。模型 id 留空，保存允许、运行前必须填写。 */
+/**
+ * 新建工作流时的初始图：开始 → 大模型 → 结束。
+ * 模型 id 留空，保存允许、运行前必须填写。
+ * 不写视口，打开设计器时才会按「适应画布」适配一次。
+ */
 export function createDefaultGraph(): WorkflowGraph {
   return {
     nodes: [
@@ -45,6 +49,5 @@ export function createDefaultGraph(): WorkflowGraph {
       { id: 'e_start_llm', source: 'start', target: 'llm' },
       { id: 'e_llm_end', source: 'llm', target: 'end' },
     ],
-    viewport: { x: 0, y: 0, zoom: 1 },
   };
 }

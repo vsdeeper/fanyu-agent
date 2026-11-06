@@ -69,7 +69,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   const { message } = App.useApp();
   const router = useRouter();
   const { mode } = useThemeMode();
-  const { screenToFlowPosition, fitView, getViewport } = useReactFlow();
+  const { screenToFlowPosition, fitView, getViewport, getNodes } = useReactFlow();
   const providerConfigs = useChatSettingsStore((state) => state.providerConfigs);
   const hydrate = useChatSettingsStore((state) => state.hydrate);
   const [loading, setLoading] = useState(true);
@@ -350,23 +350,46 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     rememberRef.current = remember;
   }, [remember]);
 
-  // 没有存过视口的旧图只适配一次，并把适配后的视口记成已入库，避免一进页就自动保存。
+  // 没写视口的图（新建或旧数据）只适配一次，并把适配后的视口记成已入库，避免一进页就自动保存。
+  // 节点宽高是异步量出来的，没量完就适配会只套住先画出来的节点。
   useEffect(() => {
     const base = fitBaseRef.current;
     if (!base) return;
     let cancelled = false;
-    void fitView().then((fitted) => {
+    let frame = 0;
+    let attempts = 0;
+
+    const finish = (fitted: boolean) => {
       if (cancelled || fitBaseRef.current !== base) return;
       fitBaseRef.current = null;
       if (!fitted) return;
       const next = getViewport();
       setViewport(next);
       rememberRef.current(workflowContentSnapshot(base.name, { ...base.graph, viewport: next }));
-    });
+    };
+
+    const run = () => {
+      if (cancelled || fitBaseRef.current !== base) return;
+      const current = getNodes();
+      const ready =
+        current.length > 0 &&
+        current.every(
+          (node) => (node.measured?.width ?? 0) > 0 && (node.measured?.height ?? 0) > 0,
+        );
+      if (!ready && attempts < 30) {
+        attempts += 1;
+        frame = requestAnimationFrame(run);
+        return;
+      }
+      void fitView().then(finish);
+    };
+
+    frame = requestAnimationFrame(run);
     return () => {
       cancelled = true;
+      cancelAnimationFrame(frame);
     };
-  }, [fitToken, fitView, getViewport]);
+  }, [fitToken, fitView, getNodes, getViewport]);
 
   const showConfigIssue = (issue: { nodeId: string; message: string }) => {
     message.warning(issue.message);

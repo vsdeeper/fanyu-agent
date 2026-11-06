@@ -13,7 +13,7 @@ import { useWorkflowDirection } from '../direction';
 import { armNodeDelete, subscribeNodeDeleteConfirm } from '../node-delete';
 import type { FlowNode } from '../utils';
 import styles from './WorkflowNode.module.css';
-import { branchHandleStyle } from './utils';
+import { branchHandleStyle, endOutputNames } from './utils';
 
 const KIND_LABEL = {
   start: '开始',
@@ -79,6 +79,9 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
       ) : null}
       {data.kind === 'start' ? (
         <div className={styles.meta}>{data.variables.map((item) => item.name).join('、')}</div>
+      ) : null}
+      {data.kind === 'end' ? (
+        <div className={styles.meta}>{endOutputNames(data.outputs)}</div>
       ) : null}
       {data.kind === 'condition' ? (
         <div>
