@@ -63,16 +63,17 @@ export function runBodyMode(kind: WorkflowNodeKind | undefined): RunBodyMode {
 }
 
 /**
- * 运行卡片标题上的状态。只有大模型会请求模型接口，才需要标运行中或已完成。
+ * 运行卡片标题上的状态。只有大模型会请求模型接口，才需要标运行中、已完成或失败。
  * 开始、确认、条件和结束不调接口，标题不带状态。
  */
 export function runStatusSuffix(
   kind: WorkflowNodeKind | undefined,
-  status: 'running' | 'done' | undefined,
+  status: 'running' | 'done' | 'failed' | undefined,
 ): string {
   if (kind !== 'llm') return '';
   if (status === 'running') return ' · 运行中';
   if (status === 'done') return ' · 已完成';
+  if (status === 'failed') return ' · 运行失败';
   return '';
 }
 

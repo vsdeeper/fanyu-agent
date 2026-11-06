@@ -12,6 +12,33 @@
   border-color: var(--fanyu-color-primary);
 }
 
+/* 选中已经占了描边，运行阶段改画在阴影上，两套指示可以同时在。 */
+.running {
+  animation: nodePulse 1.2s ease-in-out infinite;
+}
+
+.done {
+  box-shadow: 0 0 0 1px var(--fanyu-color-success, #52c41a);
+}
+
+.waiting {
+  box-shadow: 0 0 0 1px var(--fanyu-color-warning, #faad14);
+}
+
+.failed {
+  box-shadow: 0 0 0 1px var(--fanyu-color-error, #ff4d4f);
+}
+
+@keyframes nodePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px var(--fanyu-color-primary, #1677ff);
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--fanyu-color-primary-bg, rgba(22, 119, 255, 0.2));
+  }
+}
+
 .remove {
   position: absolute;
   top: 6px;

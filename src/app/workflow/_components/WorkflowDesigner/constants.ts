@@ -19,3 +19,9 @@ export const AUTOSAVE_OK = '已自动保存';
 export const AUTOSAVE_INTERVAL_MS = 30_000;
 
 export const RUN_STOPPED = '已停止';
+
+/**
+ * 开始、条件、结束会在同一段 SSE 里开始并结束。
+ * 不足这段时间就切走的话，画布上看不清当前节点。
+ */
+export const MIN_NODE_VISIBLE_MS = 600;

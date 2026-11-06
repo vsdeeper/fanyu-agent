@@ -9,7 +9,7 @@ import styles from './RunPanel.module.css';
 
 export type RunEntry = {
   nodeId: string;
-  status: 'running' | 'done';
+  status: 'running' | 'done' | 'failed';
   text: string;
   outputs?: Record<string, string>;
 };

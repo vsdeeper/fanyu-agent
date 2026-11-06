@@ -55,9 +55,10 @@ describe('runBodyMode', () => {
 });
 
 describe('runStatusSuffix', () => {
-  it('只有大模型带运行中或已完成', () => {
+  it('只有大模型带运行中、已完成或失败', () => {
     expect(runStatusSuffix('llm', 'running')).toBe(' · 运行中');
     expect(runStatusSuffix('llm', 'done')).toBe(' · 已完成');
+    expect(runStatusSuffix('llm', 'failed')).toBe(' · 运行失败');
     expect(runStatusSuffix('llm', undefined)).toBe('');
   });
 

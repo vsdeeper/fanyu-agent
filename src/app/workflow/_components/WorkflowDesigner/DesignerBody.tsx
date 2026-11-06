@@ -50,6 +50,7 @@ import NodePalette, { type PaletteKind } from './NodePalette/NodePalette';
 import { workflowEdgeTypes } from './edgeTypes';
 import { consumeNodeDelete, requestNodeDeleteConfirm } from './node-delete';
 import { workflowNodeTypes } from './nodeTypes';
+import { RunCanvasProvider } from './run-canvas-context';
 import RunPanel from './RunPanel/RunPanel';
 import { entriesFromOutputs } from './RunPanel/utils';
 import { toFlowEdge, toFlowNode, toStoredGraph, upstreamOptions, type FlowNode } from './utils';
@@ -512,51 +513,53 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           }}
         >
           <WorkflowDirectionProvider direction={direction}>
-            <ReactFlow
-              nodes={nodes}
-              edges={edges}
-              nodeTypes={workflowNodeTypes}
-              edgeTypes={workflowEdgeTypes}
-              onNodesChange={onNodesChange}
-              onEdgesChange={onEdgesChange}
-              onBeforeDelete={async ({ nodes: pendingNodes }) => {
-                if (pendingNodes.length === 0) return true;
-                if (consumeNodeDelete()) return true;
-                requestNodeDeleteConfirm(pendingNodes.map((node) => node.id));
-                return false;
-              }}
-              onConnect={(connection) => {
-                setEdges((current) =>
-                  addEdge(
-                    {
-                      ...connection,
-                      id: newEdgeId(),
-                      type: 'workflow',
-                      interactionWidth: 24,
-                    },
-                    current,
-                  ),
-                );
-              }}
-              isValidConnection={isValidConnection}
-              defaultViewport={viewport}
-              nodesDraggable={interactive}
-              nodesConnectable={interactive}
-              elementsSelectable={interactive}
-              colorMode={mode}
-              ariaLabelConfig={FLOW_CONTROL_LABELS}
-              onMoveEnd={(_event, next) => setViewport(next)}
-              deleteKeyCode={['Backspace', 'Delete']}
-            >
-              <Background />
-              <Controls onInteractiveChange={setInteractive}>
-                <LayoutDirectionButton
-                  direction={direction}
-                  nonce={layoutNonce}
-                  onToggle={toggleDirection}
-                />
-              </Controls>
-            </ReactFlow>
+            <RunCanvasProvider value={runner.canvas}>
+              <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                nodeTypes={workflowNodeTypes}
+                edgeTypes={workflowEdgeTypes}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                onBeforeDelete={async ({ nodes: pendingNodes }) => {
+                  if (pendingNodes.length === 0) return true;
+                  if (consumeNodeDelete()) return true;
+                  requestNodeDeleteConfirm(pendingNodes.map((node) => node.id));
+                  return false;
+                }}
+                onConnect={(connection) => {
+                  setEdges((current) =>
+                    addEdge(
+                      {
+                        ...connection,
+                        id: newEdgeId(),
+                        type: 'workflow',
+                        interactionWidth: 24,
+                      },
+                      current,
+                    ),
+                  );
+                }}
+                isValidConnection={isValidConnection}
+                defaultViewport={viewport}
+                nodesDraggable={interactive}
+                nodesConnectable={interactive}
+                elementsSelectable={interactive}
+                colorMode={mode}
+                ariaLabelConfig={FLOW_CONTROL_LABELS}
+                onMoveEnd={(_event, next) => setViewport(next)}
+                deleteKeyCode={['Backspace', 'Delete']}
+              >
+                <Background />
+                <Controls onInteractiveChange={setInteractive}>
+                  <LayoutDirectionButton
+                    direction={direction}
+                    nonce={layoutNonce}
+                    onToggle={toggleDirection}
+                  />
+                </Controls>
+              </ReactFlow>
+            </RunCanvasProvider>
           </WorkflowDirectionProvider>
         </div>
         <ConfigPanel

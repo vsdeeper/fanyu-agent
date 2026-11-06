@@ -6,6 +6,8 @@ import {
   useReactFlow,
   type EdgeProps,
 } from '@xyflow/react';
+import { edgePhase } from '../run-canvas';
+import { useRunCanvas } from '../run-canvas-context';
 import styles from './WorkflowEdge.module.css';
 
 /** 画布连线。选中后在中点显示删除按钮。 */
@@ -17,11 +19,16 @@ export default function WorkflowEdge({
   targetY,
   sourcePosition,
   targetPosition,
+  source,
+  target,
+  sourceHandle,
   selected,
   markerEnd,
   style,
 }: EdgeProps) {
   const { deleteElements } = useReactFlow();
+  const canvas = useRunCanvas();
+  const phase = edgePhase({ source, target, sourceHandle }, canvas);
   const [path, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,
@@ -33,7 +40,19 @@ export default function WorkflowEdge({
 
   return (
     <>
-      <BaseEdge id={id} path={path} markerEnd={markerEnd} style={style} />
+      <BaseEdge
+        id={id}
+        path={path}
+        markerEnd={markerEnd}
+        style={{
+          ...style,
+          ...(phase === 'idle'
+            ? {}
+            : { stroke: 'var(--fanyu-color-primary, #1677ff)', strokeWidth: 2 }),
+          ...(phase === 'active' ? { strokeDasharray: '6 4' } : {}),
+        }}
+        className={phase === 'active' ? styles.active : undefined}
+      />
       {selected ? (
         <EdgeLabelRenderer>
           <button

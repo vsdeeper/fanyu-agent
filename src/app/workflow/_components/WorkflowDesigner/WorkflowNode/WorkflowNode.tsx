@@ -11,9 +11,17 @@ import {
 import { ELSE_HANDLE } from '@/app/api/workflow/_shared/constants';
 import { useWorkflowDirection } from '../direction';
 import { armNodeDelete, subscribeNodeDeleteConfirm } from '../node-delete';
+import { useRunCanvas } from '../run-canvas-context';
 import type { FlowNode } from '../utils';
 import styles from './WorkflowNode.module.css';
 import { branchHandleStyle, endOutputNames } from './utils';
+
+const PHASE_CLASS = {
+  running: styles.running,
+  done: styles.done,
+  waiting: styles.waiting,
+  failed: styles.failed,
+} as const;
 
 const KIND_LABEL = {
   start: '开始',
@@ -28,6 +36,7 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
   const { deleteElements } = useReactFlow();
   const updateNodeInternals = useUpdateNodeInternals();
   const direction = useWorkflowDirection();
+  const phase = useRunCanvas().phases[id];
   const [confirmOpen, setConfirmOpen] = useState(false);
   const removable = data.kind === 'llm' || data.kind === 'condition' || data.kind === 'confirm';
   const targetPosition = direction === 'vertical' ? Position.Top : Position.Left;
@@ -42,7 +51,7 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
 
   return (
     <div
-      className={styles.node}
+      className={[styles.node, phase ? PHASE_CLASS[phase] : ''].filter(Boolean).join(' ')}
       style={data.kind === 'condition' ? { minHeight: 88 + data.cases.length * 22 } : undefined}
     >
       {removable && (selected || confirmOpen) ? (
