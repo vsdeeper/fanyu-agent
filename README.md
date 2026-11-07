@@ -1,19 +1,20 @@
 # 凡域
 
-基于 **Next.js App Router + TypeScript + Vercel AI SDK + Ant Design X** 的 AI 对话与工作室应用。样式使用 CSS Modules / Ant Design（**不使用 Tailwind**）。
+基于 **Next.js App Router + TypeScript + Vercel AI SDK + Ant Design X** 的 AI 对话、工作室与工作流应用。样式使用 CSS Modules / Ant Design（**不使用 Tailwind**）。
 
 协作约定与分层细则见 [AGENTS.md](./AGENTS.md)。
 
 ## 功能
 
 - **流式对话**：Think、联网引用、停止生成；刷新可还原思考与来源
-- **多 Provider**：DeepSeek（默认）/ 火山方舟 / 智谱；按消息复杂度路由 `pro` / `lite` / `mini`
+- **多 Provider**：对话默认 DeepSeek，也可切火山方舟 / 智谱；按消息复杂度路由 `pro` / `lite` / `mini`
 - **工具**：文生图与改图、DESIGN.md 落盘、联网搜索
 - **工作室**：产品精修、商业分析、产品模特、电商设计、长文、图文、小说
+- **AI 工作流**：画布编排开始、大模型、条件、确认与结束；停在确认节点后可继续
 - **Skills**：品牌规范板、移动端 / Web 设计；出图后可导出 DESIGN.md
 - **附件**：图片、PDF、txt / md、docx（最多 10 个，单文件 10MB）
 - **主题**：浅色 / 深色 / 跟随系统（SSR 无闪白）
-- **持久化**：本地 SQLite + 可选云盘镜像
+- **持久化**：本地 SQLite + 可选云盘镜像；侧栏可进「对话管理」筛选与批量删除
 
 ## 技术栈
 
@@ -23,6 +24,7 @@
 | React                                                      | 19.x      | UI                 |
 | Vercel AI SDK（`ai` / `@ai-sdk/react` / `@ai-sdk/openai`） | 7.x / 4.x | 流式对话、工具     |
 | Ant Design X + Ant Design                                  | 2.x / 6.x | 对话 UI / 基础组件 |
+| `@xyflow/react`                                            | 12.x      | 工作流画布         |
 | Drizzle + better-sqlite3                                   | —         | 会话与资产存储     |
 | TypeScript、ESLint、Prettier、Vitest、Husky、Commitlint    | —         | 工程化             |
 
@@ -35,7 +37,7 @@ pnpm install
 pnpm run dev
 ```
 
-打开 [http://localhost:3000](http://localhost:3000)。有历史则进最近会话，否则进入草稿 `/chat`；首条发送后进入 `/chat/[id]`。工作室入口在 `/studio`。
+打开 [http://localhost:3000](http://localhost:3000)。有历史则进最近会话，否则进入草稿 `/chat`；首条发送后进入 `/chat/[id]`。侧栏还有工作室 `/studio`、AI 工作流 `/workflow`，底部可进对话管理 `/chat/manage`。
 
 供应商凭据和高德 Key 在右下角「应用配置」里填写，存在这台浏览器。对话用的模型在对话页「对话设置」。数据目录和云盘备份在「应用配置 → 本机」，写入 `data/local-config.json`。数据目录用相对路径 `./data`，云盘目录与推到云盘的配置一致。应用不读取 `.env.local`。
 
@@ -52,11 +54,11 @@ pnpm run dev
 
 ## 数据与备份
 
-| 路径                      | 内容                                   |
-| ------------------------- | -------------------------------------- |
-| 数据目录 `./data/chats/`  | 会话图片、DESIGN.md                    |
-| 数据目录 `./data/app.db`  | 应用库（会话 + 工作室任务元数据，WAL） |
-| 数据目录 `./data/studio/` | 工作室任务资产                         |
+| 路径                      | 内容                                    |
+| ------------------------- | --------------------------------------- |
+| 数据目录 `./data/chats/`  | 会话图片、DESIGN.md                     |
+| 数据目录 `./data/app.db`  | 应用库（会话、工作室任务、工作流，WAL） |
+| 数据目录 `./data/studio/` | 工作室任务资产                          |
 
 ```bash
 # 同步前：先停掉 pnpm dev，再把 WAL 合回主库
@@ -126,9 +128,11 @@ pnpm run db:generate
 src/
   app/chat/            # 对话页（_components / _utils / _hooks）
   app/studio/          # 工作室页（各产品子路由 + 共用 _components）
+  app/workflow/        # AI 工作流（列表 + 画布）
   app/api/<域>/        # route.ts 薄壳 + _server + _shared
   components/          # 全局通用 UI
-  lib/                 # 平台内核：db / skills / shared / theme
+  stores/              # 跨路由状态（应用配置、对话设置）
+  lib/                 # 平台内核：db / skills / client / server / theme
 drizzle/               # SQL 迁移（db:generate 产出）
 scripts/               # checkpoint / sync-data 等 Node 脚本
 ```
@@ -141,25 +145,39 @@ scripts/               # checkpoint / sync-data 等 Node 脚本
 
 | 产品     | 路径                        | 说明                                               |
 | -------- | --------------------------- | -------------------------------------------------- |
-| 产品精修 | `/studio/product-retouch`   | 精修 / 多角度出图                                  |
+| 产品精修 | `/studio/product-retouch`   | 精修与多视角，标准化出图                           |
 | 商业分析 | `/studio/business-analysis` | 定位、卖点与视觉方向                               |
-| 产品模特 | `/studio/product-model`     | 多角度模特图                                       |
+| 产品模特 | `/studio/product-model`     | 参考产品与模特，统一多视角出图                     |
 | 电商设计 | `/studio/ecommerce`         | 主图 / 详情图 / 营销海报（主题规划，不跑商业分析） |
-| 长文     | `/studio/long-article`      | 选题调研、思路与成稿                               |
+| 长文     | `/studio/long-article`      | 选题调研、内容思路、成稿与配图                     |
 | 图文     | `/studio/image-text`        | 图文内容、生图与手机预览                           |
-| 小说     | `/studio/novel`             | 选题调研与成文                                     |
+| 小说     | `/studio/novel`             | 世界观、选题到卷章与正文                           |
+
+## 工作流
+
+入口 `/workflow`，画布在 `/workflow/[id]`。定义写在 `app.db` 的 `workflows`（不含供应商密钥）；一次运行记在 `workflow_runs`，停在确认节点后可接着跑。
+
+| 节点   | 说明                                                                    |
+| ------ | ----------------------------------------------------------------------- |
+| 开始   | 本次要填的输入                                                          |
+| 大模型 | 节点上另选 DeepSeek / 方舟 / 智谱与模型；可开定位、联网。密钥用应用配置 |
+| 条件   | 等于、包含、为空、不为空；未命中走否则                                  |
+| 确认   | 从上游选项里选一项，或确认整段正文后继续                                |
+| 结束   | 挑上游字段作为本次输出                                                  |
+
+新建默认是「开始 → 大模型 → 结束」。
 
 ## 对话与工具
 
 主对话用哪家供应商、哪档模型，在对话页「对话设置」里选；凭据在「应用配置」。工具跑完后主模型再汇总。
 
-| 工具             | 作用                                                               |
-| ---------------- | ------------------------------------------------------------------ |
-| `generate_image` | 文生图 / 改图（多参考图）；按模型路由 Provider                     |
-| `save_design_md` | DESIGN.md 落盘，对话内仅下载卡片                                   |
-| `web_search`     | 联网搜索（方舟侧透传；DeepSeek / 智谱走本地工具调智谱 Web Search） |
+| 工具             | 作用                                                                       |
+| ---------------- | -------------------------------------------------------------------------- |
+| `generate_image` | 文生图 / 改图（多参考图）；按所选生图模型路由 Provider                     |
+| `save_design_md` | DESIGN.md 落盘，对话内仅下载卡片                                           |
+| `web_search`     | 联网搜索。方舟走 SDK 原生工具；DeepSeek / 智谱走本地工具调 DeepSeek Search |
 
-生图模型：主对话的生图和改图用「对话设置」里选的模型。工作室由表单显式选择。清单见 [`registry.ts`](src/app/api/images/_server/registry.ts)（Seedream 4.5 / 5.0 Lite、Gemini Flash Image / Lite、GPT Image 2.5 Flare / Sunburst VIP）。图片经 `GET /api/images/[assetId]` 展示，勿直链上游 CDN。
+生图和改图在「对话设置」里选供应商与模型（老张、方舟、API易）；工作室由表单显式选择。清单见 [`registry.ts`](src/app/api/images/_server/registry.ts)：Seedream 4.5 / 5.0 Lite、Gemini Flash Image / Lite、GPT Image 2.5（官转 Flare / Sunburst、官逆 VIP，以及仅老张的网页版）。API易与老张共用 GPT Image 2.5 的官转和官逆。图片经 `GET /api/images/[assetId]` 展示，勿直链上游 CDN。
 
 ## Skills
 
