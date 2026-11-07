@@ -374,7 +374,7 @@ Button/
 
 #### 资产与前端展示
 
-- 图片：数据目录下 `chats/images/{chatId}/`；表 `image_assets`；`chats.working_image_asset_id` 为多轮改图默认源
+- 图片：数据目录下 `chats/images/{chatId}/`；表 `image_assets`
 - DESIGN.md：数据目录下 `chats/docs/{chatId}/`，经 `save_design_md`；前端下载卡片，不贴全文
 - 展示：`GET /api/images/[assetId]` + antd `Image`；勿直接用上游临时 CDN URL
 - 改图入参用本地 data URL/base64，避免 URL 过期导致下一轮 edit 失败

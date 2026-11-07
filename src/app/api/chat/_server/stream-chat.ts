@@ -115,7 +115,6 @@ export async function streamChatResponse({
     log: false,
   });
   const turnActivatedIds = mergeSkillIds(resolved.turnActivatedIds, forcedSkillIds);
-  const mergedSkillIds = mergeSkillIds(resolved.mergedSkillIds, forcedSkillIds);
   const turnActivatedSkills = turnActivatedIds.flatMap((id) => {
     const skill = getSkill(id);
     return skill ? [skill] : [];
@@ -133,8 +132,6 @@ export async function streamChatResponse({
     pastedImageDataUrls,
     mainModelAcceptsImage: capabilities.acceptsImageInput,
     providerHasNativeWebSearch: capabilities.usesSdkWebSearchTool,
-    activatedSkillIds: turnActivatedIds,
-    stickySkillIds: mergedSkillIds,
     latestUserText: getLatestUserText(messages),
   });
   const tools = {

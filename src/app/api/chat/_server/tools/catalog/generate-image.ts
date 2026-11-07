@@ -23,8 +23,6 @@ import {
   resolveImageQuality,
 } from '@/app/api/images/_server/image-spec';
 import { IMAGE_TOOL_INTERRUPTED_ERROR } from '@/app/api/chat/_shared/tool-errors';
-import type { ImagePurpose } from '@/app/api/chat/_shared/types';
-import { listImageGroupingSkillIds } from '@/lib/skills/server/registry';
 import { parseExplicitImageQuality } from './explicit-image-quality';
 import { resolveImageRefs, type ResolvedImageRefs } from '../resolve-image-refs';
 import type { AgentToolDefinition } from '../types';
@@ -61,10 +59,6 @@ export type ImageToolSuccess = {
   // 旧落盘形状：重构前成功 part 为 { ok:true, assetId, url }，无 assets 数组。保留可选字段供兼容读取。
   assetId?: string;
   url?: string;
-  // 图片类型标记：模型显式传入，供前端按类型分组展示；无关场景不传则省略
-  type?: ImagePurpose;
-  // 本回合激活了「声明分组能力」的 skill 时为 true，前端据此启用分类渲染
-  imageGrouping?: boolean;
 };
 
 export type ImageToolFailure = {
@@ -76,29 +70,6 @@ export type ImageToolFailure = {
 };
 
 export type ImageToolResult = ImageToolSuccess | ImageToolFailure;
-
-/**
- * type 入参归一表：形码（main/detail/marketing）与中文别名都映射到内码；未知值丢弃（undefined）。
- * 用 Map 而非普通对象字面量：对象会从 Object.prototype 继承 constructor/toString 等键，
- * 模型误传这类值会命中继承的函数而非 undefined，导致 type 污染 output 后又被 JSON 静默丢弃。
- */
-const IMAGE_PURPOSE_ALIASES = new Map<string, ImagePurpose>([
-  ['main', 'main'],
-  ['detail', 'detail'],
-  ['marketing', 'marketing'],
-  ['主图', 'main'],
-  ['商品主图', 'main'],
-  ['详情图', 'detail'],
-  ['商品详情图', 'detail'],
-  ['详情', 'detail'],
-  ['营销图', 'marketing'],
-]);
-
-/** 归一图片类型：trim + 小写（中文不受影响），命中别名表才返回内码；未知值返回 undefined（正常出图，仅不参与分组） */
-function normalizeImagePurpose(type: string | undefined): ImagePurpose | undefined {
-  if (!type) return undefined;
-  return IMAGE_PURPOSE_ALIASES.get(type.trim().toLowerCase());
-}
 
 /** 思考区展示用：把已解析的 modelId 配上可读 label */
 function modelDisplayFields(modelId: string): { modelId: string; modelLabel?: string } {
@@ -131,15 +102,14 @@ ${seeSourceLine}
 - 用户本轮消息含图片附件并要求修改时：mode=edit，服务端优先使用该附件作源图，无需传 sourceAssetIds
 - 用户贴了多张图并要求「把这些图一起合成一张」时：strategy=merge（多个参考合并成一张）；要求「把这几张各自都改成 X」时：必传 strategy=batch（每张各出一张新图），漏传会静默合成一张、用户多张请求被缩水
 - 只对多张做批改或合成，必传 pastedImageIndexes 指认参考（0 基，0=第一张）；省略时服务端只用第一张，不会自动用全部。多参考按顺序在 prompt 说明图片用途（如「第1张作场景、第2张是主体」）
-- 改刚生成的图：mode=edit，尽量传 sourceAssetIds（上一轮 tool 结果已含 assetId）；未传则服务端使用 working image
-- 用户说「改上面那张 / 第二张」且无法对应到已知 assetId、用户也未贴图时：不要猜测、不要调用 edit，请用户将要修改的图复制粘贴到对话框后再试
+- 改已生成的图：mode=edit，必传 sourceAssetIds（上一轮 tool 结果里的 assetId）
+- 用户没指明改哪一张，或说「上面那张 / 第二张」但对不上已知 assetId、本轮也没有贴图时：不要猜测、不要调用 edit，请用户指明要改的图
 - 生图成功后界面会自动展示图片；汇总回复时只用文字说明，勿在正文中插入 Markdown 图片或 URL
 - 给用户的汇总文字不要出现 assetId、模型 id、图片 URL、/api/images 链接等内部标识；这些仅供工具入参（sourceAssetIds / assetId）内部复用，用户不关心也不懂。确需说明来源或所用模型时用用户能懂的说法（如「你上传的参考图」「写实商拍模型」），不要写出模型 id 或资产 id
 - 用户明确要求透明背景、去底、抠图或 PNG alpha 时：transparent=true（GPT Image 2.5 原生支持透明 PNG）；未要求时不要传 true
 - 生成应用图标 / App Icon / logo / 标志 / 品牌标识等需要「方形满铺」的图时：prompt 必须写明背景为单一纯色、满铺到画布四边、无内缩白边/留白、无圆角或超椭圆、无投影/发光/描边边框、无纹理；图形居中置于中央约 80% 安全区。此类图标默认不透明（勿设 transparent=true），仅用户明确要透明背景时才设 true
 - 只在用户明确要求改变画面尺寸或比例时才传 size / aspectRatio（如「改成横版」「放大到 4K」）；不传 size 时用对话设置中的生图/改图尺寸，改图不传 aspectRatio 时仍保持源图比例
 - 不要传 quality。用户没写画质档位时，服务端用对话设置里的生图/改图质量；只有用户明确写出档位（如「最高质量」「质量改成 low」或「2K，3:4，最高质量」）才覆盖设置
-- 当前 skill 需要按类型分组展示图片时，每次调用显式传 type（如 main / detail / marketing）；不需要分组则不要传
 ${modelLine}
 ${sizeLine}`;
 }
@@ -161,14 +131,8 @@ function getPasteImageEditHint(): string {
 function createGenerateImageTool(
   chatId: string,
   pastedImageDataUrls?: string[],
-  activatedSkillIds?: string[],
-  stickySkillIds?: string[],
   latestUserText?: string,
 ) {
-  // 本会话是否有「声明分组能力」的 skill：以「本轮激活 ∪ 会话粘滞」判定。
-  // 只用本轮激活会漏掉 follow-up 回合；会话粘滞（metadata.skillIds）只增不减，覆盖此类回合。
-  const groupingSkillIds = new Set([...(activatedSkillIds ?? []), ...(stickySkillIds ?? [])]);
-  const imageGrouping = [...groupingSkillIds].some((id) => listImageGroupingSkillIds().has(id));
   return tool({
     description:
       '根据描述生成或编辑图片。仅在用户明确要求出图或改图时调用；讨论绘画技巧时不要调用。',
@@ -179,7 +143,7 @@ function createGenerateImageTool(
       sourceAssetIds: z
         .array(z.string())
         .optional()
-        .describe('edit 时源图 assetId（历史生成图）；省略则以本轮粘贴图或 working image 为准'),
+        .describe('edit 时源图 assetId（历史生成图）；本轮有粘贴图时可省略'),
       pastedImageIndexes: z
         .array(z.number().min(0))
         .optional()
@@ -210,12 +174,6 @@ function createGenerateImageTool(
         .describe(
           '仅当用户明确要求透明背景、去底、抠图或 PNG alpha 时为 true；GPT Image 2.5（flare/sunburst）原生支持透明 PNG',
         ),
-      type: z
-        .string()
-        .optional()
-        .describe(
-          '图片类型（仅当前流程需要分组展示时必传，如 main/detail/marketing）：每次调用标注该张图的类型，供前端分组；不需要分组则不要传',
-        ),
     }),
     execute: async (
       {
@@ -227,7 +185,6 @@ function createGenerateImageTool(
         size,
         aspectRatio,
         transparent,
-        type,
       },
       { abortSignal },
     ): Promise<ImageToolResult> => {
@@ -281,16 +238,13 @@ function createGenerateImageTool(
         const normalizedAspectRatio =
           aspectRatio?.toLowerCase() === IMAGE_ASPECT_RATIO_AUTO ? undefined : aspectRatio;
 
-        // 图片类型归一：形码/中文别名 → 内码；未知值丢为 undefined（正常出图，仅不参与类型分组）
-        const normalizedType = normalizeImagePurpose(type);
-
         const profile = getImageModelProfile(modelId);
         console.info(
           `[generate_image] model=${modelId} provider=${resolveImageProviderId(modelId, mode)} label=${profile?.label ?? '?'} mode=${mode} strategy=${strategy ?? (mode === 'edit' && refs.dataUrls.length > 1 ? 'merge' : '-')} refs=${refs.dataUrls.length} size=${resolvedSize ?? '默认'} aspectRatio=${normalizedAspectRatio ?? IMAGE_ASPECT_RATIO_AUTO} quality=${resolvedQuality ?? '默认'}`,
         );
 
         // batch：多张各出一张。每张单独走一次 i2i，parentId 挂各自源；中断即停。
-        // 先全部生成再统一落盘：若中途中断，不会留下带 message part 引用的孤儿资产，也不会把 working image 指向半成品。
+        // 先全部生成再统一落盘：若中途中断，不会留下带 message part 引用的孤儿资产。
         if (mode === 'edit' && strategy === 'batch' && refs.dataUrls.length > 1) {
           const generated: Array<{ bytes: Uint8Array; mimeType: string; parentId: string | null }> =
             [];
@@ -361,8 +315,6 @@ function createGenerateImageTool(
             ok: true,
             assets,
             ...modelDisplayFields(modelId),
-            type: normalizedType,
-            imageGrouping: imageGrouping || undefined,
           };
         }
 
@@ -415,8 +367,6 @@ function createGenerateImageTool(
             },
           ],
           ...modelDisplayFields(modelId),
-          type: normalizedType,
-          imageGrouping: imageGrouping || undefined,
         };
       } catch (err) {
         if (abortSignal?.aborted) {
@@ -481,8 +431,8 @@ function createGenerateImageTool(
         type: 'text',
         value:
           count > 1
-            ? `已生成 ${count} 张图片。assetId（${idsText}）仅供后续 tool 调用：改图时放入 sourceAssetIds 即可；不要在给用户的正文中展示、复述这些 id 或模型 id。界面会自动展示图片，请用简短文字向用户说明，勿在正文中插入 Markdown 图片、图片 URL 或 /api/images 链接。`
-            : `图片已生成。assetId（${idsText}）仅供后续 tool 调用：改图时放入 sourceAssetIds 即可；不要在给用户的正文中展示、复述该 id 或模型 id。界面会自动展示图片，请用简短文字向用户说明，勿在正文中插入 Markdown 图片、图片 URL 或 /api/images 链接。`,
+            ? `已生成 ${count} 张图片。assetId（${idsText}）仅供后续 tool 调用：改图时必须放入 sourceAssetIds；不要在给用户的正文中展示、复述这些 id 或模型 id。界面会自动展示图片，请用简短文字向用户说明，勿在正文中插入 Markdown 图片、图片 URL 或 /api/images 链接。`
+            : `图片已生成。assetId（${idsText}）仅供后续 tool 调用：改图时必须放入 sourceAssetIds；不要在给用户的正文中展示、复述该 id 或模型 id。界面会自动展示图片，请用简短文字向用户说明，勿在正文中插入 Markdown 图片、图片 URL 或 /api/images 链接。`,
       };
     },
   });
@@ -490,14 +440,8 @@ function createGenerateImageTool(
 
 export const generateImage: AgentToolDefinition = {
   id: 'generate_image',
-  create: ({ chatId, pastedImageDataUrls, activatedSkillIds, stickySkillIds, latestUserText }) =>
-    createGenerateImageTool(
-      chatId,
-      pastedImageDataUrls,
-      activatedSkillIds,
-      stickySkillIds,
-      latestUserText,
-    ),
+  create: ({ chatId, pastedImageDataUrls, latestUserText }) =>
+    createGenerateImageTool(chatId, pastedImageDataUrls, latestUserText),
   getHint: getImageSystemHint,
   getPasteHint: getPasteImageEditHint,
 };

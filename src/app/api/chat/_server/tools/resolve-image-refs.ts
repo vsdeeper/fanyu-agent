@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { IMAGE_TOOL_PASTE_SOURCE_ERROR } from '@/app/api/chat/_shared/tool-errors';
-import { assetToDataUrl, getAsset, getWorkingAsset } from '@/app/api/images/_server/assets';
+import { assetToDataUrl, getAsset } from '@/app/api/images/_server/assets';
 
 /** 解析出的参考图集：data URL 数组 + 每个来源的 parentId（粘贴图为 null，历史资产为其 assetId）。 */
 export type ResolvedImageRefs = {
@@ -11,7 +11,7 @@ export type ResolvedImageRefs = {
 
 /**
  * 解析工具用的参考源数组。优先级：显式 pastedImageIndexes → 本轮粘贴图（默认第 0 张）→
- * 历史资产 sourceAssetIds → 会话工作图。越界或资产不属当前会话时返回友好错误。
+ * 历史资产 sourceAssetIds。两者都没有时返回友好错误。越界或资产不属当前会话时同样返回错误。
  */
 export async function resolveImageRefs({
   chatId,
@@ -43,10 +43,8 @@ export async function resolveImageRefs({
     };
   }
 
-  // 历史资产路径：sourceAssetIds 缺省退化为工作图。
-  const sourceIds = sourceAssetIds?.length
-    ? [...sourceAssetIds]
-    : [(await getWorkingAsset(chatId))?.id].filter((id): id is string => Boolean(id));
+  // 历史资产路径：没有粘贴图时必须由调用方传入 sourceAssetIds。
+  const sourceIds = sourceAssetIds ?? [];
   if (sourceIds.length === 0) {
     return { error: IMAGE_TOOL_PASTE_SOURCE_ERROR };
   }

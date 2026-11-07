@@ -5,7 +5,7 @@ import path from 'path';
 import { generateId } from 'ai';
 import { eq } from 'drizzle-orm';
 import { getChatDir, getDb } from '@/lib/db/client';
-import { chats, imageAssets } from '@/lib/db/schema';
+import { imageAssets } from '@/lib/db/schema';
 
 export type ImageAssetRecord = {
   id: string;
@@ -88,8 +88,6 @@ export async function saveImageAsset({
     })
     .run();
 
-  await setWorkingAsset(chatId, id);
-
   return {
     id,
     chatId,
@@ -117,18 +115,6 @@ export function assetToDataUrl(asset: ImageAssetRecord): string {
   const bytes = readAssetBytes(asset);
   const base64 = Buffer.from(bytes).toString('base64');
   return `data:${asset.mimeType};base64,${base64}`;
-}
-
-export async function getWorkingAsset(chatId: string): Promise<ImageAssetRecord | undefined> {
-  const db = getDb();
-  const chat = db.select().from(chats).where(eq(chats.id, chatId)).get();
-  if (!chat?.workingImageAssetId) return undefined;
-  return getAsset(chat.workingImageAssetId);
-}
-
-export async function setWorkingAsset(chatId: string, assetId: string): Promise<void> {
-  const db = getDb();
-  db.update(chats).set({ workingImageAssetId: assetId }).where(eq(chats.id, chatId)).run();
 }
 
 export function resolveParentModelId(parentId: string | null): string | undefined {

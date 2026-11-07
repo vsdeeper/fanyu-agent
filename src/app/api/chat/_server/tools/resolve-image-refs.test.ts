@@ -1,13 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getAsset = vi.hoisted(() => vi.fn());
-const getWorkingAsset = vi.hoisted(() => vi.fn());
 const assetToDataUrl = vi.hoisted(() => vi.fn());
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/app/api/images/_server/assets', () => ({
   getAsset,
-  getWorkingAsset,
   assetToDataUrl,
 }));
 
@@ -16,7 +14,6 @@ import { resolveImageRefs } from './resolve-image-refs';
 
 beforeEach(() => {
   getAsset.mockReset();
-  getWorkingAsset.mockReset();
   assetToDataUrl.mockReset();
 });
 
@@ -56,22 +53,7 @@ describe('resolveImageRefs', () => {
     expect(result).toEqual({ error: '粘贴图第 3 张不存在' });
   });
 
-  it('无粘贴图时回退 working image', async () => {
-    getWorkingAsset.mockResolvedValue({ id: 'a1', chatId: 'c1' });
-    getAsset.mockReturnValue({ id: 'a1', chatId: 'c1' });
-    assetToDataUrl.mockReturnValue('data:image/png;base64,work');
-
-    const result = await resolveImageRefs({ chatId: 'c1' });
-
-    expect(result).toEqual({
-      dataUrls: ['data:image/png;base64,work'],
-      parentIds: ['a1'],
-    });
-  });
-
-  it('无源图时返回粘贴提示错误', async () => {
-    getWorkingAsset.mockResolvedValue(undefined);
-
+  it('无粘贴图且未传 sourceAssetIds 时返回粘贴提示', async () => {
     const result = await resolveImageRefs({ chatId: 'c1' });
 
     expect(result).toEqual({ error: IMAGE_TOOL_PASTE_SOURCE_ERROR });

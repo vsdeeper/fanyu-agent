@@ -48,7 +48,7 @@ function createAnalyzeImageTool(chatId: string, pastedImageDataUrls?: string[]) 
       sourceAssetIds: z
         .array(z.string())
         .optional()
-        .describe('历史生成图 assetId；省略则以本轮粘贴图或 working image 为准'),
+        .describe('历史生成图 assetId；本轮有粘贴图时可省略'),
       pastedImageIndexes: z
         .array(z.number().min(0))
         .optional()

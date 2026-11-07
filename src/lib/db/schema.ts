@@ -5,8 +5,6 @@ export const chats = sqliteTable('chats', {
   title: text('title').notNull(),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
-  /** 多轮改图默认源图；edit 未传 sourceAssetIds 时使用 */
-  workingImageAssetId: text('working_image_asset_id'),
 });
 
 export const imageAssets = sqliteTable('image_assets', {
