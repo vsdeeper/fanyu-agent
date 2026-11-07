@@ -18,6 +18,8 @@ type ConfigPanelProps = {
   onChange: (data: WorkflowNodeData) => void;
   /** 运行被拦住时递增，用来让当前大模型表单标出缺项。 */
   errorToken: number;
+  /** 工作流已被 AI 工作室绑定，配置只可看。 */
+  locked?: boolean;
   run: ReactNode;
 };
 
@@ -30,6 +32,7 @@ export default function ConfigPanel({
   upstream,
   onChange,
   errorToken,
+  locked = false,
   run,
 }: ConfigPanelProps) {
   return (
@@ -46,27 +49,29 @@ export default function ConfigPanel({
         />
       </div>
       <div className={styles.body}>
-        {side === 'run' ? (
-          run
-        ) : !data || !nodeId ? (
-          <p className={styles.empty}>选择一个节点</p>
-        ) : data.kind === 'start' ? (
-          <StartFields key={nodeId} data={data} onChange={onChange} />
-        ) : data.kind === 'llm' ? (
-          <LlmFields
-            key={nodeId}
-            data={data}
-            upstream={upstream}
-            onChange={onChange}
-            errorToken={errorToken}
-          />
-        ) : data.kind === 'condition' ? (
-          <ConditionFields key={nodeId} data={data} upstream={upstream} onChange={onChange} />
-        ) : data.kind === 'confirm' ? (
-          <ConfirmFields key={nodeId} data={data} onChange={onChange} />
-        ) : (
-          <EndFields key={nodeId} data={data} upstream={upstream} onChange={onChange} />
-        )}
+        <div className={locked && side === 'config' ? styles.locked : undefined}>
+          {side === 'run' ? (
+            run
+          ) : !data || !nodeId ? (
+            <p className={styles.empty}>选择一个节点</p>
+          ) : data.kind === 'start' ? (
+            <StartFields key={nodeId} data={data} onChange={onChange} />
+          ) : data.kind === 'llm' ? (
+            <LlmFields
+              key={nodeId}
+              data={data}
+              upstream={upstream}
+              onChange={onChange}
+              errorToken={errorToken}
+            />
+          ) : data.kind === 'condition' ? (
+            <ConditionFields key={nodeId} data={data} upstream={upstream} onChange={onChange} />
+          ) : data.kind === 'confirm' ? (
+            <ConfirmFields key={nodeId} data={data} onChange={onChange} />
+          ) : (
+            <EndFields key={nodeId} data={data} upstream={upstream} onChange={onChange} />
+          )}
+        </div>
       </div>
     </aside>
   );

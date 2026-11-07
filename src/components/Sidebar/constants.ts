@@ -6,4 +6,5 @@ export {
   PRODUCT_RETOUCH_PATH,
   STUDIO_PATH,
   WORKFLOW_PATH,
+  AI_STUDIO_PATH,
 } from '@/components/AppLayout/constants';

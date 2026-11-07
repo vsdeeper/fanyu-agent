@@ -8,11 +8,16 @@ export type PaletteKind = 'llm' | 'condition' | 'confirm';
 
 type NodePaletteProps = {
   onAdd: (kind: PaletteKind) => void;
+  disabled?: boolean;
 };
 
 /** 左侧节点栏。拖到画布或点击即可加入大模型、条件、确认。开始和结束每张图只有一个。 */
-export default function NodePalette({ onAdd }: NodePaletteProps) {
+export default function NodePalette({ onAdd, disabled = false }: NodePaletteProps) {
   const bindDrag = (kind: PaletteKind) => (event: DragEvent<HTMLElement>) => {
+    if (disabled) {
+      event.preventDefault();
+      return;
+    }
     event.dataTransfer.setData(PALETTE_MIME, kind);
     event.dataTransfer.effectAllowed = 'move';
   };
@@ -24,7 +29,8 @@ export default function NodePalette({ onAdd }: NodePaletteProps) {
         block
         icon={<RobotOutlined />}
         className={styles.item}
-        draggable
+        draggable={!disabled}
+        disabled={disabled}
         onDragStart={bindDrag('llm')}
         onClick={() => onAdd('llm')}
       >
@@ -34,7 +40,8 @@ export default function NodePalette({ onAdd }: NodePaletteProps) {
         block
         icon={<BranchesOutlined />}
         className={styles.item}
-        draggable
+        draggable={!disabled}
+        disabled={disabled}
         onDragStart={bindDrag('condition')}
         onClick={() => onAdd('condition')}
       >
@@ -44,7 +51,8 @@ export default function NodePalette({ onAdd }: NodePaletteProps) {
         block
         icon={<CheckCircleOutlined />}
         className={styles.item}
-        draggable
+        draggable={!disabled}
+        disabled={disabled}
         onDragStart={bindDrag('confirm')}
         onClick={() => onAdd('confirm')}
       >

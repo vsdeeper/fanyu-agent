@@ -315,6 +315,42 @@ export const workflowRuns = sqliteTable(
   (table) => [index('workflow_runs_workflow_id_idx').on(table.workflowId)],
 );
 
+/** AI 工作室。一条工作室绑定一条工作流，绑定期间该工作流不能改、不能删。 */
+export const aiStudios = sqliteTable(
+  'ai_studios',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    workflowId: text('workflow_id')
+      .notNull()
+      .references(() => workflows.id, { onDelete: 'restrict' }),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [index('ai_studios_workflow_id_idx').on(table.workflowId)],
+);
+
+/** AI 工作室里的一次生产任务。输入和节点产出都在这里，不含供应商密钥。 */
+export const aiStudioTasks = sqliteTable(
+  'ai_studio_tasks',
+  {
+    id: text('id').primaryKey(),
+    studioId: text('studio_id')
+      .notNull()
+      .references(() => aiStudios.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    inputs: text('inputs').notNull(),
+    status: text('status').notNull(),
+    nodeOutputs: text('node_outputs').notNull(),
+    pausedNodeId: text('paused_node_id'),
+    activeNodeId: text('active_node_id'),
+    error: text('error'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => [index('ai_studio_tasks_studio_id_idx').on(table.studioId)],
+);
+
 export const studioJobs = sqliteTable(
   'studio_jobs',
   {

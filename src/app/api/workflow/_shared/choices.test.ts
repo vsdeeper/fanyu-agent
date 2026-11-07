@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { composeChoiceText, parseWorkflowChoices, stripWorkflowChoices } from './choices';
+import {
+  composeChoiceText,
+  parseWorkflowChoices,
+  stripWorkflowChoices,
+  workflowChoicesMissing,
+} from './choices';
 
 describe('parseWorkflowChoices', () => {
   it('解析 json 围栏里的选项', () => {
@@ -23,6 +28,20 @@ describe('parseWorkflowChoices', () => {
       parseWorkflowChoices('```json\n{"options":[{"id":"1","title":"只有标题"}]}\n```'),
     ).toEqual([]);
     expect(parseWorkflowChoices('只有正文')).toEqual([]);
+  });
+});
+
+describe('workflowChoicesMissing', () => {
+  it('只有要求输出选项且正文里没有合法项时才补要', () => {
+    const system = 'options 给出 3～5 项';
+    expect(workflowChoicesMissing(system, '只有正文')).toBe(true);
+    expect(
+      workflowChoicesMissing(
+        system,
+        '```json\n{"options":[{"id":"1","title":"题","detail":"详"}]}\n```',
+      ),
+    ).toBe(false);
+    expect(workflowChoicesMissing('普通写作', '只有正文')).toBe(false);
   });
 });
 

@@ -4,6 +4,7 @@ import { ApiErrorCode, jsonFail, jsonOk } from '@/lib/server/api-response';
 import {
   SERVICE_UNAVAILABLE_MESSAGE,
   WORKFLOW_NAME_CONFLICT_MESSAGE,
+  WORKFLOW_BOUND_MESSAGE,
   WORKFLOW_NOT_FOUND_MESSAGE,
 } from '../_shared/constants';
 import { parseWorkflowGraph, parseWorkflowName } from '../_shared/parse-graph';
@@ -15,13 +16,15 @@ import {
   WorkflowNameConflictError,
   WorkflowNotFoundError,
 } from './store';
+import { WorkflowBoundError } from '@/app/api/ai-studio/_server/bindings';
+import { presentWorkflowDetail } from './present';
 
 /** GET /api/workflow/[id] */
 export function handleGetWorkflow(id: string): Response {
   try {
     const detail = getWorkflow(id);
     if (!detail) return jsonFail(ApiErrorCode.WORKFLOW_NOT_FOUND, WORKFLOW_NOT_FOUND_MESSAGE, 404);
-    return jsonOk(detail);
+    return jsonOk(presentWorkflowDetail(detail));
   } catch (err) {
     console.error('[workflow] get failed', err);
     return jsonFail(ApiErrorCode.INTERNAL_ERROR, SERVICE_UNAVAILABLE_MESSAGE, 500);
@@ -58,13 +61,16 @@ export async function handleUpdateWorkflow(id: string, req: Request): Promise<Re
   }
 
   try {
-    return jsonOk(updateWorkflow(id, patch));
+    return jsonOk(presentWorkflowDetail(updateWorkflow(id, patch)));
   } catch (err) {
     if (err instanceof WorkflowNotFoundError) {
       return jsonFail(ApiErrorCode.WORKFLOW_NOT_FOUND, WORKFLOW_NOT_FOUND_MESSAGE, 404);
     }
     if (err instanceof WorkflowNameConflictError) {
       return jsonFail(ApiErrorCode.WORKFLOW_NAME_CONFLICT, WORKFLOW_NAME_CONFLICT_MESSAGE, 409);
+    }
+    if (err instanceof WorkflowBoundError) {
+      return jsonFail(ApiErrorCode.WORKFLOW_BOUND, WORKFLOW_BOUND_MESSAGE, 409);
     }
     console.error('[workflow] update failed', err);
     return jsonFail(ApiErrorCode.INTERNAL_ERROR, SERVICE_UNAVAILABLE_MESSAGE, 500);
@@ -79,6 +85,9 @@ export function handleDeleteWorkflow(id: string): Response {
   } catch (err) {
     if (err instanceof WorkflowNotFoundError) {
       return jsonFail(ApiErrorCode.WORKFLOW_NOT_FOUND, WORKFLOW_NOT_FOUND_MESSAGE, 404);
+    }
+    if (err instanceof WorkflowBoundError) {
+      return jsonFail(ApiErrorCode.WORKFLOW_BOUND, WORKFLOW_BOUND_MESSAGE, 409);
     }
     console.error('[workflow] delete failed', err);
     return jsonFail(ApiErrorCode.INTERNAL_ERROR, SERVICE_UNAVAILABLE_MESSAGE, 500);

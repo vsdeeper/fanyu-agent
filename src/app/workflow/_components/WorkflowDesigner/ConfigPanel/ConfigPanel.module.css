@@ -24,6 +24,12 @@
   color: var(--fanyu-color-text-secondary, #8c8c8c);
 }
 
+.locked,
+.locked * {
+  pointer-events: none;
+  user-select: none;
+}
+
 .row {
   display: flex;
   gap: 8px;

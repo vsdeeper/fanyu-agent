@@ -9,6 +9,7 @@ import {
 } from '../_shared/constants';
 import { parseWorkflowName } from '../_shared/parse-graph';
 import { createWorkflow, listWorkflows, WorkflowNameConflictError } from './store';
+import { presentWorkflowDetail, presentWorkflowList } from './present';
 
 /** 从查询串读取名称关键字。空串视为不筛选；超长返回失败原因。 */
 export function parseWorkflowListName(
@@ -25,7 +26,7 @@ export function handleListWorkflows(req: Request): Response {
   const parsed = parseWorkflowListName(req.url);
   if (!parsed.ok) return jsonFail(ApiErrorCode.INVALID_PARAMS, parsed.message, 400);
   try {
-    return jsonOk({ items: listWorkflows(parsed.name) });
+    return jsonOk({ items: presentWorkflowList(listWorkflows(parsed.name)) });
   } catch (err) {
     console.error('[workflow] list failed', err);
     return jsonFail(ApiErrorCode.INTERNAL_ERROR, SERVICE_UNAVAILABLE_MESSAGE, 500);
@@ -52,7 +53,7 @@ export async function handleCreateWorkflow(req: Request): Promise<Response> {
   }
 
   try {
-    return jsonOk(createWorkflow(name));
+    return jsonOk(presentWorkflowDetail(createWorkflow(name)));
   } catch (err) {
     if (err instanceof WorkflowNameConflictError) {
       return jsonFail(ApiErrorCode.WORKFLOW_NAME_CONFLICT, WORKFLOW_NAME_CONFLICT_MESSAGE, 409);

@@ -1,0 +1,33 @@
+.choice {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--fanyu-color-border-secondary, #f0f0f0);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.choiceOn {
+  border-color: var(--fanyu-color-primary);
+}
+
+.choiceTitle {
+  font-weight: 600;
+}
+
+.choiceDetail {
+  color: var(--fanyu-color-text-secondary);
+  white-space: pre-wrap;
+}
+
+.actions {
+  margin-top: 8px;
+}
+
+.error {
+  color: var(--fanyu-color-error, #ff4d4f);
+}

@@ -15,7 +15,7 @@ import { ArrowLeftOutlined } from '@ant-design/icons';
 import { App, Button, Layout, Spin, Typography } from 'antd';
 import { hasApproximatePlace } from '@/app/api/geo/_shared/place';
 import type { UserLocation } from '@/app/api/geo/_shared/types';
-import { ELSE_HANDLE } from '@/app/api/workflow/_shared/constants';
+import { ELSE_HANDLE, WORKFLOW_BOUND_MESSAGE } from '@/app/api/workflow/_shared/constants';
 import { findRunConfigIssue, reachableNeedsLocation } from '@/app/api/workflow/_shared/run-config';
 import {
   createConditionNode,
@@ -80,6 +80,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   const [viewport, setViewport] = useState<WorkflowViewport>({ x: 0, y: 0, zoom: 1 });
   const [direction, setDirection] = useState<WorkflowDirection>('horizontal');
   const [interactive, setInteractive] = useState(true);
+  const [bound, setBound] = useState(false);
   const [loadedId, setLoadedId] = useState<string | null>(null);
   const [fitToken, setFitToken] = useState(0);
   const [layoutNonce, setLayoutNonce] = useState(0);
@@ -89,6 +90,8 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   const [starting, setStarting] = useState(false);
   const startingRef = useRef(false);
   const saveLockRef = useRef(false);
+  const boundRef = useRef(false);
+  const savedWorkflowRef = useRef<LiveWorkflow | null>(null);
   const rememberRef = useRef<(snapshot: string) => void>(() => {});
   const fitBaseRef = useRef<{ name: string; graph: WorkflowGraph } | null>(null);
   const nameRef = useRef('');
@@ -135,6 +138,9 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         setViewport(nextViewport);
         setDirection(nextDirection);
         setInteractive(nextInteractive);
+        boundRef.current = detail.bound;
+        setBound(detail.bound);
+        savedWorkflowRef.current = { name: detail.name, graph: detail.graph };
         rememberRef.current(workflowContentSnapshot(detail.name, detail.graph));
         if (!detail.graph.viewport) {
           fitBaseRef.current = { name: detail.name, graph: detail.graph };
@@ -238,6 +244,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   );
 
   const toggleDirection = useCallback(() => {
+    if (boundRef.current) return;
     const next: WorkflowDirection = direction === 'horizontal' ? 'vertical' : 'horizontal';
     setDirection(next);
     setNodes((current) => {
@@ -256,6 +263,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
 
   const addNode = useCallback(
     (kind: PaletteKind, position = { x: 280 + nodes.length * 16, y: 80 + nodes.length * 16 }) => {
+      if (boundRef.current) return;
       const created =
         kind === 'llm'
           ? createLlmNode(position)
@@ -268,7 +276,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   );
 
   const updateSelected = (data: WorkflowNodeData) => {
-    if (!selected) return;
+    if (boundRef.current || !selected) return;
     setNodes((current) =>
       current.map((node) => (node.id === selected.id ? { ...node, data } : node)),
     );
@@ -288,6 +296,10 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
    * 定时保存往返期间画布又变了，就不把本地节点盖回响应。
    */
   const persist = async (mode: 'manual' | 'auto'): Promise<string | null> => {
+    if (boundRef.current) {
+      if (mode === 'manual') message.warning(WORKFLOW_BOUND_MESSAGE);
+      return null;
+    }
     if (saveLockRef.current) return null;
     const parsedName = parseWorkflowName(name);
     if (!parsedName.ok) {
@@ -343,7 +355,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   };
 
   const { remember } = useWorkflowAutosave({
-    enabled: loadedId === workflowId && !loading && !missing,
+    enabled: loadedId === workflowId && !loading && !missing && !bound,
     snapshot,
     save: () => persist('auto'),
   });
@@ -407,6 +419,9 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     graph,
   });
 
+  const runPayload = (): LiveWorkflow =>
+    boundRef.current && savedWorkflowRef.current ? savedWorkflowRef.current : liveWorkflow();
+
   const run = async (nextInputs: Record<string, string>) => {
     setInputs(nextInputs);
     const issue = findRunConfigIssue(nodes, edges);
@@ -430,7 +445,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         workflowId,
         nextInputs,
         providerConfigs,
-        liveWorkflow(),
+        runPayload(),
         userLocation,
       );
       if (accepted) rememberRef.current(sent);
@@ -453,7 +468,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
       if (hasApproximatePlace(location)) userLocation = location;
     }
     const sent = snapshot;
-    const accepted = await runner.resume(confirm, providerConfigs, liveWorkflow(), userLocation);
+    const accepted = await runner.resume(confirm, providerConfigs, runPayload(), userLocation);
     if (accepted) rememberRef.current(sent);
   };
 
@@ -488,8 +503,17 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         <Typography.Text className={styles.name} ellipsis={{ tooltip: name }}>
           {name}
         </Typography.Text>
+        {bound ? (
+          <Typography.Text
+            className={styles.bound}
+            type="warning"
+            ellipsis={{ tooltip: WORKFLOW_BOUND_MESSAGE }}
+          >
+            {WORKFLOW_BOUND_MESSAGE}
+          </Typography.Text>
+        ) : null}
         <div className={styles.headerSpacer} />
-        <Button loading={saving} onClick={() => void persist('manual')}>
+        <Button loading={saving} disabled={bound} onClick={() => void persist('manual')}>
           保存
         </Button>
         <Button type="primary" onClick={() => setSide('run')}>
@@ -498,7 +522,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         <ModeSwitch />
       </Layout.Header>
       <div className={styles.body}>
-        <NodePalette onAdd={(kind) => addNode(kind)} />
+        <NodePalette disabled={bound} onAdd={(kind) => addNode(kind)} />
         <div
           className={styles.canvas}
           onDragOver={(event) => {
@@ -508,6 +532,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           onDrop={(event) => {
             event.preventDefault();
             const kind = event.dataTransfer.getData(PALETTE_MIME);
+            if (boundRef.current) return;
             if (kind !== 'llm' && kind !== 'condition' && kind !== 'confirm') return;
             addNode(kind, screenToFlowPosition({ x: event.clientX, y: event.clientY }));
           }}
@@ -522,12 +547,14 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
                 onNodesChange={onNodesChange}
                 onEdgesChange={onEdgesChange}
                 onBeforeDelete={async ({ nodes: pendingNodes }) => {
+                  if (boundRef.current) return false;
                   if (pendingNodes.length === 0) return true;
                   if (consumeNodeDelete()) return true;
                   requestNodeDeleteConfirm(pendingNodes.map((node) => node.id));
                   return false;
                 }}
                 onConnect={(connection) => {
+                  if (boundRef.current) return;
                   setEdges((current) =>
                     addEdge(
                       {
@@ -542,16 +569,21 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
                 }}
                 isValidConnection={isValidConnection}
                 defaultViewport={viewport}
-                nodesDraggable={interactive}
-                nodesConnectable={interactive}
+                nodesDraggable={!bound && interactive}
+                nodesConnectable={!bound && interactive}
                 elementsSelectable={interactive}
                 colorMode={mode}
                 ariaLabelConfig={FLOW_CONTROL_LABELS}
                 onMoveEnd={(_event, next) => setViewport(next)}
-                deleteKeyCode={['Backspace', 'Delete']}
+                deleteKeyCode={bound ? null : ['Backspace', 'Delete']}
               >
                 <Background />
-                <Controls onInteractiveChange={setInteractive}>
+                <Controls
+                  onInteractiveChange={(value) => {
+                    if (boundRef.current) return;
+                    setInteractive(value);
+                  }}
+                >
                   <LayoutDirectionButton
                     direction={direction}
                     nonce={layoutNonce}
@@ -570,6 +602,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           upstream={upstream}
           onChange={updateSelected}
           errorToken={configError && configError.nodeId === selected?.id ? configError.token : 0}
+          locked={bound}
           run={
             <RunPanel
               variables={variables}

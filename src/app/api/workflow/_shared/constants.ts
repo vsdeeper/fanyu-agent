@@ -47,4 +47,5 @@ export const CONFIRM_NO_CHOICES_MESSAGE = '没有可选项，请调整提示词�
 export const CONFIRM_CHOICE_REQUIRED_MESSAGE = '请选择一项后再继续';
 export const CONFIRM_TEXT_REQUIRED_MESSAGE = '请填写确认内容';
 export const WORKFLOW_NAME_CONFLICT_MESSAGE = '名称已存在';
+export const WORKFLOW_BOUND_MESSAGE = '该工作流已被 AI 工作室绑定，解除绑定后才能修改';
 export const WORKFLOW_SAVE_FAILED_MESSAGE = '保存失败，请稍后重试';

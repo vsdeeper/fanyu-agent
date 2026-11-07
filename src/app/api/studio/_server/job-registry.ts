@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { onProcessSignal } from '@/lib/server/stop-on-signal';
+
 type JobRegistry = {
   controllers: Map<string, AbortController>;
   shutdownInstalled: boolean;
@@ -17,23 +19,15 @@ function getRegistry(): JobRegistry {
  * 进程退出时中止全部运行中作业。
  *
  * Next.js 收到 SIGINT/SIGTERM 后会等 pending 的 `after()` 回调跑完再退出；不中止的话，
- * 一个长作业会把 Ctrl+C 挂住很久。用 `on` 追加监听而非替换 Next 自己的处理器，两边都会跑。
+ * 一个长作业会把 Ctrl+C 挂住很久。监听器与 AI 工作室共用，避免各自挂一个把退出吃掉。
  */
 function installShutdownHook(): void {
   const registry = getRegistry();
   if (registry.shutdownInstalled) return;
   registry.shutdownInstalled = true;
-
-  const onSignal = (signal: NodeJS.Signals) => {
+  onProcessSignal(() => {
     abortAllJobControllers();
-    // 若本进程只有我们这一个监听器，Node 的默认退出行为已被覆盖，需手动补回，否则 Ctrl+C 无效。
-    if (process.listenerCount(signal) === 1) {
-      process.removeListener(signal, onSignal);
-      process.kill(process.pid, signal);
-    }
-  };
-  process.on('SIGINT', onSignal);
-  process.on('SIGTERM', onSignal);
+  });
 }
 
 /** 登记运行中作业的 controller，供取消与退出时中止。 */

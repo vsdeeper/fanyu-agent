@@ -17,6 +17,7 @@ import {
   RUN_NOT_PAUSED_MESSAGE,
   SERVICE_UNAVAILABLE_MESSAGE,
   WORKFLOW_NAME_CONFLICT_MESSAGE,
+  WORKFLOW_BOUND_MESSAGE,
   WORKFLOW_NOT_FOUND_MESSAGE,
 } from '../_shared/constants';
 import {
@@ -39,6 +40,7 @@ import {
   type WorkflowRunRecord,
 } from './runs';
 import { getWorkflow, updateWorkflow, WorkflowNameConflictError } from './store';
+import { WorkflowBoundError } from '@/app/api/ai-studio/_server/bindings';
 
 function parseInputs(raw: unknown): Record<string, string> | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -84,6 +86,12 @@ function acceptLiveGraph(
             WORKFLOW_NAME_CONFLICT_MESSAGE,
             409,
           ),
+        };
+      }
+      if (err instanceof WorkflowBoundError) {
+        return {
+          ok: false,
+          response: jsonFail(ApiErrorCode.WORKFLOW_BOUND, WORKFLOW_BOUND_MESSAGE, 409),
         };
       }
       console.error('[workflow] save live graph failed', err);

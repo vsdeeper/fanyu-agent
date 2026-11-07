@@ -114,6 +114,8 @@ export type WorkflowListItem = {
   id: string;
   name: string;
   updatedAt: string;
+  /** 仍有 AI 工作室绑着这条工作流。 */
+  bound: boolean;
 };
 
 export type WorkflowDetail = {
@@ -122,6 +124,8 @@ export type WorkflowDetail = {
   graph: WorkflowGraph;
   createdAt: string;
   updatedAt: string;
+  /** 仍有 AI 工作室绑着这条工作流。 */
+  bound: boolean;
 };
 
 /** 运行时每个节点的字符串输出。大模型固定用 text 字段。 */

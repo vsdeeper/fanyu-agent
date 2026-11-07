@@ -21,6 +21,11 @@
   flex: 1;
 }
 
+.bound {
+  flex: 1;
+  min-width: 0;
+}
+
 .body {
   flex: 1;
   min-height: 0;

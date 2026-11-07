@@ -1,0 +1,126 @@
+'use client';
+
+import { useState } from 'react';
+import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
+import { App, Button, Card, Empty, Form, Input, Layout, Modal, Table, Typography } from 'antd';
+import ModeSwitch from '@/components/ModeSwitch';
+import { createTaskColumns } from './columns';
+import { BACK_LABEL, CREATE_LABEL, DELETE_TITLE, NAME_LABEL } from './constants';
+import { useAiStudioTaskList } from './hooks/useAiStudioTaskList';
+import styles from './AiStudioTaskList.module.css';
+
+type NameForm = { name: string };
+
+/** 某个 AI 工作室的任务列表。点一行进入使用页。 */
+export default function AiStudioTaskList({ studioId }: { studioId: string }) {
+  const { modal } = App.useApp();
+  const list = useAiStudioTaskList(studioId);
+  const [form] = Form.useForm<NameForm>();
+  const [creating, setCreating] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const close = () => {
+    setCreating(false);
+    form.resetFields();
+  };
+
+  const submit = async () => {
+    const values = await form.validateFields();
+    setSubmitting(true);
+    try {
+      await list.create(values.name.trim());
+    } catch {
+      /* api-client 已提示 */
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const columns = createTaskColumns({
+    onOpen: (item) => list.open(item.id),
+    onDelete: (item) => {
+      modal.confirm({
+        title: DELETE_TITLE,
+        content:
+          item.status === 'running'
+            ? `「${item.name}」正在运行，删除会停止它。确定删除？`
+            : `确定删除「${item.name}」？`,
+        okText: '删除',
+        cancelText: '取消',
+        okButtonProps: { danger: true },
+        onOk: () => list.remove(item.id),
+      });
+    },
+  });
+
+  return (
+    <Layout className={styles.page}>
+      <Layout.Header className={styles.header}>
+        <Button
+          type="text"
+          icon={<ArrowLeftOutlined />}
+          shape="circle"
+          aria-label={BACK_LABEL}
+          onClick={list.back}
+        />
+        <Typography.Title level={5} className={styles.title}>
+          {list.missing ? 'AI 工作室' : list.studioName || '任务'}
+        </Typography.Title>
+        <div className={styles.headerSpacer} />
+        <ModeSwitch />
+      </Layout.Header>
+      <Layout.Content className={styles.content}>
+        {list.missing ? (
+          <Button type="link" onClick={list.back}>
+            AI 工作室不存在，返回
+          </Button>
+        ) : (
+          <Card variant="borderless">
+            <div className={styles.toolbar}>
+              <Button type="primary" onClick={() => setCreating(true)}>
+                {CREATE_LABEL}
+              </Button>
+              <Button
+                type="text"
+                icon={<ReloadOutlined />}
+                aria-label="刷新"
+                onClick={() => void list.reload()}
+              />
+            </div>
+            <Table
+              rowKey="id"
+              loading={list.loading}
+              columns={columns}
+              dataSource={list.items}
+              pagination={false}
+              locale={{ emptyText: <Empty description="还没有任务" /> }}
+              onRow={(item) => ({
+                onClick: () => list.open(item.id),
+              })}
+            />
+          </Card>
+        )}
+      </Layout.Content>
+      <Modal
+        title={CREATE_LABEL}
+        open={creating}
+        confirmLoading={submitting}
+        okText="创建"
+        cancelText="取消"
+        destroyOnHidden
+        onCancel={close}
+        onOk={() => void submit()}
+      >
+        <Form form={form} layout="vertical" preserve={false} clearOnDestroy>
+          <Form.Item
+            name="name"
+            label={NAME_LABEL}
+            rules={[{ required: true, whitespace: true, message: '请填写名称' }]}
+          >
+            <Input maxLength={40} />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </Layout>
+  );
+}

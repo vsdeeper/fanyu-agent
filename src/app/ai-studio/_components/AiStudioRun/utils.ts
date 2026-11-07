@@ -1,0 +1,136 @@
+import { ELSE_HANDLE, LLM_OUTPUT_FIELD } from '@/app/api/workflow/_shared/constants';
+import {
+  parseWorkflowChoices,
+  readIncomingChoiceText,
+  type WorkflowChoice,
+} from '@/app/api/workflow/_shared/choices';
+import type { ConfirmMode, WorkflowNode } from '@/app/api/workflow/_shared/types';
+import type { AiStudioTaskDetail } from '@/app/api/ai-studio/_shared/types';
+
+export type RunStepModel = {
+  nodeId: string;
+  title: string;
+  status: 'wait' | 'process' | 'finish';
+  text: string;
+  confirm: {
+    mode: ConfirmMode;
+    choices: WorkflowChoice[];
+    savedText: string;
+  } | null;
+};
+
+function nodeMap(detail: AiStudioTaskDetail): Map<string, WorkflowNode> {
+  return new Map(detail.graph.nodes.map((node) => [node.id, node]));
+}
+
+/**
+ * 从开始节点顺着连线列出全部节点。
+ * 没连上的节点补在后面，这样还没运行时也能看到整张工作流。
+ */
+function orderedNodeIds(detail: AiStudioTaskDetail): string[] {
+  const present = new Set(detail.graph.nodes.map((node) => node.id));
+  const outgoing = new Map<string, string[]>();
+  for (const edge of detail.graph.edges) {
+    if (!present.has(edge.source) || !present.has(edge.target)) continue;
+    const list = outgoing.get(edge.source) ?? [];
+    list.push(edge.target);
+    outgoing.set(edge.source, list);
+  }
+  const start = detail.graph.nodes.find((node) => node.data.kind === 'start');
+  const ordered: string[] = [];
+  const seen = new Set<string>();
+  const queue = start ? [start.id] : [];
+  while (queue.length > 0) {
+    const id = queue.shift();
+    if (!id || seen.has(id) || !present.has(id)) continue;
+    seen.add(id);
+    ordered.push(id);
+    for (const target of outgoing.get(id) ?? []) queue.push(target);
+  }
+  for (const node of detail.graph.nodes) {
+    if (!seen.has(node.id)) ordered.push(node.id);
+  }
+  return ordered;
+}
+
+function stepStatus(detail: AiStudioTaskDetail, nodeId: string): RunStepModel['status'] {
+  if (detail.activeNodeId === nodeId || detail.paused?.nodeId === nodeId) return 'process';
+  if (detail.nodeOutputs[nodeId]) return 'finish';
+  return 'wait';
+}
+
+function conditionText(node: WorkflowNode, handle: string): string {
+  if (node.data.kind !== 'condition') return '';
+  if (handle === ELSE_HANDLE) return '其他';
+  const index = node.data.cases.findIndex((item) => item.id === handle);
+  return index >= 0 ? `条件 ${index + 1}` : '分支';
+}
+
+function stepText(detail: AiStudioTaskDetail, node: WorkflowNode, active: boolean): string {
+  const outputs = detail.nodeOutputs[node.id];
+  if (node.data.kind === 'start') {
+    const fields = outputs ?? {};
+    return node.data.variables
+      .map((variable) => `${variable.name}：${fields[variable.name] ?? ''}`)
+      .join('\n');
+  }
+  if (node.data.kind === 'llm') {
+    if (active && detail.activeText) return detail.activeText;
+    return outputs?.[LLM_OUTPUT_FIELD] ?? '';
+  }
+  if (node.data.kind === 'condition') return conditionText(node, outputs?.branch ?? '');
+  if (node.data.kind === 'end') {
+    return node.data.outputs
+      .map((item) => `${item.name}\n${outputs?.[item.name] ?? ''}`)
+      .join('\n\n');
+  }
+  return '';
+}
+
+function confirmOf(detail: AiStudioTaskDetail, node: WorkflowNode): RunStepModel['confirm'] {
+  if (node.data.kind !== 'confirm') return null;
+  const saved = detail.nodeOutputs[node.id]?.[LLM_OUTPUT_FIELD] ?? '';
+  if (detail.paused?.nodeId === node.id) {
+    return {
+      mode: detail.paused.mode,
+      choices: detail.paused.choices,
+      savedText: saved || (detail.paused.mode === 'text' ? detail.paused.preview : ''),
+    };
+  }
+  const incoming = readIncomingChoiceText(detail.graph, node.id, detail.nodeOutputs);
+  return {
+    mode: node.data.mode,
+    choices: node.data.mode === 'choice' ? parseWorkflowChoices(incoming) : [],
+    savedText: saved,
+  };
+}
+
+/**
+ * 把绑定工作流的全部节点画成步骤。
+ * 还没走到的节点只显示标题；已完成的产出一次列出，不从第一步重播。
+ */
+export function buildRunSteps(detail: AiStudioTaskDetail): RunStepModel[] {
+  const nodes = nodeMap(detail);
+  return orderedNodeIds(detail).flatMap((nodeId) => {
+    const node = nodes.get(nodeId);
+    if (!node) return [];
+    const status = stepStatus(detail, nodeId);
+    const reached = status !== 'wait';
+    return [
+      {
+        nodeId,
+        title: node.data.title,
+        status,
+        text: reached ? stepText(detail, node, detail.activeNodeId === nodeId) : '',
+        confirm: reached ? confirmOf(detail, node) : null,
+      },
+    ];
+  });
+}
+
+/** 开始节点的变量。没有开始节点时返回空。 */
+export function startVariablesOf(detail: AiStudioTaskDetail) {
+  const start = detail.graph.nodes.find((node) => node.data.kind === 'start');
+  if (!start || start.data.kind !== 'start') return [];
+  return start.data.variables;
+}

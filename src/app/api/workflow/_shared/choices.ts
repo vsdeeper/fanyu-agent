@@ -87,6 +87,15 @@ export function parseWorkflowChoices(text: string): WorkflowChoice[] {
   return [];
 }
 
+/**
+ * 提示词要求给出可选项，但正文里还没有能点的项。
+ * 大模型常把调研写完就停，确认卡会空着；调用方可以再要一次 JSON。
+ */
+export function workflowChoicesMissing(system: string, text: string): boolean {
+  if (!system.includes('options 给出')) return false;
+  return parseWorkflowChoices(text).length === 0;
+}
+
 /** 去掉只给确认卡用的选项 JSON，留下给用户看、也传给下游模型的正文。 */
 export function stripWorkflowChoices(text: string): string {
   const span = optionsSpan(text);
