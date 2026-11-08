@@ -24,7 +24,7 @@
 
 ### 项目概述
 
-基于 **Next.js App Router + TypeScript + Vercel AI SDK + @ant-design/x** 的 AI 对话前端脚手架。样式使用 CSS Modules / Ant Design（**不使用 Tailwind**）。
+基于 **Next.js App Router + TypeScript + Vercel AI SDK + @ant-design/x** 的 AI 对话前端脚手架。样式使用 CSS Modules / Ant Design。
 
 | 项        | 值                                 |
 | --------- | ---------------------------------- |
@@ -439,7 +439,7 @@ Button/
 ### 通用
 
 - 对话、注释、提交说明默认中文简体
-- **不引入 Tailwind**；样式用 CSS Modules + Ant Design / Ant Design X
+- 样式用 CSS Modules + Ant Design / Ant Design X
 - 目录落点遵循上文「目录与分层约定」（组件 / Hook / 常量 / App Router）
 - App Router 下避免 `Bubble.List` 点号子组件，改从独立路径导入（如 `@ant-design/x/es/bubble/BubbleList`）
 - 改完对改动文件执行格式化；提交前由 lint-staged 检查
