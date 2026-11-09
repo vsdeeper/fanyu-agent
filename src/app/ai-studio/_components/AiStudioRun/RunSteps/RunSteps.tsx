@@ -3,6 +3,7 @@ import type { AiStudioTaskDetail } from '@/app/api/ai-studio/_shared/types';
 import { EMPTY_STEPS, RUNNING_HINT } from '../constants';
 import { buildRunSteps } from '../utils';
 import ConfirmStep from './ConfirmStep/ConfirmStep';
+import StepMarkdown from './StepMarkdown/StepMarkdown';
 import styles from './RunSteps.module.css';
 
 type RunStepsProps = {
@@ -46,6 +47,8 @@ export default function RunSteps({ detail, busy, onResume }: RunStepsProps) {
             running={running || busy}
             onResume={onResume}
           />
+        ) : step.markdown && step.text ? (
+          <StepMarkdown content={step.text} streaming={step.streaming} />
         ) : step.text || step.status === 'process' ? (
           <p className={styles.output}>
             {step.text || (step.status === 'process' ? RUNNING_HINT : '')}

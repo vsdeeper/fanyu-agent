@@ -2,6 +2,7 @@ import { ELSE_HANDLE, LLM_OUTPUT_FIELD } from '@/app/api/workflow/_shared/consta
 import {
   parseWorkflowChoices,
   readIncomingChoiceText,
+  stripWorkflowChoices,
   type WorkflowChoice,
 } from '@/app/api/workflow/_shared/choices';
 import type { ConfirmMode, WorkflowNode } from '@/app/api/workflow/_shared/types';
@@ -12,6 +13,10 @@ export type RunStepModel = {
   title: string;
   status: 'wait' | 'process' | 'finish';
   text: string;
+  /** 大模型、结束节点的正文用 Markdown 渲染。 */
+  markdown: boolean;
+  /** 正文还在增长，交给 XMarkdown 按流式排版。 */
+  streaming: boolean;
   confirm: {
     mode: ConfirmMode;
     choices: WorkflowChoice[];
@@ -75,8 +80,10 @@ function stepText(detail: AiStudioTaskDetail, node: WorkflowNode, active: boolea
       .join('\n');
   }
   if (node.data.kind === 'llm') {
-    if (active && detail.activeText) return detail.activeText;
-    return outputs?.[LLM_OUTPUT_FIELD] ?? '';
+    // 落库正文已去掉选项 JSON；进行中的 activeText 还带着，渲染前同样去掉。
+    const raw =
+      active && detail.activeText ? detail.activeText : (outputs?.[LLM_OUTPUT_FIELD] ?? '');
+    return stripWorkflowChoices(raw);
   }
   if (node.data.kind === 'condition') return conditionText(node, outputs?.branch ?? '');
   if (node.data.kind === 'end') {
@@ -116,12 +123,15 @@ export function buildRunSteps(detail: AiStudioTaskDetail): RunStepModel[] {
     if (!node) return [];
     const status = stepStatus(detail, nodeId);
     const reached = status !== 'wait';
+    const active = detail.status === 'running' && detail.activeNodeId === nodeId;
     return [
       {
         nodeId,
         title: node.data.title,
         status,
-        text: reached ? stepText(detail, node, detail.activeNodeId === nodeId) : '',
+        text: reached ? stepText(detail, node, active) : '',
+        markdown: node.data.kind === 'llm' || node.data.kind === 'end',
+        streaming: active && node.data.kind === 'llm' && Boolean(detail.activeText),
         confirm: reached ? confirmOf(detail, node) : null,
       },
     ];
