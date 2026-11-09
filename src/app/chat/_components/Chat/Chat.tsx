@@ -13,7 +13,7 @@ import AiBubbleFooter from './AiBubbleFooter';
 import ChatSender from './ChatSender';
 import MessageCopyButton from './MessageCopyButton';
 import UserBubbleContent from './UserBubbleContent';
-import UserMessageAnchor, { type UserMessageAnchorHandle } from './UserMessageAnchor';
+import UserMessageAnchor from './UserMessageAnchor';
 import styles from './Chat.module.css';
 import { AWAITING_ASSISTANT_BUBBLE_KEY, bubbleRole, CHAT_ROOT_ATTR } from './constants';
 import { getPartsText, isMessageStopped, isNearBottom, submitChatMessage } from './utils';
@@ -36,7 +36,6 @@ export default function Chat({ chat, isDraft = false, onFirstMessageSent }: Chat
   const chatRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<BubbleListRef>(null);
-  const anchorRef = useRef<UserMessageAnchorHandle>(null);
   const sentOnceRef = useRef(false);
 
   const { messages, sendMessage, status, stop } = useChat({
@@ -161,7 +160,6 @@ export default function Chat({ chat, isDraft = false, onFirstMessageSent }: Chat
     files?: FileList;
     settings: ModelRuntimeSettings;
   }) => {
-    anchorRef.current?.clearSpacer();
     submitChatMessage({
       text,
       files,
@@ -205,7 +203,6 @@ export default function Chat({ chat, isDraft = false, onFirstMessageSent }: Chat
                 icon={<DownOutlined />}
                 aria-label="滚动到底部"
                 onClick={() => {
-                  anchorRef.current?.clearSpacer();
                   listRef.current?.scrollTo({ top: 'bottom', behavior: 'smooth' });
                   setShowScrollBottom(false);
                 }}
@@ -220,12 +217,7 @@ export default function Chat({ chat, isDraft = false, onFirstMessageSent }: Chat
               内容由 AI 生成，请仔细甄别
             </Typography.Text>
           </div>
-          <UserMessageAnchor
-            ref={anchorRef}
-            messages={messages}
-            chatRef={chatRef}
-            composerRef={composerRef}
-          />
+          <UserMessageAnchor messages={messages} composerRef={composerRef} />
         </>
       ) : (
         <div className={styles.emptyStage}>
