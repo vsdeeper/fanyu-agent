@@ -1,11 +1,4 @@
-import {
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type Ref,
-  type RefObject,
-} from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { UIMessage } from 'ai';
 import { TICK_RAIL_SHORT_LEAD } from './constants';
 import { useShortViewport } from './hooks/useShortViewport';
@@ -13,15 +6,8 @@ import { useUserMessageAnchor } from './hooks/useUserMessageAnchor';
 import { easeTickRailScroll, resolveTickRailScrollTop, tickRailScrollDuration } from './utils';
 import styles from './UserMessageAnchor.module.css';
 
-export type UserMessageAnchorHandle = {
-  /** 去掉为滚到上沿临时加的底部空白。回到底部或发送前调用 */
-  clearSpacer: () => void;
-};
-
 type UserMessageAnchorProps = {
-  ref?: Ref<UserMessageAnchorHandle>;
   messages: readonly UIMessage[];
-  chatRef: RefObject<HTMLDivElement | null>;
   composerRef: RefObject<HTMLDivElement | null>;
 };
 
@@ -31,15 +17,9 @@ type UserMessageAnchorProps = {
  * 收起时高亮贴在可视区首尾，会让出一条，把相邻刻度露出来。
  * 矮屏改为高亮留在上方，后面的刻度向下铺开。切换和滚动都带过渡。
  */
-export default function UserMessageAnchor({
-  ref,
-  messages,
-  chatRef,
-  composerRef,
-}: UserMessageAnchorProps) {
-  const { items, activeId, scrollToId, clearSpacer } = useUserMessageAnchor({
+export default function UserMessageAnchor({ messages, composerRef }: UserMessageAnchorProps) {
+  const { items, activeId, scrollToId } = useUserMessageAnchor({
     messages,
-    chatRef,
     composerRef,
   });
   const [hover, setHover] = useState(false);
@@ -50,8 +30,6 @@ export default function UserMessageAnchor({
   const positionedRef = useRef(false);
   const activeIndex = activeId == null ? -1 : items.findIndex((item) => item.id === activeId);
   const shortViewport = useShortViewport();
-
-  useImperativeHandle(ref, () => ({ clearSpacer }), [clearSpacer]);
 
   useLayoutEffect(() => {
     if (expanded || activeIndex < 0) return;

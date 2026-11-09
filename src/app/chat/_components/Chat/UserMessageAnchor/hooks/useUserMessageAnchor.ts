@@ -1,8 +1,6 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState, type RefObject } from 'react';
 import type { UIMessage } from 'ai';
 import { CHAT_ROOT_ATTR, USER_MESSAGE_ANCHOR_ATTR } from '../../constants';
-import { isNearBottom } from '../../utils';
-import { ANCHOR_SCROLL_SPACER_VAR } from '../constants';
 import {
   buildUserMessageAnchorItems,
   resolveActiveAnchorIndex,
@@ -12,60 +10,35 @@ import {
 
 type UseUserMessageAnchorParams = {
   messages: readonly UIMessage[];
-  chatRef: RefObject<HTMLDivElement | null>;
   composerRef: RefObject<HTMLDivElement | null>;
 };
 
 /**
  * 用户消息锚点的列表、当前阅读条，以及滚到某一条。
  * 消息列表是倒序滚动，按气泡相对视口的位移改 scrollTop。
- * 贴底时末尾几条抬不到上沿，就临时加底部空白；贴底或点「回到底部」时清掉。
+ * 下面的内容不够把这条抬到上沿时，停在列表底，不补底部空白。
  */
-export function useUserMessageAnchor({
-  messages,
-  chatRef,
-  composerRef,
-}: UseUserMessageAnchorParams): {
+export function useUserMessageAnchor({ messages, composerRef }: UseUserMessageAnchorParams): {
   items: UserMessageAnchorItem[];
   activeId: string | null;
   scrollToId: (id: string) => void;
-  clearSpacer: () => void;
 } {
   const items = useMemo(() => buildUserMessageAnchorItems(messages), [messages]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const anchoringRef = useRef(false);
-
-  const clearSpacer = useCallback(() => {
-    const chatEl = chatRoot(chatRef.current);
-    if (!chatEl || readSpacer(chatEl) === 0) return;
-    writeSpacer(chatEl, 0);
-  }, [chatRef]);
 
   const scrollToId = useCallback(
     (id: string) => {
       const scrollBox = findScrollBox();
-      const chatEl = chatRoot(chatRef.current);
       const bubble = scrollBox ? findUserBubble(scrollBox, id) : null;
-      if (!scrollBox || !chatEl || !bubble) return;
+      if (!scrollBox || !bubble) return;
 
-      anchoringRef.current = true;
       const composerHeight = composerRef.current?.offsetHeight ?? 0;
-      let plan = planScroll(scrollBox, bubble, composerHeight);
-      if (plan.extraSpacer > 0) {
-        writeSpacer(chatEl, readSpacer(chatEl) + plan.extraSpacer);
-        void scrollBox.scrollHeight;
-        plan = planScroll(scrollBox, bubble, composerHeight);
-      }
-      scrollBox.scrollTo({ top: plan.scrollTop, behavior: 'smooth' });
-
-      const stop = () => {
-        anchoringRef.current = false;
-        scrollBox.removeEventListener('scrollend', stop);
-      };
-      scrollBox.addEventListener('scrollend', stop);
-      window.setTimeout(stop, 900);
+      scrollBox.scrollTo({
+        top: planScroll(scrollBox, bubble, composerHeight),
+        behavior: 'smooth',
+      });
     },
-    [chatRef, composerRef],
+    [composerRef],
   );
 
   useLayoutEffect(() => {
@@ -84,11 +57,6 @@ export function useUserMessageAnchor({
       const index = resolveActiveAnchorIndex(located.spans, viewTop, viewBottom);
       const next = index >= 0 ? (located.ids[index] ?? null) : null;
       setActiveId((prev) => (prev === next ? prev : next));
-
-      const chatEl = chatRoot(chatRef.current);
-      if (chatEl && !anchoringRef.current && readSpacer(chatEl) > 0 && isNearBottom(scrollBox)) {
-        writeSpacer(chatEl, 0);
-      }
     };
 
     const schedule = () => {
@@ -122,9 +90,9 @@ export function useUserMessageAnchor({
       bound.box?.removeEventListener('scroll', schedule);
       observer.disconnect();
     };
-  }, [chatRef, composerRef]);
+  }, [composerRef]);
 
-  return { items, activeId, scrollToId, clearSpacer };
+  return { items, activeId, scrollToId };
 }
 
 function planScroll(scrollBox: HTMLElement, bubble: HTMLElement, composerHeight: number) {
@@ -178,18 +146,4 @@ function findUserBubble(scrollBox: HTMLElement, id: string): HTMLElement | null 
   if (!(node instanceof HTMLElement)) return null;
   const bubble = node.closest('.ant-bubble');
   return bubble instanceof HTMLElement ? bubble : node;
-}
-
-function readSpacer(chatEl: HTMLElement): number {
-  const raw = chatEl.style.getPropertyValue(ANCHOR_SCROLL_SPACER_VAR);
-  const value = Number.parseFloat(raw);
-  return Number.isFinite(value) ? value : 0;
-}
-
-function writeSpacer(chatEl: HTMLElement, px: number): void {
-  if (px <= 0) {
-    chatEl.style.removeProperty(ANCHOR_SCROLL_SPACER_VAR);
-    return;
-  }
-  chatEl.style.setProperty(ANCHOR_SCROLL_SPACER_VAR, `${px}px`);
 }

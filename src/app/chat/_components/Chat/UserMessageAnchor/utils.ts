@@ -161,24 +161,18 @@ function clampTickRailScroll(value: number, maxScroll: number): number {
 /**
  * 把用户消息滚到可视区上沿附近。
  * 倒序容器里减小 scrollTop 会让内容下移，因此目标是 scrollTop + 气泡偏移 - 顶距。
- * 结果大于 0 时说明已经贴底、消息还在下半区，需要补底部空白才能抬到上沿；
- * 小于最小 scrollTop 时同样补空白。extraSpacer 为 0 时 scrollTop 可直接使用。
+ * 目标超出可滚范围时夹到边界，不扩大滚动内容。
  * 消息放得下时缩小顶距，避免底边被输入区挡住；高于可视区时仍贴上沿。
  */
-export function resolveAnchorScrollTop(metrics: AnchorScrollMetrics): {
-  scrollTop: number;
-  extraSpacer: number;
-} {
+export function resolveAnchorScrollTop(metrics: AnchorScrollMetrics): number {
   const gap = resolveFittingTopGap(metrics);
   const unclamped = metrics.scrollTop + metrics.elementOffset - gap;
   const min = Math.min(0, metrics.clientHeight - metrics.scrollHeight);
-  if (unclamped > 0) {
-    return { scrollTop: 0, extraSpacer: Math.ceil(unclamped) };
-  }
-  if (unclamped < min) {
-    return { scrollTop: min, extraSpacer: Math.ceil(min - unclamped) };
-  }
-  return { scrollTop: unclamped, extraSpacer: 0 };
+  // 修复：末尾几条下面没有足够内容时，旧逻辑补底部空白才能贴上沿，贴底会多出一块空。
+  // 可滚范围不够就停在边界。
+  if (unclamped > 0) return 0;
+  if (unclamped < min) return min;
+  return unclamped;
 }
 
 /** 贴顶间距；消息较短且会被输入区挡住时缩小，使底边刚好落在输入区之上 */

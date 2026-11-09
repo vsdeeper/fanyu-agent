@@ -280,7 +280,7 @@ describe('resolveAnchorScrollTop', () => {
         elementHeight: 126,
         composerHeight: 166,
       }),
-    ).toEqual({ scrollTop: -49194, extraSpacer: 0 });
+    ).toBe(-49194);
   });
 
   it('贴顶会被输入区挡住时缩小顶距', () => {
@@ -295,10 +295,10 @@ describe('resolveAnchorScrollTop', () => {
         topGap: 16,
         bottomGap: 12,
       }),
-    ).toEqual({ scrollTop: -128, extraSpacer: 0 });
+    ).toBe(-128);
   });
 
-  it('贴底且消息在下半区时，补空白才能抬到上沿', () => {
+  it('下面的内容不够高时停在贴底，不补空白', () => {
     expect(
       resolveAnchorScrollTop({
         scrollTop: 0,
@@ -310,6 +310,21 @@ describe('resolveAnchorScrollTop', () => {
         topGap: 16,
         bottomGap: 12,
       }),
-    ).toEqual({ scrollTop: 0, extraSpacer: 384 });
+    ).toBe(0);
+  });
+
+  it('向上超出可滚范围时停在最上，不补空白', () => {
+    expect(
+      resolveAnchorScrollTop({
+        scrollTop: -1400,
+        scrollHeight: 2000,
+        clientHeight: 600,
+        elementOffset: 0,
+        elementHeight: 40,
+        composerHeight: 0,
+        topGap: 16,
+        bottomGap: 12,
+      }),
+    ).toBe(-1400);
   });
 });

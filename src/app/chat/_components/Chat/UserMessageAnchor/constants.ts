@@ -5,12 +5,6 @@ export const USER_ANCHOR_TOP_GAP = 16;
 export const USER_ANCHOR_BOTTOM_GAP = 12;
 
 /**
- * 写在对话根节点上。消息列表 padding-bottom 会加上它，
- * 这样任意一条用户消息都能滚到上沿，而平时贴底仍只留输入区高度。
- */
-export const ANCHOR_SCROLL_SPACER_VAR = '--anchor-scroll-spacer';
-
-/**
  * 高亮刻度贴在锚点可视区第一条或最后一条时，向该侧再露出的相邻条数。
  * 只把高亮行滚进视口时，它会停在边缘，滚动对话也看不出前面或后面还有刻度。
  */
