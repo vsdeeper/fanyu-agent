@@ -99,6 +99,7 @@ export default function Chat({ chat, isDraft = false, onFirstMessageSent }: Chat
         footer: isAi ? (
           <AiBubbleFooter
             messageId={message.id}
+            chatId={isDraft ? undefined : id}
             text={text}
             streaming={streaming}
             stopped={stopped}
@@ -129,7 +130,7 @@ export default function Chat({ chat, isDraft = false, onFirstMessageSent }: Chat
     }
 
     return items;
-  }, [messages, status]);
+  }, [messages, status, id, isDraft]);
 
   const hasMessages = messages.length > 0;
 

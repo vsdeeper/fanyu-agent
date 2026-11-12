@@ -7,4 +7,5 @@ export {
   STUDIO_PATH,
   WORKFLOW_PATH,
   AI_STUDIO_PATH,
+  KNOWLEDGE_PATH,
 } from '@/components/AppLayout/constants';

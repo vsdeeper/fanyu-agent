@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
  * 手动镜像同步数据目录（本地 data ↔ 云盘 data）。
- * 目录里有 chats、studio、应用库快照、local-config.json。
- * push：本地 → 云盘。应用库写成新的 app-YYYYMMDD-HHmm.db，不覆盖已有文件。
- * pull：云盘上最新一份快照 → 本地 app.db。没有快照时仍用云盘上的 app.db。
+ * 目录里有 chats、studio、knowledge 附件、应用库与知识库快照、local-config.json。
+ * push：本地 → 云盘。app.db 写成新的 app-YYYYMMDD-HHmm.db，knowledge.db 写成
+ *   knowledge/knowledge-YYYYMMDD-HHmm.db（目录与本地一致），不覆盖已有文件；之后每类只留最近 3 份。
+ * pull：云盘上各自最新一份快照 → 本地 app.db、knowledge/knowledge.db。
+ *   没有快照时仍用云盘上旧位置的 app.db、knowledge/knowledge.db。
  * local-config.json 里的云盘路径与本机配置一致；pull 把云盘上的云盘路径写回本机。
  * --yes：跳过 pull 确认与风险中止（风险清单仍会打印）
  */
@@ -57,27 +59,32 @@ function appDbPath(dataDir) {
   return join(dataDir, 'app.db');
 }
 
-/** 快照文件名。分钟名 app-YYYYMMDD-HHmm.db；同一分钟再推则带秒。 */
-const SNAPSHOT_NAME = /^app-(\d{8})-(\d{4})(\d{2})?(?:-(\d+))?\.db$/;
+/** 云盘上每类库保留的快照份数，push 后删掉更早的 */
+const SNAPSHOT_KEEP = 3;
+
+/** 快照文件名。分钟名 {prefix}-YYYYMMDD-HHmm.db；同一分钟再推则带秒。 */
+function snapshotPattern(prefix) {
+  return new RegExp(`^${prefix}-(\\d{8})-(\\d{4})(\\d{2})?(?:-(\\d+))?\\.db$`);
+}
 
 /**
  * 把时间格式化成快照文件名。用本地时区，与资源管理器里看到的时间一致。
  * withSeconds 为真时带秒，用来避开同一分钟里已经存在的文件。
  */
-export function snapshotFileName(date, withSeconds = false) {
+export function snapshotFileName(date, withSeconds = false, prefix = 'app') {
   const pad = (value) => String(value).padStart(2, '0');
   const day = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
   const hm = `${pad(date.getHours())}${pad(date.getMinutes())}`;
   const stamp = withSeconds ? `${hm}${pad(date.getSeconds())}` : hm;
-  return `app-${day}-${stamp}.db`;
+  return `${prefix}-${day}-${stamp}.db`;
 }
 
 /**
- * 快照文件名的排序键。不匹配的名字（app.db、app(1).db）返回 null。
+ * 快照文件名的排序键。不匹配的名字（app.db、app(1).db、别的前缀）返回 null。
  * 缺省的秒和序号补零，使 app-20261106-2000.db 早于带秒或带序号的同分钟文件。
  */
-export function snapshotSortKey(name) {
-  const match = SNAPSHOT_NAME.exec(name);
+export function snapshotSortKey(name, prefix = 'app') {
+  const match = snapshotPattern(prefix).exec(name);
   if (!match) return null;
   const seconds = match[3] ?? '00';
   const serial = (match[4] ?? '0').padStart(4, '0');
@@ -85,11 +92,11 @@ export function snapshotSortKey(name) {
 }
 
 /** 在文件名列表里选最新一份快照。没有则返回 null。 */
-export function pickSnapshotName(names) {
+export function pickSnapshotName(names, prefix = 'app') {
   let best = null;
   let bestKey = '';
   for (const name of names) {
-    const key = snapshotSortKey(name);
+    const key = snapshotSortKey(name, prefix);
     if (key === null || key <= bestKey) continue;
     best = name;
     bestKey = key;
@@ -97,17 +104,27 @@ export function pickSnapshotName(names) {
   return best;
 }
 
+/** 按时间从新到旧排，保留前 keep 份，返回其余要删除的快照文件名。 */
+export function pickPrunableSnapshots(names, prefix = 'app', keep = SNAPSHOT_KEEP) {
+  return names
+    .map((name) => ({ name, key: snapshotSortKey(name, prefix) }))
+    .filter((item) => item.key !== null)
+    .sort((a, b) => (a.key < b.key ? 1 : a.key > b.key ? -1 : 0))
+    .slice(keep)
+    .map((item) => item.name);
+}
+
 /**
  * 为这次推送分配一个还不存在的文件名。
  * 先用分钟精度；占用了再用秒；秒也占用或与分钟名排序键相同（整秒为 0）时加序号。
  * exists 接收文件名，返回该名字是否已占用。
  */
-export function allocateSnapshotName(date, exists) {
-  const minuteName = snapshotFileName(date, false);
+export function allocateSnapshotName(date, exists, prefix = 'app') {
+  const minuteName = snapshotFileName(date, false, prefix);
   if (!exists(minuteName)) return minuteName;
-  const secondName = snapshotFileName(date, true);
-  const secondKey = snapshotSortKey(secondName);
-  const minuteKey = snapshotSortKey(minuteName);
+  const secondName = snapshotFileName(date, true, prefix);
+  const secondKey = snapshotSortKey(secondName, prefix);
+  const minuteKey = snapshotSortKey(minuteName, prefix);
   if (!exists(secondName) && secondKey > minuteKey) return secondName;
   const base = secondName.slice(0, -'.db'.length);
   for (let serial = 2; serial < 100; serial += 1) {
@@ -119,14 +136,34 @@ export function allocateSnapshotName(date, exists) {
 
 /**
  * 云盘上要拉取的库。有快照时用最新一份，忽略 app(1).db 这类冲突副本。
- * 还没有任何快照时，沿用以前推上去的 app.db。
+ * 还没有任何快照时，沿用以前整份复制过去的 app.db、knowledge/knowledge.db。
  */
-function remoteDbPath(remoteData) {
-  if (!existsSync(remoteData)) return null;
-  const snapshot = pickSnapshotName(readdirSync(remoteData));
-  if (snapshot) return join(remoteData, snapshot);
-  const legacy = appDbPath(remoteData);
+function remoteDbPath(remoteData, kind) {
+  const dir = kind.dir(remoteData);
+  if (!existsSync(dir)) return null;
+  const snapshot = pickSnapshotName(readdirSync(dir), kind.prefix);
+  if (snapshot) return join(dir, snapshot);
+  const legacy = kind.local(remoteData);
   return existsSync(legacy) ? legacy : null;
+}
+
+/**
+ * 删掉云盘上超出保留份数的快照，连同 WAL 副档。
+ * 删不掉（云盘客户端占用）只警告：快照已经推上去，不该因此让 push 失败。
+ */
+function pruneRemoteSnapshots(remoteData, kind) {
+  const dir = kind.dir(remoteData);
+  for (const name of pickPrunableSnapshots(readdirSync(dir), kind.prefix)) {
+    const file = join(dir, name);
+    console.log(`删除旧${kind.label}快照: ${file}`);
+    for (const suffix of ['', '-wal', '-shm', '-journal']) {
+      try {
+        removeReplacing(`${file}${suffix}`);
+      } catch (err) {
+        console.warn(`删除失败，下次 push 再试: ${file}${suffix}`, err?.message ?? err);
+      }
+    }
+  }
 }
 
 /** 会话图片和文档目录 */
@@ -139,14 +176,64 @@ function studioDir(dataDir) {
   return join(dataDir, 'studio');
 }
 
+/** 知识库目录：knowledge.db 与附件副本，由 knowledge-engine 读写 */
+function knowledgeDir(dataDir) {
+  return join(dataDir, 'knowledge');
+}
+
+/** 知识库：数据目录下的 knowledge/knowledge.db */
+function knowledgeDbPath(dataDir) {
+  return join(knowledgeDir(dataDir), 'knowledge.db');
+}
+
+/** 库文件可能带的副档：应用库是 WAL，知识库是 DELETE 日志模式的 -journal */
+const DB_SIDECARS = ['-wal', '-shm', '-journal'];
+
+/**
+ * 推成快照的两类库。dir 是库所在目录，云盘上的快照放在对应的同一目录里，与本地布局一致。
+ * required 为假时本地或云盘没有这个库就跳过。
+ */
+const DB_KINDS = [
+  {
+    prefix: 'app',
+    label: '应用库',
+    dir: (dataDir) => dataDir,
+    local: appDbPath,
+    required: true,
+  },
+  {
+    prefix: 'knowledge',
+    label: '知识库',
+    dir: knowledgeDir,
+    local: knowledgeDbPath,
+    required: false,
+  },
+];
+
+/**
+ * knowledge 目录镜像时排除的文件：库本身和云盘上的快照都另外处理，
+ * 镜像碰它们会覆盖或删掉库，或把快照拉进本地。
+ */
+const KNOWLEDGE_MIRROR_EXCLUDE = [
+  'knowledge.db',
+  'knowledge.db-journal',
+  'knowledge-*.db',
+  'knowledge-*.db-*',
+];
+
 /** 这个库文件是否带着 WAL 副档。应用在跑时副档还在，此时换库会丢未合并的写入。 */
 function hasWalFile(dbPath) {
   return existsSync(`${dbPath}-wal`) || existsSync(`${dbPath}-shm`);
 }
 
-/** 应用库摘要（路径、修改时间、大小），供 pull 覆盖前核对两侧差异 */
+/** 知识库是否带着回滚日志。日志还在说明引擎正在写入，或上次写到一半退出。 */
+function hasJournalFile(dbPath) {
+  return existsSync(`${dbPath}-journal`);
+}
+
+/** 库文件摘要（路径、修改时间、大小），供 pull 覆盖前核对两侧差异 */
 function describeDbFile(dbPath) {
-  if (!dbPath || !existsSync(dbPath)) return `${dbPath ?? '应用库'}（不存在）`;
+  if (!dbPath || !existsSync(dbPath)) return `${dbPath ?? '库文件'}（不存在）`;
   const stat = statSync(dbPath);
   return `${dbPath}（${stat.mtime.toLocaleString()}，${(stat.size / 1024 / 1024).toFixed(1)}MB）`;
 }
@@ -248,14 +335,14 @@ function copyFileReplacing(from, to, { stage = false } = {}) {
  * stage 为真时先写临时文件再替换，用于 pull 到本地盘。
  * 源没有副档而目标有时删掉目标副档，避免旧 WAL 套到新库上。
  */
-function copyDbFile(srcDb, destDb, { stage }) {
+function copyDbFile(srcDb, destDb, { stage, label }) {
   if (!srcDb || !existsSync(srcDb)) {
-    console.error(`源应用库不存在: ${srcDb ?? '云盘上没有快照或 app.db'}`);
+    console.error(`源${label}不存在: ${srcDb ?? '云盘上没有快照'}`);
     process.exit(1);
   }
   mkdirSync(dirname(destDb), { recursive: true });
-  console.log(`复制应用库: ${srcDb} → ${destDb}`);
-  for (const suffix of ['', '-wal', '-shm']) {
+  console.log(`复制${label}: ${srcDb} → ${destDb}`);
+  for (const suffix of ['', ...DB_SIDECARS]) {
     const from = `${srcDb}${suffix}`;
     const to = `${destDb}${suffix}`;
     if (existsSync(from)) {
@@ -267,24 +354,31 @@ function copyDbFile(srcDb, destDb, { stage }) {
 }
 
 /**
- * 把本地 app.db 写成云盘上的新快照。不删除、不覆盖已有的 app.db 或旧快照，
- * 避免云盘客户端把替换看成冲突并另存 app(1).db。
+ * 把本地库写成云盘上的新快照，再删掉超出保留份数的旧快照。
+ * 不覆盖已有文件，避免云盘客户端把替换看成冲突并另存 app(1).db。
  */
-function pushDbSnapshot(localData, remoteData) {
-  const srcDb = appDbPath(localData);
+function pushDbSnapshot(localData, remoteData, kind) {
+  const srcDb = kind.local(localData);
   if (!existsSync(srcDb)) {
-    console.error(`源应用库不存在: ${srcDb}`);
+    if (!kind.required) {
+      console.log(`跳过${kind.label}：本地不存在 ${srcDb}`);
+      return;
+    }
+    console.error(`源${kind.label}不存在: ${srcDb}`);
     process.exit(1);
   }
-  mkdirSync(remoteData, { recursive: true });
-  const name = allocateSnapshotName(new Date(), (fileName) =>
-    existsSync(join(remoteData, fileName)),
+  const remoteDir = kind.dir(remoteData);
+  mkdirSync(remoteDir, { recursive: true });
+  const name = allocateSnapshotName(
+    new Date(),
+    (fileName) => existsSync(join(remoteDir, fileName)),
+    kind.prefix,
   );
-  const destDb = join(remoteData, name);
-  console.log(`推送应用库快照: ${srcDb} → ${destDb}`);
+  const destDb = join(remoteDir, name);
+  console.log(`推送${kind.label}快照: ${srcDb} → ${destDb}`);
   const written = [];
   try {
-    for (const suffix of ['', '-wal', '-shm']) {
+    for (const suffix of ['', ...DB_SIDECARS]) {
       const from = `${srcDb}${suffix}`;
       if (!existsSync(from)) continue;
       const to = `${destDb}${suffix}`;
@@ -295,6 +389,7 @@ function pushDbSnapshot(localData, remoteData) {
     for (const file of written) rmSync(file, { force: true });
     throw err;
   }
+  pruneRemoteSnapshots(remoteData, kind);
 }
 
 /**
@@ -303,14 +398,23 @@ function pushDbSnapshot(localData, remoteData) {
  */
 function collectSyncRisks({ direction, localData, remoteData }) {
   const risks = [];
+  const [appKind, knowledgeKind] = DB_KINDS;
   const localDb = appDbPath(localData);
   if (hasWalFile(localDb)) {
     risks.push(`本地应用库存在 -wal/-shm（应用可能正在运行）: ${localDb}`);
   }
+  const localKnowledgeDb = knowledgeDbPath(localData);
+  if (hasJournalFile(localKnowledgeDb)) {
+    risks.push(`本地知识库存在 -journal（知识库引擎可能正在写入）: ${localKnowledgeDb}`);
+  }
   if (direction === 'pull') {
-    const remoteDb = remoteDbPath(remoteData);
+    const remoteDb = remoteDbPath(remoteData, appKind);
     if (remoteDb && hasWalFile(remoteDb)) {
       risks.push(`云盘应用库存在 -wal/-shm（上次未关闭应用就同步）: ${remoteDb}`);
+    }
+    const remoteKnowledgeDb = remoteDbPath(remoteData, knowledgeKind);
+    if (remoteKnowledgeDb && hasJournalFile(remoteKnowledgeDb)) {
+      risks.push(`云盘知识库存在 -journal（上次未关闭知识库引擎就同步）: ${remoteKnowledgeDb}`);
     }
     if (!existsSync(studioDir(remoteData))) {
       risks.push(
@@ -357,11 +461,20 @@ function mirrorWithRobocopy(src, dest, extraArgs) {
   }
 }
 
-/** 非 Windows 平台：递归复制 + 删除目标多余项。skip 中的文件名留在原地。 */
+/** 把 robocopy /XF 风格的文件名模式（只支持 *）转成判断函数 */
+export function nameMatcher(patterns) {
+  const regexes = patterns.map((pattern) => {
+    const body = pattern.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'));
+    return new RegExp(`^${body.join('.*')}$`, 'i');
+  });
+  return (name) => regexes.some((regex) => regex.test(name));
+}
+
+/** 非 Windows 平台：递归复制 + 删除目标多余项。skip 命中的文件名留在原地。 */
 function copyRecursive(from, to, skip) {
   mkdirSync(to, { recursive: true });
   for (const entry of readdirSync(from, { withFileTypes: true })) {
-    if (skip.has(entry.name)) continue;
+    if (skip(entry.name)) continue;
     const fromPath = join(from, entry.name);
     const toPath = join(to, entry.name);
     if (entry.isDirectory()) {
@@ -375,7 +488,7 @@ function copyRecursive(from, to, skip) {
 function removeExtra(from, to, skip) {
   if (!existsSync(to)) return;
   for (const entry of readdirSync(to, { withFileTypes: true })) {
-    if (skip.has(entry.name)) continue;
+    if (skip(entry.name)) continue;
     const fromPath = join(from, entry.name);
     const toPath = join(to, entry.name);
     if (!existsSync(fromPath)) {
@@ -395,8 +508,9 @@ function mirrorWithFs(src, dest, skip) {
 /**
  * 镜像一个子目录。源不存在时按 required 决定失败或跳过。
  * 配置和数据库不在这里，避免云盘客户端占用。
+ * exclude 里的文件名两侧都不碰：不复制，目标上有也不删。
  */
-function mirrorDir(src, dest, { required, label }) {
+function mirrorDir(src, dest, { required, label, exclude = [] }) {
   if (!existsSync(src)) {
     if (required) {
       console.error(`源目录不存在: ${src}`);
@@ -407,16 +521,21 @@ function mirrorDir(src, dest, { required, label }) {
   }
   console.log(`镜像同步 ${label}: ${src} → ${dest}`);
   if (process.platform === 'win32') {
-    mirrorWithRobocopy(src, dest, []);
+    mirrorWithRobocopy(src, dest, exclude.length > 0 ? ['/XF', ...exclude] : []);
   } else {
-    mirrorWithFs(src, dest, new Set());
+    mirrorWithFs(src, dest, nameMatcher(exclude));
   }
 }
 
-/** 同步 chats 与 studio。应用库和本机配置另外复制。 */
+/** 同步 chats、studio 与 knowledge 附件。应用库、知识库和本机配置另外复制。 */
 function mirrorAssetDirs(srcData, destData) {
   mirrorDir(chatsDir(srcData), chatsDir(destData), { required: true, label: 'chats' });
   mirrorDir(studioDir(srcData), studioDir(destData), { required: false, label: 'studio' });
+  mirrorDir(knowledgeDir(srcData), knowledgeDir(destData), {
+    required: false,
+    label: 'knowledge',
+    exclude: KNOWLEDGE_MIRROR_EXCLUDE,
+  });
 }
 
 function readJson(file) {
@@ -496,21 +615,30 @@ async function main() {
 
   if (direction === 'push') {
     mirrorAssetDirs(localData, remoteData);
-    pushDbSnapshot(localData, remoteData);
+    for (const kind of DB_KINDS) pushDbSnapshot(localData, remoteData, kind);
     pushPortableConfig(remoteData);
     console.log('同步完成。');
     return;
   }
 
-  const remoteDb = remoteDbPath(remoteData);
-  const localDb = appDbPath(localData);
-  if (!remoteDb) {
-    console.error(`云盘上没有应用库快照或 app.db: ${remoteData}`);
-    process.exit(1);
+  const pulls = [];
+  for (const kind of DB_KINDS) {
+    const remoteDb = remoteDbPath(remoteData, kind);
+    if (!remoteDb) {
+      if (kind.required) {
+        console.error(`云盘上没有${kind.label}快照: ${remoteData}`);
+        process.exit(1);
+      }
+      console.log(`跳过${kind.label}：云盘上没有快照`);
+      continue;
+    }
+    pulls.push({ kind, remoteDb, localDb: kind.local(localData) });
   }
   console.log(`即将从云盘拉取并覆盖本地: ${remoteData} → ${localData}`);
-  console.log(`  云盘侧: ${describeDbFile(remoteDb)}`);
-  console.log(`  本地侧: ${describeDbFile(localDb)}`);
+  for (const { kind, remoteDb, localDb } of pulls) {
+    console.log(`  ${kind.label}云盘侧: ${describeDbFile(remoteDb)}`);
+    console.log(`  ${kind.label}本地侧: ${describeDbFile(localDb)}`);
+  }
   const ok = await confirmPull(localData);
   if (!ok) {
     console.log('已取消。');
@@ -518,7 +646,9 @@ async function main() {
   }
   const localBefore = readJson(localConfigFilePath());
   mirrorAssetDirs(remoteData, localData);
-  copyDbFile(remoteDb, localDb, { stage: true });
+  for (const { kind, remoteDb, localDb } of pulls) {
+    copyDbFile(remoteDb, localDb, { stage: true, label: kind.label });
+  }
   pullMergedConfig(remoteData, localBefore);
   console.log('同步完成。');
 }

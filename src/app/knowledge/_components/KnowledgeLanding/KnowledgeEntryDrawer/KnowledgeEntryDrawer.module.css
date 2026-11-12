@@ -1,0 +1,75 @@
+.title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+.meta {
+  font-size: 12px;
+}
+
+.question {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--fanyu-color-fill-quaternary);
+}
+
+.questionText {
+  margin: 4px 0 0 !important;
+  white-space: pre-wrap;
+}
+
+.markdown {
+  width: 100%;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.markdown :global(p:first-child),
+.markdown :global(h1:first-child),
+.markdown :global(h2:first-child),
+.markdown :global(h3:first-child) {
+  margin-top: 0;
+}
+
+.image {
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.doc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--fanyu-color-border-secondary);
+  border-radius: 8px;
+  color: var(--fanyu-color-text);
+}
+
+.doc:hover {
+  border-color: var(--fanyu-color-primary);
+}
+
+.docIcon {
+  font-size: 20px;
+  color: var(--fanyu-color-primary);
+}
+
+.docName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sources {
+  margin: 4px 0 0;
+  padding-inline-start: 20px;
+}

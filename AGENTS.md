@@ -52,6 +52,7 @@
 ```bash
 pnpm install
 pnpm run dev
+pnpm run dev:knowledge  # 知识库引擎（Python，需要 uv），见 knowledge-engine/README.md
 pnpm run lint
 pnpm run format
 pnpm run build
@@ -108,6 +109,8 @@ src/
       ecommerce/
       business-analysis/ / product-model/ / product-retouch/
       long-article/ / image-text/ / novel/
+    knowledge/             # 知识库产品面（前端）：列表、检索、详情
+      _components/         # KnowledgeLanding
     api/
       chat/                # POST /api/chat
         route.ts           # HTTP 薄壳
@@ -122,6 +125,9 @@ src/
         _shared/ / _server/
         ecommerce/ / business-analysis/ / product-model/
         product-retouch/ / long-article/ / image-text/ / novel/
+      knowledge/           # 知识库：转发 knowledge-engine；提取会话消息与附件
+        route.ts / [id]/route.ts / [id]/assets/[assetId]/route.ts / search/route.ts
+        _shared/ / _server/
       geo/ / images/ / docs/
     page.tsx / layout.tsx / global.css
   components/              # 全局通用 UI（无业务耦合）
@@ -130,7 +136,10 @@ src/
   lib/                     # 平台内核：db / skills / client / server / theme
 public/
 drizzle/                   # SQL migrations
+knowledge-engine/          # Python 知识库引擎（FastAPI + uv）：存储、切块、向量化、混合检索
 ```
+
+知识库的存储与检索在 `knowledge-engine/`，只监听 `127.0.0.1:8765`。浏览器只访问 `/api/knowledge/*`，由 Next.js 转发，不直接访问引擎。sqlite-vec 相关 SQL 只写在引擎的 `vector_store.py`。
 
 ### 落点规则一览
 
@@ -177,20 +186,21 @@ lib/*、src/hooks、src/stores →  禁止依赖 app/ 与任何产品实现
 
 工作室：共用放 `api/studio/_server` + `_shared`；产品差异放 `api/studio/{product}/_server` 与 `_shared`。禁止共用层与子域混进同一 barrel `index.ts`。
 
-允许的跨域服务端调用：`api/chat/_server/stream-chat` → images / docs / geo；`api/studio/_server` 生图 → `api/images/_server`。
+允许的跨域服务端调用：`api/chat/_server/stream-chat` → images / docs / geo；`api/studio/_server` 生图 → `api/images/_server`；`api/knowledge/_server` 只读调用 `api/chats/_server/store`、`api/images/_server`、`api/docs/_server`（添加时读消息和附件文件）。
 
 ### API 域约定
 
 #### Route 一览
 
-| API Route                 | 实现目录                | 说明                          |
-| ------------------------- | ----------------------- | ----------------------------- |
-| `app/api/chat/`           | `_server/`              | 流式对话、会话提交、tools     |
-| `app/api/chats/`、`[id]/` | `_server/`              | 会话列表 / 新建 / 读取 / 删除 |
-| `app/api/studio/`         | `_server/` + 各产品子域 | 共用生图与任务；子路由见下    |
-| `app/api/geo/`            | `_server/`              | 逆地理、UserLocation          |
-| `app/api/images/`         | `_server/`              | 生图资源、Provider            |
-| `app/api/docs/`           | `_server/`              | DESIGN.md 等会话文档下载      |
+| API Route                 | 实现目录                | 说明                                          |
+| ------------------------- | ----------------------- | --------------------------------------------- |
+| `app/api/chat/`           | `_server/`              | 流式对话、会话提交、tools                     |
+| `app/api/chats/`、`[id]/` | `_server/`              | 会话列表 / 新建 / 读取 / 删除                 |
+| `app/api/studio/`         | `_server/` + 各产品子域 | 共用生图与任务；子路由见下                    |
+| `app/api/geo/`            | `_server/`              | 逆地理、UserLocation                          |
+| `app/api/images/`         | `_server/`              | 生图资源、Provider                            |
+| `app/api/docs/`           | `_server/`              | DESIGN.md 等会话文档下载                      |
+| `app/api/knowledge/`      | `_server/`              | 知识库条目、检索、附件；转发 knowledge-engine |
 
 工作室子路由要点：
 
@@ -332,18 +342,19 @@ Button/
 
 #### 存储路径
 
-| 用途            | 路径规则                                    | 默认                       |
-| --------------- | ------------------------------------------- | -------------------------- |
-| 数据目录        | `data/local-config.json` 的 `dataDir`       | `./data`                   |
-| 会话图片 / 文档 | 数据目录下 `chats/images/`、`chats/docs/`   | `./data/chats/`            |
-| 应用库          | 数据目录下的 `app.db`（WAL）                | `./data/app.db`            |
-| 工作室任务资产  | 数据目录下 `studio/{product}/{taskId}/`     | `./data/studio/{product}/` |
-| 云盘同步对端    | `data/local-config.json` 的 `remoteDataDir` | 这台电脑的云盘 `data` 目录 |
+| 用途            | 路径规则                                                                              | 默认                       |
+| --------------- | ------------------------------------------------------------------------------------- | -------------------------- |
+| 数据目录        | `data/local-config.json` 的 `dataDir`                                                 | `./data`                   |
+| 会话图片 / 文档 | 数据目录下 `chats/images/`、`chats/docs/`                                             | `./data/chats/`            |
+| 应用库          | 数据目录下的 `app.db`（WAL）                                                          | `./data/app.db`            |
+| 工作室任务资产  | 数据目录下 `studio/{product}/{taskId}/`                                               | `./data/studio/{product}/` |
+| 知识库          | 数据目录下 `knowledge/knowledge.db`（日志模式 DELETE）、`knowledge/assets/{entryId}/` | `./data/knowledge/`        |
+| 云盘同步对端    | `data/local-config.json` 的 `remoteDataDir`                                           | 这台电脑的云盘 `data` 目录 |
 
-- 数据目录、云盘备份只在右下角「应用配置 → 本机」，写入 `data/local-config.json`。数据目录被当前进程读过后要重启才换
+- 数据目录、云盘备份只在右下角「应用配置 → 本机」，写入 `data/local-config.json`。数据目录被当前进程读过后要重启才换；知识库引擎同样在首次读取后锁定，改了要重启引擎
 - `dataDir` 用相对路径（`./data`）。`remoteDataDir` 指向云盘里的 data 目录，推到云盘的 `local-config.json` 与这里相同
 - 供应商凭据和高德 Key 在「应用配置」，存在浏览器 `fanyu-app-settings`。对话设置在 `fanyu-chat-settings`。旧版若把凭据和高德 Key 写在对话键里，读取时拆到应用键。逆地理请求带上高德 Key，未填写则失败
-- `pnpm sync:data:push` 本地→云盘。应用库写成新的 `app-YYYYMMDD-HHmm.db`，不覆盖云盘上已有的库。`pnpm sync:data:pull` 取最新一份快照覆盖本地 `app.db`；没有快照时仍用云盘上的 `app.db`。chats / studio 仍是目录镜像。pull 覆盖本地数据，云盘路径与推上去的配置一致
+- `pnpm sync:data:push` 本地→云盘。应用库写成新的 `app-YYYYMMDD-HHmm.db`，知识库写成 `knowledge/knowledge-YYYYMMDD-HHmm.db`，目录与本地一致，不覆盖已有的库；推完每类只留最近 3 份，更早的自动删除。`pnpm sync:data:pull` 各取最新一份快照覆盖本地 `app.db`、`knowledge/knowledge.db`；没有快照时仍用云盘上的 `app.db`、`knowledge/knowledge.db`。chats / studio / knowledge 附件仍是目录镜像（镜像不碰 `knowledge.db` 和知识库快照），同步前也要关掉知识库引擎。pull 覆盖本地数据，云盘路径与推上去的配置一致
 - 同步前先关应用，再跑 `pnpm db:checkpoint`（WAL 合回主库）；若仍残留 `-wal`/`-shm` 导致 sync 风险检测中止，关应用后重跑即可
 - 明文落盘 + 云盘同步不适合高敏感内容
 
@@ -453,6 +464,17 @@ Button/
 </Form.Item>
 ```
 
+- **弹窗操作按钮**：Modal、Drawer 的 footer（以及 `extra`）里的操作按钮默认纯文字，不加 `icon`，如「取消」「保存」「编辑」「删除」。主操作用 `type="primary"`，危险操作用 `danger`。
+
+```tsx
+<Flex justify="flex-end" gap={8}>
+  <Button onClick={onCancel}>取消</Button>
+  <Button type="primary" onClick={onSave}>
+    保存
+  </Button>
+</Flex>
+```
+
 - **antd 反馈 API**：组件与 Hook 内用 `App.useApp()` 取 `message` / `modal` / `notification`。**禁止** `import { Modal, message } from 'antd'` 后再 `Modal.confirm`、`message.xxx`（吃不到动态主题，控制台会告警）。非 React 模块只用 `lib/client/antd-message` 注入的实例。参考 `src/app/chat/_components/ChatManageList/hooks/useChatManageList.ts`。
 
 ```ts
@@ -506,7 +528,7 @@ message.warning('…');
 - 用户输入问题：简短说明缺什么
 - 兜底：「服务暂时不可用，请稍后重试」
 
-业务码（`ApiErrorCode`）：`40001` 参数无效、`40401` 会话不存在、`50201` 高德上游失败；`50301`/`50302` 保留未用。
+业务码（`ApiErrorCode`）：`40001` 参数无效、`40401` 会话不存在、`40407` 知识库条目不存在、`40906` 知识库条目改过（再次添加需确认覆盖）、`50201` 高德上游失败、`50303` 知识库服务不可用（引擎没启动）；`50301`/`50302` 保留未用。
 
 **例外：**
 

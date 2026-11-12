@@ -10,6 +10,8 @@ export const WORKFLOW_PATH = '/workflow';
 
 export const AI_STUDIO_PATH = '/ai-studio';
 
+export const KNOWLEDGE_PATH = '/knowledge';
+
 export const PRODUCT_RETOUCH_PATH = '/studio/product-retouch';
 
 export const BUSINESS_ANALYSIS_PATH = '/studio/business-analysis';

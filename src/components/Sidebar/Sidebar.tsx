@@ -6,6 +6,7 @@ import {
   ApartmentOutlined,
   AppstoreOutlined,
   ArrowRightOutlined,
+  BookOutlined,
   DeleteOutlined,
   DeploymentUnitOutlined,
   MenuFoldOutlined,
@@ -13,7 +14,13 @@ import {
 } from '@ant-design/icons';
 import { Button, Layout, Typography } from 'antd';
 import { useWorkspace } from '@/components/AppLayout/context';
-import { CHAT_MANAGE_PATH, STUDIO_PATH, WORKFLOW_PATH, AI_STUDIO_PATH } from './constants';
+import {
+  CHAT_MANAGE_PATH,
+  STUDIO_PATH,
+  WORKFLOW_PATH,
+  AI_STUDIO_PATH,
+  KNOWLEDGE_PATH,
+} from './constants';
 import { getActiveChatIdFromPathname, getChatGroupLabel } from './utils';
 import type { ChatListItem } from '@/app/api/chats/_shared/types';
 import { apiDelete } from '@/lib/client/api-client';
@@ -35,6 +42,7 @@ export default function Sidebar({ chats }: SidebarProps) {
   const isStudio = pathname === STUDIO_PATH || pathname.startsWith(`${STUDIO_PATH}/`);
   const isWorkflow = pathname === WORKFLOW_PATH || pathname.startsWith(`${WORKFLOW_PATH}/`);
   const isAiStudio = pathname === AI_STUDIO_PATH || pathname.startsWith(`${AI_STUDIO_PATH}/`);
+  const isKnowledge = pathname === KNOWLEDGE_PATH || pathname.startsWith(`${KNOWLEDGE_PATH}/`);
 
   const items = useMemo<ConversationItemType[]>(
     () =>
@@ -186,6 +194,21 @@ export default function Sidebar({ chats }: SidebarProps) {
               }}
             >
               AI 工作室
+            </Button>
+            <Button
+              block
+              className={`${styles.navBtn} ${isKnowledge ? styles.navBtnActive : ''}`}
+              color="default"
+              variant="text"
+              size="medium"
+              icon={<BookOutlined />}
+              aria-current={isKnowledge ? 'page' : undefined}
+              onClick={() => {
+                if (isKnowledge) return;
+                goRefresh(KNOWLEDGE_PATH);
+              }}
+            >
+              知识库
             </Button>
           </div>
 

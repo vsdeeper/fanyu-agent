@@ -4,3 +4,5 @@ out
 build
 coverage
 pnpm-lock.yaml
+knowledge-engine/.venv
+knowledge-engine/.cache

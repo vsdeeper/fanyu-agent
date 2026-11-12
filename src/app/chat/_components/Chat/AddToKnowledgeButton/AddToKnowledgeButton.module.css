@@ -1,0 +1,7 @@
+.button {
+  color: var(--fanyu-color-text-secondary);
+}
+
+.saved {
+  color: var(--fanyu-color-primary);
+}

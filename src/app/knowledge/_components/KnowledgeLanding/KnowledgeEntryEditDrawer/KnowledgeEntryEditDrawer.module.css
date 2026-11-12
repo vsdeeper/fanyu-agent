@@ -1,0 +1,63 @@
+/* 表单撑满内容区；默认只在文本框内部滚动，用户把文本框拖高后才由内容区滚动 */
+.body {
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+/* 每一层都要是 flex 容器，内容框的高度才能一路传下去 */
+.form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.contentItem {
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 0;
+}
+
+.contentItem :global(.ant-form-item-row) {
+  flex-wrap: nowrap;
+  height: 100%;
+}
+
+/* antd 只给这一层设了 CSS 变量，没有真正 display: flex */
+.contentItem :global(.ant-form-item-control) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.contentItem :global(.ant-form-item-control-input) {
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.contentItem :global(.ant-form-item-control-input-content) {
+  height: 100%;
+}
+
+/*
+ * 选择器要压过 antd 的 textarea.ant-input；默认高度 100%，
+ * 用户拖动后浏览器写内联 height 覆盖它，所以不能加 !important
+ */
+.contentItem textarea.textarea {
+  height: 100%;
+  min-height: 120px;
+  resize: vertical;
+}

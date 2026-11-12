@@ -6,6 +6,12 @@
   width: 100%;
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .stoppedHint {
   display: block;
   font-size: 12px;
