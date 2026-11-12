@@ -6,6 +6,8 @@
 
 需要 [uv](https://docs.astral.sh/uv/)。uv 按 `.python-version` 使用 Python 3.14；本机没有时会自动下载。
 
+在项目根目录跑 `pnpm dev` 会同时启动 Next.js 和引擎。只想启动引擎时：
+
 ```bash
 pnpm dev:knowledge
 # 等价于：uv run --directory knowledge-engine uvicorn app.main:app --host 127.0.0.1 --port 8765 --reload --reload-dir app

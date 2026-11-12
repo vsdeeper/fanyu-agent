@@ -4,7 +4,8 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "dev": "next dev",
+    "dev": "concurrently -n web,knowledge -c blue,green \"pnpm:dev:web\" \"pnpm:dev:knowledge\"",
+    "dev:web": "next dev",
     "dev:knowledge": "uv run --directory knowledge-engine uvicorn app.main:app --host 127.0.0.1 --port 8765 --reload --reload-dir app",
     "build": "next build",
     "start": "next start",
@@ -63,6 +64,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "concurrently": "^10.0.7",
     "drizzle-kit": "^0.31.10",
     "eslint": "^9",
     "eslint-config-next": "16.2.11",

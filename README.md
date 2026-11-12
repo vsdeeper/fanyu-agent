@@ -30,12 +30,14 @@
 
 ## 快速开始
 
-需要 **Node.js 22+** 与 [pnpm](https://pnpm.io/)。
+需要 **Node.js 22+**、[pnpm](https://pnpm.io/) 和 [uv](https://docs.astral.sh/uv/)（知识库引擎用）。
 
 ```bash
 pnpm install
 pnpm run dev
 ```
+
+`pnpm run dev` 会同时启动 Next.js 和知识库引擎，日志分别以 `[web]`、`[knowledge]` 开头。没装 uv 时引擎起不来，其他功能照常，只是知识库不可用。
 
 打开 [http://localhost:3000](http://localhost:3000)。有历史则进最近会话，否则进入草稿 `/chat`；首条发送后进入 `/chat/[id]`。侧栏还有工作室 `/studio`、AI 工作流 `/workflow`，底部可进对话管理 `/chat/manage`。
 
@@ -43,14 +45,15 @@ pnpm run dev
 
 ## 常用命令
 
-| 命令                                | 说明                                                |
-| ----------------------------------- | --------------------------------------------------- |
-| `pnpm run dev` / `build` / `start`  | 开发 / 构建 / 生产                                  |
-| `pnpm run lint` / `format` / `test` | ESLint / Prettier / Vitest                          |
-| `pnpm run db:generate`              | 对照 `schema.ts` 生成 `drizzle/` 迁移 SQL（不改库） |
-| `pnpm run db:migrate`               | CLI 把未应用迁移写入 `app.db`（不启动 Next 时用）   |
-| `pnpm db:checkpoint`                | 将 `app.db` 的 WAL 合回主库（同步前用）             |
-| `pnpm sync:data:push` / `pull`      | 本地 data ↔ 云盘 data（pull 覆盖本地数据）          |
+| 命令                                 | 说明                                                |
+| ------------------------------------ | --------------------------------------------------- |
+| `pnpm run dev` / `build` / `start`   | 开发（含知识库引擎）/ 构建 / 生产                   |
+| `pnpm run dev:web` / `dev:knowledge` | 只启动 Next.js / 只启动知识库引擎                   |
+| `pnpm run lint` / `format` / `test`  | ESLint / Prettier / Vitest                          |
+| `pnpm run db:generate`               | 对照 `schema.ts` 生成 `drizzle/` 迁移 SQL（不改库） |
+| `pnpm run db:migrate`                | CLI 把未应用迁移写入 `app.db`（不启动 Next 时用）   |
+| `pnpm db:checkpoint`                 | 将 `app.db` 的 WAL 合回主库（同步前用）             |
+| `pnpm sync:data:push` / `pull`       | 本地 data ↔ 云盘 data（pull 覆盖本地数据）          |
 
 ## 数据与备份
 

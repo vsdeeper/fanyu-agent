@@ -51,8 +51,9 @@
 
 ```bash
 pnpm install
-pnpm run dev
-pnpm run dev:knowledge  # 知识库引擎（Python，需要 uv），见 knowledge-engine/README.md
+pnpm run dev            # 同时启动 Next.js 和知识库引擎（引擎需要 uv）
+pnpm run dev:web        # 只启动 Next.js
+pnpm run dev:knowledge  # 只启动知识库引擎（Python，需要 uv），见 knowledge-engine/README.md
 pnpm run lint
 pnpm run format
 pnpm run build
