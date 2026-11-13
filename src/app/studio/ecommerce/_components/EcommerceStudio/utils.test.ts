@@ -64,9 +64,9 @@ describe('pendingImagesFromCount', () => {
 
 describe('withDesignVisualFlags', () => {
   it('缺键时补默认：无文字否、统一气质是', () => {
-    const rest = { ...DEFAULT_DESIGN_FORM_STATE };
-    delete rest.textlessVisual;
-    delete rest.unifyVisualMood;
+    const { textlessVisual, unifyVisualMood, ...rest } = DEFAULT_DESIGN_FORM_STATE;
+    void textlessVisual;
+    void unifyVisualMood;
     expect(withDesignVisualFlags(rest)).toMatchObject({
       textlessVisual: false,
       unifyVisualMood: true,
@@ -806,9 +806,9 @@ describe('步骤快照水合', () => {
   });
 
   it('旧设计快照缺出图开关时补默认：无文字否、统一气质是', () => {
-    const legacyForm = { ...DEFAULT_DESIGN_FORM_STATE };
-    delete legacyForm.textlessVisual;
-    delete legacyForm.unifyVisualMood;
+    const { textlessVisual, unifyVisualMood, ...legacyForm } = DEFAULT_DESIGN_FORM_STATE;
+    void textlessVisual;
+    void unifyVisualMood;
     const design = readDesignStepSnapshot({
       form: legacyForm,
       designResultGroups: {

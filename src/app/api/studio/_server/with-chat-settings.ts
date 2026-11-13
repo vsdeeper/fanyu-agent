@@ -24,8 +24,7 @@ export function splitChatSettings(
   if (!parsed.ok) {
     return { ok: false, message: parsed.message };
   }
-  const rest = { ...record };
-  delete rest.settings;
+  const rest = Object.fromEntries(Object.entries(record).filter(([key]) => key !== 'settings'));
   return { ok: true, settings: parsed.settings, rest };
 }
 
