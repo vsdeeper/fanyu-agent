@@ -187,7 +187,7 @@ lib/*、src/hooks、src/stores →  禁止依赖 app/ 与任何产品实现
 
 工作室：共用放 `api/studio/_server` + `_shared`；产品差异放 `api/studio/{product}/_server` 与 `_shared`。禁止共用层与子域混进同一 barrel `index.ts`。
 
-允许的跨域服务端调用：`api/chat/_server/stream-chat` → images / docs / geo；`api/studio/_server` 生图 → `api/images/_server`；`api/knowledge/_server` 只读调用 `api/chats/_server/store`、`api/images/_server`、`api/docs/_server`（添加时读消息和附件文件）。
+允许的跨域服务端调用：`api/chat/_server/stream-chat` → images / docs / geo；`api/studio/_server` 生图 → `api/images/_server`；`api/knowledge/_server` 只读调用 `api/chats/_server/store`、`api/images/_server`、`api/docs/_server`（添加时读消息和附件文件），生成标题时调用 `api/chat/_server/short-title` 与 `request-settings`（模型能力在 chat 域，工作室、工作流同样从这里取用）。
 
 ### API 域约定
 

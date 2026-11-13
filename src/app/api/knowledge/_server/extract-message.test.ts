@@ -73,13 +73,24 @@ describe('collectMessageContent', () => {
 });
 
 describe('deriveKnowledgeTitle', () => {
-  it('优先用提问并截断', () => {
-    expect(deriveKnowledgeTitle('  宋代\n经济  ', '正文')).toBe('宋代 经济');
-    expect(deriveKnowledgeTitle('字'.repeat(50), '')).toBe(`${'字'.repeat(40)}…`);
+  it('优先用答案里的第一个标题，代码块里的 # 不算', () => {
+    const content = '```bash\n# 安装依赖\n```\n好的，下面展开：\n## **宋代商业** 与城市\n正文';
+    expect(deriveKnowledgeTitle('继续', content)).toBe('宋代商业 与城市');
   });
 
-  it('提问为空时取正文第一行，再不行用附件名', () => {
-    expect(deriveKnowledgeTitle('', '\n## 设计系统\n内容')).toBe('设计系统');
+  it('没有标题时取第一行实质内容，跳过开场白并截断', () => {
+    expect(deriveKnowledgeTitle('继续', '好的，以下是整理后的要点：\n- 汴京人口过百万')).toBe(
+      '汴京人口过百万',
+    );
+    expect(deriveKnowledgeTitle('', '当然！\n宋代商业很繁荣')).toBe('宋代商业很繁荣');
+    expect(deriveKnowledgeTitle('', '字'.repeat(50))).toBe(`${'字'.repeat(40)}…`);
+  });
+
+  it('答案没有文字时用提问', () => {
+    expect(deriveKnowledgeTitle('  宋代\n经济  ', '')).toBe('宋代 经济');
+  });
+
+  it('提问也为空时用附件名，再不行用「未命名」', () => {
     expect(deriveKnowledgeTitle('', '', 'DESIGN.md')).toBe('DESIGN.md');
     expect(deriveKnowledgeTitle('', '')).toBe('未命名');
   });

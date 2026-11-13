@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { runWithChatSettings } from '@/app/api/chat/_server/request-settings';
 import { ApiErrorCode, jsonFail, jsonOk } from '@/lib/server/api-response';
 import { createEngineEntry, listEngineEntries } from './client';
 import {
@@ -7,6 +8,7 @@ import {
   KnowledgeEmptyMessageError,
   KnowledgeSourceNotFoundError,
 } from './extract-message';
+import { generateKnowledgeTitle } from './generate-title';
 import { parseCreateRequest, parseListQuery } from './parse-request';
 import { presentEntry } from './present';
 import { knowledgeFailure } from './respond';
@@ -29,6 +31,7 @@ export async function handleListEntries(req: Request): Promise<Response> {
 /**
  * POST /api/knowledge：把会话里的一条助手消息连同图片、文档存进知识库；重复添加为更新。
  * 条目在知识库里改过且未带 overwrite 时返回 40906，由客户端确认后重试。
+ * 带了模型配置时用模型概括答案作标题，失败则保留规则标题。
  */
 export async function handleCreateEntry(req: Request): Promise<Response> {
   let body: ReturnType<typeof parseCreateRequest>;
@@ -50,6 +53,14 @@ export async function handleCreateEntry(req: Request): Promise<Response> {
     }
     console.error('[knowledge] extract failed', err);
     return jsonFail(ApiErrorCode.INTERNAL_ERROR, '读取消息失败，请稍后重试', 500);
+  }
+
+  const settings = body.settings;
+  if (settings) {
+    const llmTitle = await runWithChatSettings(settings, () =>
+      generateKnowledgeTitle(input.question, input.content),
+    );
+    if (llmTitle) input = { ...input, title: llmTitle };
   }
 
   try {

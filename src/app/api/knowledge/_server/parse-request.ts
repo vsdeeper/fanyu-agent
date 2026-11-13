@@ -2,6 +2,10 @@ import 'server-only';
 
 import { z } from 'zod';
 import {
+  parseModelRuntimeSettings,
+  type ModelRuntimeSettings,
+} from '@/app/api/chat/_shared/chat-settings';
+import {
   KNOWLEDGE_CONTENT_MAX_CHARS,
   KNOWLEDGE_PAGE_SIZE,
   KNOWLEDGE_PAGE_SIZE_MAX,
@@ -20,6 +24,7 @@ const createSchema = z.strictObject({
   chatId: idSchema,
   messageId: z.string().min(1).max(100),
   overwrite: z.boolean().optional(),
+  settings: z.unknown().optional(),
 });
 
 const updateSchema = z
@@ -44,9 +49,20 @@ const listSchema = z.object({
     .default(KNOWLEDGE_PAGE_SIZE),
 });
 
-/** POST /api/knowledge：要收藏的会话与消息 */
-export function parseCreateRequest(value: unknown) {
-  return createSchema.parse(value);
+/**
+ * POST /api/knowledge：要收藏的会话与消息，可带模型配置用于生成标题。
+ * 模型配置缺失或无效时 settings 为 undefined，不影响添加，标题走规则。
+ */
+export function parseCreateRequest(value: unknown): {
+  chatId: string;
+  messageId: string;
+  overwrite?: boolean;
+  settings?: ModelRuntimeSettings;
+} {
+  const { settings, ...rest } = createSchema.parse(value);
+  if (settings === undefined) return rest;
+  const parsed = parseModelRuntimeSettings(settings);
+  return parsed.ok ? { ...rest, settings: parsed.settings } : rest;
 }
 
 /** PATCH /api/knowledge/[id]：新标题和/或新正文，至少一项 */

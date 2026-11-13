@@ -12,6 +12,7 @@ import { getDesignDoc, getDesignDocFilePath } from '@/app/api/docs/_server/asset
 import { getAsset, readAssetBytes } from '@/app/api/images/_server/assets';
 import { KNOWLEDGE_DEFAULT_TITLE_CHARS, KNOWLEDGE_TITLE_MAX_CHARS } from '../_shared/constants';
 import type { KnowledgeSource } from '../_shared/types';
+import { listMarkdownHeadings } from './answer-outline';
 import type { EngineEntryInput, EngineUploadAsset } from './client';
 
 export class KnowledgeSourceNotFoundError extends Error {
@@ -137,20 +138,42 @@ function truncate(text: string, max: number): string {
   return chars.length <= max ? text : `${chars.slice(0, max).join('')}…`;
 }
 
-/** 默认标题：提问前若干字；提问为空时取正文第一行，再不行用第一个附件名。 */
+/** 「好的，以下是……：」「当然！」这类开场白，不能当标题 */
+const PLEASANTRY_RE =
+  /^(?:(?:好的|好呀|当然|没问题|可以|收到|以下是|下面是?|这是)[^\n]*[:：]|(?:好的|好呀|当然|没问题|可以|收到)[！!。，,~～]*)$/;
+
+/** 正文第一行实质内容：跳过代码块与开场白，去掉 Markdown 前缀符号。 */
+function firstContentLine(content: string): string | undefined {
+  let inFence = false;
+  for (const raw of content.split('\n')) {
+    if (/^\s*(```|~~~)/.test(raw)) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+    const line = raw.replace(/^[\s#>*\-`]+/, '').trim();
+    if (line && !PLEASANTRY_RE.test(line)) return line;
+  }
+  return undefined;
+}
+
+/**
+ * 规则标题，模型不可用或失败时使用。收录的是答案，所以以答案为主：
+ * 答案第一个标题 → 答案第一行实质内容 → 提问 → 第一个附件名 → 「未命名」。
+ */
 export function deriveKnowledgeTitle(
   question: string,
   content: string,
   fallbackFileName?: string,
 ): string {
+  const heading = listMarkdownHeadings(content)[0];
+  if (heading) return truncate(heading, KNOWLEDGE_DEFAULT_TITLE_CHARS);
+
+  const firstLine = firstContentLine(content);
+  if (firstLine) return truncate(firstLine, KNOWLEDGE_DEFAULT_TITLE_CHARS);
+
   const fromQuestion = question.replace(/\s+/g, ' ').trim();
   if (fromQuestion) return truncate(fromQuestion, KNOWLEDGE_DEFAULT_TITLE_CHARS);
-
-  const firstLine = content
-    .split('\n')
-    .map((line) => line.replace(/^[\s#>*\-`]+/, '').trim())
-    .find(Boolean);
-  if (firstLine) return truncate(firstLine, KNOWLEDGE_DEFAULT_TITLE_CHARS);
 
   return truncate(fallbackFileName || '未命名', KNOWLEDGE_TITLE_MAX_CHARS);
 }
