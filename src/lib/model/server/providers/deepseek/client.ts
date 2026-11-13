@@ -1,6 +1,6 @@
 import { createOpenAI } from '@ai-sdk/openai';
 
-import { resolveCredentialFromSettings } from '@/app/api/chat/_server/request-settings';
+import { resolveCredentialFromSettings } from '@/lib/model/server/request-settings';
 import { patchDeepSeekRequestBody, type DeepSeekRequestBody } from './request-patch';
 import { normalizeDeepseekSse } from './sse';
 

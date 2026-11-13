@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { ModelRuntimeSettings } from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings } from '@/lib/model/types';
 import type { StudioGenerateRequest } from '@/app/api/studio/_shared/generate-types';
 import {
   JOB_SLOT_MISMATCH_MESSAGE,
@@ -14,7 +14,7 @@ import {
   type StudioJobProducer,
   type StudioJobProducerContext,
 } from '@/app/api/studio/_server/job-runner';
-import { withStudioChatSettings } from '@/app/api/studio/_server/with-chat-settings';
+import { withModelSettings } from '@/app/api/studio/_server/with-chat-settings';
 
 export type EcommerceJobProducerConfig = {
   taskExists: (taskId: string) => boolean;
@@ -38,7 +38,7 @@ export function createEcommerceJobProducer(
 }) => StudioJobProducer {
   return ({ taskId, stepKey, body, pending, settings }) =>
     async ({ signal, emit }: StudioJobProducerContext) => {
-      await withStudioChatSettings(settings, async () => {
+      await withModelSettings(settings, async () => {
         const plan = buildGeneratePlan(body);
         // 事件按槽位 id 回传，槽位与出图清单必须逐位对应；数量不等说明客户端建作业时的
         // 展开与 buildGeneratePlan 不一致，此时回传会挂错槽位或丢图，直接失败更好查

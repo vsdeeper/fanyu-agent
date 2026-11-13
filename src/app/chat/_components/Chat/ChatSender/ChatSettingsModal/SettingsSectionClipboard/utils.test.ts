@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  parseModelRuntimeSettings,
-  type ModelRuntimeSettings,
-  type ProviderCredential,
-} from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings, ProviderCredential } from '@/lib/model/types';
+import { parseModelRuntimeSettings } from '@/lib/model/settings';
 
 import { parseSettingsSectionPayload, serializeSettingsSection } from './utils';
 

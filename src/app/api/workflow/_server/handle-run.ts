@@ -1,9 +1,7 @@
 import 'server-only';
 
-import {
-  parseProviderConfigs,
-  type ProviderCredential,
-} from '@/app/api/chat/_shared/chat-settings';
+import type { ProviderCredential } from '@/lib/model/types';
+import { parseProviderConfigs } from '@/lib/model/settings';
 import { parseUserLocation } from '@/app/api/geo/_server/parse-request';
 import type { UserLocation } from '@/app/api/geo/_shared/types';
 import { ApiErrorCode, jsonFail, jsonOk } from '@/lib/server/api-response';

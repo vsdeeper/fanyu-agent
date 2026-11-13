@@ -1,14 +1,17 @@
 import 'server-only';
 
 import { stepCountIs, streamText } from 'ai';
-import { getChatProvider, getModelId } from '@/app/api/chat/_server/providers/config';
-import { getChatProviderRuntimeFor } from '@/app/api/chat/_server/providers/resolve';
-import { deepseekWebSearch } from '@/app/api/chat/_server/tools/catalog/deepseek-web-search';
+import { getChatProvider, getModelId } from '@/lib/model/server/providers/config';
+import { getChatProviderRuntimeFor } from '@/lib/model/server/providers/resolve';
+import {
+  createDeepseekWebSearchTool,
+  getDeepseekWebSearchHint,
+} from '@/lib/model/server/web-search';
 import { INVALID_FORM, INVALID_JSON } from '@/app/api/studio/_server/constants';
 import {
   settingsFailResponse,
   splitChatSettings,
-  withStudioChatSettings,
+  withModelSettings,
 } from '@/app/api/studio/_server/with-chat-settings';
 import { parseImageDataUrlToFilePart } from '@/app/api/studio/_server/parse-image-data-url';
 import {
@@ -171,7 +174,7 @@ export async function handleLongArticleResearch(req: Request): Promise<Response>
     async (write) => {
       const send: SseSend = (event, data) => write(encodeSseEvent(event, data));
       try {
-        await withStudioChatSettings(split.settings, async () => {
+        await withModelSettings(split.settings, async () => {
           const { provider, runtime, openaiOptions } = buildOpenaiOptions();
           const usesSdkWebSearch = runtime.getCapabilities().usesSdkWebSearchTool;
           // 轮数 + 总次数双约束；并行上限靠提示（Provider 原生工具无法在单步内截断并行）
@@ -180,9 +183,9 @@ export async function handleLongArticleResearch(req: Request): Promise<Response>
             : `选题调研额外约束（文体=${body.articleGenre}）：web_search 最多 ${maxSearchRounds} 轮且全程最多 ${maxSearchCalls} 次（每轮并行≤${maxParallel} 个关键词，宜少而准）；达上限后立刻写简报与 JSON，禁止继续检索。`;
           const searchHint = usesSdkWebSearch
             ? `\n\n${budgetHint}`
-            : `\n\n${deepseekWebSearch.getHint()}\n${budgetHint}`;
+            : `\n\n${getDeepseekWebSearchHint()}\n${budgetHint}`;
           const localWebSearch = withWebSearchCallBudget(
-            deepseekWebSearch.create({ chatId: 'long-article-research' }),
+            createDeepseekWebSearchTool(),
             maxSearchCalls,
           );
           const result = streamText({
@@ -283,7 +286,7 @@ export async function handleLongArticlePlan(req: Request): Promise<Response> {
     async (write) => {
       const send: SseSend = (event, data) => write(encodeSseEvent(event, data));
       try {
-        await withStudioChatSettings(split.settings, async () => {
+        await withModelSettings(split.settings, async () => {
           const { provider, runtime, openaiOptions } = buildOpenaiOptions();
           const result = streamText({
             model: runtime.getMainModel(getModelId(provider, 'pro')),
@@ -335,7 +338,7 @@ export async function handleLongArticleDraft(req: Request): Promise<Response> {
     async (write) => {
       const send: SseSend = (event, data) => write(encodeSseEvent(event, data));
       try {
-        await withStudioChatSettings(split.settings, async () => {
+        await withModelSettings(split.settings, async () => {
           const { provider, runtime, openaiOptions } = buildOpenaiOptions();
           const result = streamText({
             model: runtime.getMainModel(getModelId(provider, 'pro')),
@@ -387,7 +390,7 @@ export async function handleLongArticlePolish(req: Request): Promise<Response> {
     async (write) => {
       const send: SseSend = (event, data) => write(encodeSseEvent(event, data));
       try {
-        await withStudioChatSettings(split.settings, async () => {
+        await withModelSettings(split.settings, async () => {
           const { provider, runtime, openaiOptions } = buildOpenaiOptions();
           const result = streamText({
             model: runtime.getMainModel(getModelId(provider, 'pro')),
@@ -439,7 +442,7 @@ export async function handleLongArticleImages(req: Request): Promise<Response> {
     async (write) => {
       const send: SseSend = (event, data) => write(encodeSseEvent(event, data));
       try {
-        await withStudioChatSettings(split.settings, async () => {
+        await withModelSettings(split.settings, async () => {
           const { provider, runtime, openaiOptions } = buildOpenaiOptions();
           const promptText = buildImagesPrompt(body);
           const stylePart = body.styleReferenceDataUrl

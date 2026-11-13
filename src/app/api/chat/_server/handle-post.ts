@@ -7,7 +7,7 @@ import { ApiErrorCode, jsonFail } from '@/lib/server/api-response';
 import { resolveTurnSkills } from '@/lib/skills/server/resolve-turn';
 import type { ChatPostBody } from './parse-request';
 import { parseChatPostBody } from './parse-request';
-import { runWithChatSettings } from './request-settings';
+import { runWithModelSettings } from '@/lib/model/server/request-settings';
 import { streamChatResponse } from './stream-chat';
 
 type HandleChatPostOptions = {
@@ -44,7 +44,7 @@ async function handleSubmitMessage({ body, userLocation, abortSignal }: HandleCh
   // 修复：流式前先落盘用户消息，侧栏 refresh 即可见新会话与标题
   await saveChat({ chatId: id, messages });
 
-  return runWithChatSettings(settings, () =>
+  return runWithModelSettings(settings, () =>
     streamChatResponse({
       chatId: id,
       messages,

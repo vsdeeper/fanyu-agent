@@ -16,7 +16,7 @@ vi.mock('ai', async (importOriginal) => {
   const actual = await importOriginal<typeof import('ai')>();
   return { ...actual, generateText };
 });
-vi.mock('@/app/api/chat/_server/providers/resolve', () => ({
+vi.mock('@/lib/model/server/providers/resolve', () => ({
   getChatProviderRuntimeFor: () => ({
     getMainModel,
     getCapabilities,

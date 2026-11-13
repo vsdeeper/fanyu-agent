@@ -98,7 +98,7 @@ export type SubmitChatMessageParams = {
   skillIds?: string[];
   showScrollBottom: boolean;
   listRef: { current: BubbleListRef | null };
-  settings: import('@/app/api/chat/_shared/chat-settings').ModelRuntimeSettings;
+  settings: import('@/lib/model/types').ModelRuntimeSettings;
   sendMessage: (
     message: { text: string; files?: FileList; metadata?: { skillIds: string[] } },
     options?: ChatRequestOptions,

@@ -1,8 +1,4 @@
-import type {
-  ChatModelsConfig,
-  ChatProviderId,
-  ImageCapabilityConfig,
-} from '@/app/api/chat/_shared/chat-settings';
+import type { ChatModelsConfig, ChatProviderId, ImageCapabilityConfig } from '@/lib/model/types';
 
 export type SettingsClipboardSection = 'chat' | 'generate' | 'edit';
 

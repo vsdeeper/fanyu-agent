@@ -1,194 +1,34 @@
-/** 供应商、对话设置与模型运行配置的共用契约（Client + Server）。 */
-
-export type ProviderKind = 'deepseek' | 'ark' | 'zhipu' | 'laozhang' | 'apiyi';
-export type ProviderCapability = 'chat' | 'generate' | 'edit';
-export type ChatProviderId = 'deepseek' | 'ark' | 'zhipu';
-/** 可出现在生图/改图设置里的供应商 */
-export type ImageSettingsProvider = 'laozhang' | 'ark' | 'apiyi';
-
-export const PROVIDER_KINDS: ProviderKind[] = ['deepseek', 'ark', 'zhipu', 'laozhang', 'apiyi'];
-
-export const PROVIDER_LABELS: Record<ProviderKind, string> = {
-  deepseek: 'DeepSeek',
-  ark: '方舟 Ark',
-  zhipu: '智谱',
-  laozhang: '老张',
-  apiyi: 'API易',
-};
-
-/** 各供应商已接入能力（非用户勾选） */
-export const PROVIDER_CAPABILITIES: Record<ProviderKind, readonly ProviderCapability[]> = {
-  deepseek: ['chat'],
-  ark: ['chat', 'generate', 'edit'],
-  zhipu: ['chat'],
-  laozhang: ['generate', 'edit'],
-  apiyi: ['generate', 'edit'],
-};
-
-export const CHAT_PROVIDER_IDS: ChatProviderId[] = ['deepseek', 'ark', 'zhipu'];
-
-/**
- * DeepSeek Responses API 的 reasoning.effort。
- * none 关闭思考；强度只有 low / high / max。
- * 勿改回 OpenAI SDK 的 minimal / medium / xhigh。
- */
-export const DEEPSEEK_REASONING_EFFORTS = ['none', 'low', 'high', 'max'] as const;
-
-export type DeepseekReasoningEffort = (typeof DEEPSEEK_REASONING_EFFORTS)[number];
-
-/** 未填写，或本地仍存着 OpenAI 旧档位时的出站档。 */
-export const DEFAULT_DEEPSEEK_REASONING_EFFORT: DeepseekReasoningEffort = 'high';
-
-/** 曾按 OpenAI SDK 枚举写入本地设置、Responses API 不收的档位。 */
-const LEGACY_DEEPSEEK_REASONING_EFFORTS = new Set(['minimal', 'medium', 'xhigh']);
-
-export const ZHIPU_REASONING_EFFORTS = ['low', 'high', 'max'] as const;
-export type ZhipuReasoningEffort = (typeof ZHIPU_REASONING_EFFORTS)[number];
-
-/** 生图/改图质量档位（与 images IMAGE_QUALITY_VALUES 对齐；仅 supportsQuality 模型使用） */
-export const IMAGE_QUALITY_VALUES = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
-export type ImageQualityValue = (typeof IMAGE_QUALITY_VALUES)[number];
-/** 支持 quality 的模型缺省档；旧本地设置无该字段时回填 */
-export const DEFAULT_IMAGE_QUALITY: ImageQualityValue = 'xhigh';
-
-/** 生图/改图尺寸档位（与 image-spec size.presets 对齐；设置只存档位，不存自定义像素） */
-export const IMAGE_SIZE_VALUES = ['1K', '2K', '4K'] as const;
-export type ImageSizeValue = (typeof IMAGE_SIZE_VALUES)[number];
-/** 多数模型缺省档；旧本地设置无 size 时按模型预设回填，本值只作未登记时的兜底 */
-export const DEFAULT_IMAGE_SIZE: ImageSizeValue = '2K';
-
-/** GPT Image / Gemini Flash 共用的 1K–4K 档位，默认 2K。 */
-const SIZE_1K_TO_4K = {
-  sizePresets: ['1K', '2K', '4K'] as const,
-  defaultSize: '2K' as const,
-};
-
-/** Seedream 不支持 1K。 */
-const SIZE_2K_TO_4K = {
-  sizePresets: ['2K', '4K'] as const,
-  defaultSize: '2K' as const,
-};
-
-/** 生图/改图模型按供应商（须与 images registry / image-spec 同步） */
-export type ImageModelOption = {
-  id: string;
-  label: string;
-  /** 该模型可用尺寸档位，须与 image-spec size.presets 一致 */
-  sizePresets: readonly ImageSizeValue[];
-  /** 缺省尺寸，须与 image-spec size.default 一致 */
-  defaultSize: ImageSizeValue;
-  /** 是否支持上游 quality 档位（目前仅 GPT Image 系列） */
-  supportsQuality?: boolean;
-  /** 该模型可用 quality 子集；缺省=全量 IMAGE_QUALITY_VALUES */
-  qualityPresets?: readonly ImageQualityValue[];
-  /**
-   * 缺省 quality。官转按 token，未指定时用 high，避免落到全局 xhigh。
-   * 不填则仍用 DEFAULT_IMAGE_QUALITY（VIP 为 xhigh）。
-   */
-  defaultQuality?: ImageQualityValue;
-};
-
-/** 老张与 API易共用的 GPT Image 2.5。官转缺省 high，官逆 VIP 缺省 xhigh。 */
-const GPT_IMAGE_2_5_MODEL_OPTIONS: ImageModelOption[] = [
-  {
-    id: 'gpt-image-2.5-flare',
-    label: 'GPT Image 2.5 Flare（官转）',
-    ...SIZE_1K_TO_4K,
-    supportsQuality: true,
-    defaultQuality: 'high',
-  },
-  {
-    id: 'gpt-image-2.5-sunburst',
-    label: 'GPT Image 2.5 Sunburst（官转）',
-    ...SIZE_1K_TO_4K,
-    supportsQuality: true,
-    defaultQuality: 'high',
-  },
-  {
-    id: 'gpt-image-2.5-flare-vip',
-    label: 'GPT Image 2.5 Flare VIP（官逆）',
-    ...SIZE_1K_TO_4K,
-    supportsQuality: true,
-  },
-  {
-    id: 'gpt-image-2.5-sunburst-vip',
-    label: 'GPT Image 2.5 Sunburst VIP（官逆）',
-    ...SIZE_1K_TO_4K,
-    supportsQuality: true,
-  },
-];
-
-/** 已下线模型 → 生图/改图回落。整份拒绝会让本地设置 hydrate 失败。 */
-const RETIRED_IMAGE_MODEL_FALLBACK: Record<string, Record<'generate' | 'edit', string>> = {
-  'gpt-image-2-vip': {
-    generate: 'gpt-image-2.5-flare-vip',
-    edit: 'gpt-image-2.5-sunburst-vip',
-  },
-};
-
-export const IMAGE_MODELS_BY_PROVIDER: Record<ImageSettingsProvider, ImageModelOption[]> = {
-  laozhang: [
-    ...GPT_IMAGE_2_5_MODEL_OPTIONS,
-    // 仅老张网页版，勿并进上面的共用列表（API易没有该 id）。
-    {
-      id: 'gpt-image-2.5-web',
-      label: 'GPT Image 2.5 网页版',
-      ...SIZE_1K_TO_4K,
-      supportsQuality: true,
-    },
-    { id: 'gemini-3.1-flash-image', label: 'Gemini Flash Image', ...SIZE_1K_TO_4K },
-    {
-      id: 'gemini-3.1-flash-lite-image',
-      label: 'Gemini Flash Lite Image',
-      sizePresets: ['1K'],
-      defaultSize: '1K',
-    },
-  ],
-  apiyi: [...GPT_IMAGE_2_5_MODEL_OPTIONS],
-  ark: [
-    { id: 'doubao-seedream-4-5-251128', label: 'Seedream 4.5', ...SIZE_2K_TO_4K },
-    { id: 'doubao-seedream-5-0-lite-260128', label: 'Seedream 5.0 Lite', ...SIZE_2K_TO_4K },
-  ],
-};
-
-export type ProviderCredential = {
-  provider: ProviderKind;
-  apiKey: string;
-  baseUrl: string;
-};
-
-export type ChatModelsConfig = {
-  modelPro: string;
-  modelLite: string;
-  modelMini: string;
-};
-
-export type ImageCapabilityConfig = {
-  provider: ImageSettingsProvider;
-  modelId: string;
-  /** 尺寸档位；旧设置缺省时由解析回填模型默认 */
-  size: ImageSizeValue;
-  /** 仅 supportsQuality 的模型有值；不支持时省略 */
-  quality?: ImageQualityValue;
-};
-
-/** 对话设置：这一轮用哪个供应商、哪档模型。不含凭据。 */
-export type ChatSettings = {
-  chatProvider: ChatProviderId;
-  chatModels: ChatModelsConfig;
-  reasoningEffort?: string;
-  generateImage: ImageCapabilityConfig;
-  editImage: ImageCapabilityConfig;
-};
-
-/**
- * 一次模型调用要带上的运行时配置。
- * JSON 仍是扁平对象：应用配置里的供应商凭据，加上对话设置。
- * 高德 Key 和本机目录不进这条链路。
- */
-export type ModelRuntimeSettings = ChatSettings & {
-  providerConfigs: ProviderCredential[];
-};
+import {
+  CHAT_PROVIDER_IDS,
+  DEFAULT_DEEPSEEK_REASONING_EFFORT,
+  DEFAULT_IMAGE_QUALITY,
+  DEFAULT_IMAGE_SIZE,
+  DEEPSEEK_REASONING_EFFORTS,
+  IMAGE_MODELS_BY_PROVIDER,
+  IMAGE_QUALITY_VALUES,
+  IMAGE_SIZE_VALUES,
+  LEGACY_DEEPSEEK_REASONING_EFFORTS,
+  PROVIDER_CAPABILITIES,
+  PROVIDER_KINDS,
+  PROVIDER_LABELS,
+  RETIRED_IMAGE_MODEL_FALLBACK,
+  ZHIPU_REASONING_EFFORTS,
+} from '@/lib/model/constants';
+import type {
+  ChatProviderId,
+  ChatSettings,
+  ImageCapabilityConfig,
+  ImageModelOption,
+  ImageQualityValue,
+  ImageSettingsProvider,
+  ImageSizeValue,
+  ModelRuntimeSettings,
+  ParseModelRuntimeResult,
+  ParseProviderConfigsResult,
+  ProviderCapability,
+  ProviderCredential,
+  ProviderKind,
+} from '@/lib/model/types';
 
 /** 从运行时配置里取出对话设置，丢掉供应商凭据。 */
 export function toChatSettings(runtime: ModelRuntimeSettings): ChatSettings {
@@ -284,7 +124,7 @@ function isProviderKind(value: unknown): value is ProviderKind {
 }
 
 function isChatProviderId(value: unknown): value is ChatProviderId {
-  return typeof value === 'string' && (CHAT_PROVIDER_IDS as string[]).includes(value);
+  return typeof value === 'string' && (CHAT_PROVIDER_IDS as readonly string[]).includes(value);
 }
 
 function isImageProvider(value: unknown): value is ImageSettingsProvider {
@@ -296,12 +136,6 @@ function nonEmptyString(value: unknown): string | null {
   const trimmed = value.trim();
   return trimmed ? trimmed : null;
 }
-
-export type ParseProviderConfigsResult =
-  { ok: true; providerConfigs: ProviderCredential[] } | { ok: false; message: string };
-
-export type ParseModelRuntimeResult =
-  { ok: true; settings: ModelRuntimeSettings } | { ok: false; message: string };
 
 /**
  * 校验供应商凭据列表。空数组合法（应用配置可以先清空）。

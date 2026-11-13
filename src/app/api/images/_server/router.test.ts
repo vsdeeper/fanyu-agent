@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-vi.mock('@/app/api/chat/_server/request-settings', () => ({
-  getChatSettings: vi.fn(),
+vi.mock('@/lib/model/server/request-settings', () => ({
+  getModelSettings: vi.fn(),
 }));
 
-import { getChatSettings } from '@/app/api/chat/_server/request-settings';
+import { getModelSettings } from '@/lib/model/server/request-settings';
 import { apiyiProvider } from './providers/apiyi';
 import { arkSeedreamProvider } from './providers/ark-seedream';
 import { laozhangProvider } from './providers/laozhang';
@@ -37,7 +37,7 @@ let generateSpy: ReturnType<typeof vi.spyOn>;
 let apiyiSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
-  vi.mocked(getChatSettings).mockReturnValue({
+  vi.mocked(getModelSettings).mockReturnValue({
     providerConfigs: [],
     chatProvider: 'deepseek',
     chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
@@ -73,14 +73,14 @@ describe('resolveImageModelId', () => {
   });
 
   it('无 settings 时抛错', () => {
-    vi.mocked(getChatSettings).mockReturnValue(undefined);
+    vi.mocked(getModelSettings).mockReturnValue(undefined);
     expect(() => resolveImageModelId({ mode: 'generate' })).toThrow(/模型运行配置/);
   });
 });
 
 describe('resolveImageQualitySetting', () => {
   it('generate / edit 分别读取 settings 质量', () => {
-    vi.mocked(getChatSettings).mockReturnValue({
+    vi.mocked(getModelSettings).mockReturnValue({
       providerConfigs: [],
       chatProvider: 'deepseek',
       chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
@@ -102,7 +102,7 @@ describe('resolveImageQualitySetting', () => {
   });
 
   it('不支持 quality 的模型可返回 undefined', () => {
-    vi.mocked(getChatSettings).mockReturnValue({
+    vi.mocked(getModelSettings).mockReturnValue({
       providerConfigs: [],
       chatProvider: 'deepseek',
       chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
@@ -114,14 +114,14 @@ describe('resolveImageQualitySetting', () => {
   });
 
   it('无 settings 时抛错', () => {
-    vi.mocked(getChatSettings).mockReturnValue(undefined);
+    vi.mocked(getModelSettings).mockReturnValue(undefined);
     expect(() => resolveImageQualitySetting({ mode: 'generate' })).toThrow(/模型运行配置/);
   });
 });
 
 describe('resolveImageSizeSetting', () => {
   it('generate / edit 分别读取 settings 尺寸', () => {
-    vi.mocked(getChatSettings).mockReturnValue({
+    vi.mocked(getModelSettings).mockReturnValue({
       providerConfigs: [],
       chatProvider: 'deepseek',
       chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
@@ -143,7 +143,7 @@ describe('resolveImageSizeSetting', () => {
   });
 
   it('无 settings 时抛错', () => {
-    vi.mocked(getChatSettings).mockReturnValue(undefined);
+    vi.mocked(getModelSettings).mockReturnValue(undefined);
     expect(() => resolveImageSizeSetting({ mode: 'generate' })).toThrow(/模型运行配置/);
   });
 });
@@ -179,7 +179,7 @@ describe('generateImageViaRouter', () => {
   });
 
   it('设置供应商登记了该模型时走该供应商凭据', async () => {
-    vi.mocked(getChatSettings).mockReturnValue({
+    vi.mocked(getModelSettings).mockReturnValue({
       providerConfigs: [],
       chatProvider: 'deepseek',
       chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
@@ -208,7 +208,7 @@ describe('generateImageViaRouter', () => {
   });
 
   it('生图带参考图仍走生图供应商，并带上参考图', async () => {
-    vi.mocked(getChatSettings).mockReturnValue({
+    vi.mocked(getModelSettings).mockReturnValue({
       providerConfigs: [],
       chatProvider: 'deepseek',
       chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },
@@ -246,7 +246,7 @@ describe('generateImageViaRouter', () => {
   });
 
   it('设置供应商未登记该模型时回退 registry', () => {
-    vi.mocked(getChatSettings).mockReturnValue({
+    vi.mocked(getModelSettings).mockReturnValue({
       providerConfigs: [],
       chatProvider: 'deepseek',
       chatModels: { modelPro: 'x', modelLite: 'x', modelMini: 'x' },

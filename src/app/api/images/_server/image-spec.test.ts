@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IMAGE_MODELS_BY_PROVIDER } from '@/app/api/chat/_shared/chat-settings';
+import { IMAGE_MODELS_BY_PROVIDER } from '@/lib/model/constants';
 import {
   getImageSpec,
   nearestSupportedAspectRatio,

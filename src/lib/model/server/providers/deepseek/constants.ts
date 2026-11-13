@@ -13,8 +13,8 @@ import {
   DEEPSEEK_REASONING_EFFORTS,
   DEFAULT_DEEPSEEK_REASONING_EFFORT,
   type DeepseekReasoningEffort,
-} from '@/app/api/chat/_shared/chat-settings';
-import { getChatSettings } from '@/app/api/chat/_server/request-settings';
+} from '@/lib/model/constants';
+import { getModelSettings } from '@/lib/model/server/request-settings';
 
 /** DeepSeek Responses 不认的 OpenAI include 值（与方舟同款坑） */
 export const DEEPSEEK_UNSUPPORTED_INCLUDES = new Set([
@@ -34,7 +34,7 @@ export const DEEPSEEK_MAX_OUTPUT_TOKENS = 393_216;
 
 /** 读取思考强度：须有 ALS settings；缺省或非 none/low/high/max 时用 high */
 export function getDeepseekReasoningEffort(): DeepseekReasoningEffort {
-  const settings = getChatSettings();
+  const settings = getModelSettings();
   if (!settings) {
     throw new Error('缺少模型运行配置，无法解析思考强度');
   }

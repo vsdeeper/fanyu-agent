@@ -1,4 +1,4 @@
-import type { UserLocation } from '@/app/api/geo/_shared/types';
+import type { UserLocation } from '@/lib/geo/types';
 
 import { getArkClient } from './client';
 import { getArkInstructions } from './instructions';

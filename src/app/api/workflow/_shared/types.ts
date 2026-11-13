@@ -1,4 +1,4 @@
-import type { ChatProviderId } from '@/app/api/chat/_shared/chat-settings';
+import type { ChatProviderId } from '@/lib/model/types';
 
 /** 节点种类：开始、大模型、条件、确认、结束。 */
 export type WorkflowNodeKind = 'start' | 'llm' | 'condition' | 'confirm' | 'end';

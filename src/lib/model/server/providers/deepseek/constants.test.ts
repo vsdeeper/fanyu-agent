@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/app/api/chat/_server/request-settings', () => ({
-  getChatSettings: vi.fn(),
+vi.mock('@/lib/model/server/request-settings', () => ({
+  getModelSettings: vi.fn(),
 }));
 
-import { getChatSettings } from '@/app/api/chat/_server/request-settings';
-import { DEFAULT_DEEPSEEK_REASONING_EFFORT } from '@/app/api/chat/_shared/chat-settings';
+import { getModelSettings } from '@/lib/model/server/request-settings';
+import { DEFAULT_DEEPSEEK_REASONING_EFFORT } from '@/lib/model/constants';
 
 import { getDeepseekReasoningEffort } from './constants';
 
-const getSettings = vi.mocked(getChatSettings);
+const getSettings = vi.mocked(getModelSettings);
 
 describe('getDeepseekReasoningEffort', () => {
   it('无 ALS settings 时抛错', () => {

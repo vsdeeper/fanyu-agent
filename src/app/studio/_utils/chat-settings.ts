@@ -1,6 +1,6 @@
 import 'client-only';
 
-import type { ModelRuntimeSettings } from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings } from '@/lib/model/types';
 import { getAntdMessage } from '@/lib/client/antd-message';
 import { useChatSettingsStore } from '@/stores/chat-settings';
 

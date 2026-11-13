@@ -1,4 +1,4 @@
-import type { ImageQualityValue } from '@/app/api/chat/_shared/chat-settings';
+import type { ImageQualityValue } from '@/lib/model/types';
 
 const LABEL_TO_QUALITY: Record<string, ImageQualityValue> = {
   低质量: 'low',

@@ -1,15 +1,15 @@
 import 'server-only';
 
 import { streamText } from 'ai';
-import { getChatProvider, getModelId } from '@/app/api/chat/_server/providers/config';
-import { DEEPSEEK_MAX_OUTPUT_TOKENS } from '@/app/api/chat/_server/providers/deepseek/constants';
-import { getChatProviderRuntimeFor } from '@/app/api/chat/_server/providers/resolve';
-import { resolveChatProviderByModelId } from '@/app/api/chat/_server/providers/resolve-by-model-id';
+import { getChatProvider, getModelId } from '@/lib/model/server/providers/config';
+import { DEEPSEEK_MAX_OUTPUT_TOKENS } from '@/lib/model/server/providers/deepseek/constants';
+import { getChatProviderRuntimeFor } from '@/lib/model/server/providers/resolve';
+import { resolveChatProviderByModelId } from '@/lib/model/server/providers/resolve-by-model-id';
 import { INVALID_JSON } from '@/app/api/studio/_server/constants';
 import {
   settingsFailResponse,
   splitChatSettings,
-  withStudioChatSettings,
+  withModelSettings,
 } from '@/app/api/studio/_server/with-chat-settings';
 import {
   createPushStreamResponse,
@@ -258,7 +258,7 @@ export async function handleNovelWorldview(req: Request): Promise<Response> {
   if (files instanceof Response) return files;
 
   return createNovelSse('novel/worldview', WORLDVIEW_FAILED, async (send) => {
-    await withStudioChatSettings(split.settings, async () => {
+    await withModelSettings(split.settings, async () => {
       const result = createProStream({
         instructions: WORLDVIEW_INSTRUCTIONS,
         prompt: buildWorldviewPrompt({
@@ -300,7 +300,7 @@ export async function handleNovelResearch(req: Request): Promise<Response> {
   if (planFile instanceof Response) return planFile;
 
   return createNovelSse('novel/research', RESEARCH_FAILED, async (send) => {
-    await withStudioChatSettings(split.settings, async () => {
+    await withModelSettings(split.settings, async () => {
       const result = createProStream({
         instructions: RESEARCH_INSTRUCTIONS,
         prompt: buildResearchPrompt(body, planFile),
@@ -339,7 +339,7 @@ export async function handleNovelPlan(req: Request): Promise<Response> {
   if (planFile instanceof Response) return planFile;
 
   return createNovelSse('novel/plan', PLAN_FAILED, async (send) => {
-    await withStudioChatSettings(split.settings, async () => {
+    await withModelSettings(split.settings, async () => {
       const result = createProStream({
         instructions: PLAN_INSTRUCTIONS,
         prompt: buildPlanPrompt(body, planFile),
@@ -368,7 +368,7 @@ export async function handleNovelBible(req: Request): Promise<Response> {
   }
 
   return createNovelSse('novel/bible', CAST_FAILED, async (send) => {
-    await withStudioChatSettings(split.settings, async () => {
+    await withModelSettings(split.settings, async () => {
       const result = createProStream({
         instructions: CAST_INSTRUCTIONS,
         prompt: buildCastPrompt(body),
@@ -395,7 +395,7 @@ export async function handleNovelVolumes(req: Request): Promise<Response> {
   }
 
   return createNovelSse('novel/volumes', VOLUMES_FAILED, async (send) => {
-    await withStudioChatSettings(split.settings, async () => {
+    await withModelSettings(split.settings, async () => {
       const result = createProStream({
         instructions: VOLUMES_INSTRUCTIONS,
         prompt: buildVolumesPrompt(body),
@@ -429,7 +429,7 @@ export async function handleNovelVolumeChapters(req: Request): Promise<Response>
   }
 
   return createNovelSse('novel/volume-chapters', VOLUME_CHAPTERS_FAILED, async (send) => {
-    await withStudioChatSettings(split.settings, async () => {
+    await withModelSettings(split.settings, async () => {
       const result = createProStream({
         instructions: VOLUME_CHAPTERS_INSTRUCTIONS,
         prompt: buildVolumeChaptersPrompt(body),
@@ -463,7 +463,7 @@ export async function handleNovelWriting(req: Request): Promise<Response> {
   }
 
   return createNovelSse('novel/writing', WRITING_FAILED, async (send) => {
-    await withStudioChatSettings(split.settings, async () => {
+    await withModelSettings(split.settings, async () => {
       if (req.signal.aborted) return;
       const result = createProStream({
         instructions: WRITING_INSTRUCTIONS,
@@ -499,7 +499,7 @@ export async function handleNovelPolish(req: Request): Promise<Response> {
   }
 
   return createNovelSse('novel/polish', POLISH_FAILED, async (send) => {
-    await withStudioChatSettings(split.settings, async () => {
+    await withModelSettings(split.settings, async () => {
       if (req.signal.aborted) return;
       const result = createProStream({
         instructions: POLISH_INSTRUCTIONS,

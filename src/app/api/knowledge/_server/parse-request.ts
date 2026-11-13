@@ -1,10 +1,8 @@
 import 'server-only';
 
 import { z } from 'zod';
-import {
-  parseModelRuntimeSettings,
-  type ModelRuntimeSettings,
-} from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings } from '@/lib/model/types';
+import { parseModelRuntimeSettings } from '@/lib/model/settings';
 import {
   KNOWLEDGE_CONTENT_MAX_CHARS,
   KNOWLEDGE_PAGE_SIZE,

@@ -1,4 +1,6 @@
-import { getChatSettings } from '@/app/api/chat/_server/request-settings';
+import 'server-only';
+
+import { getModelSettings } from '@/lib/model/server/request-settings';
 
 /** 模型档次：pro（复杂推理/代码/长文）、lite（通用均衡）、mini（简单问候/短查询） */
 export type ModelTier = 'pro' | 'lite' | 'mini';
@@ -8,7 +10,7 @@ export type ChatProvider = 'deepseek' | 'ark' | 'zhipu';
 
 /** 读取对话 Provider：仅本轮请求 settings */
 export function getChatProvider(): ChatProvider {
-  const fromSettings = getChatSettings()?.chatProvider;
+  const fromSettings = getModelSettings()?.chatProvider;
   if (fromSettings === 'deepseek' || fromSettings === 'ark' || fromSettings === 'zhipu') {
     return fromSettings;
   }
@@ -17,7 +19,7 @@ export function getChatProvider(): ChatProvider {
 
 /** 按 Provider + 档位获取模型 ID；仅本轮请求 settings.chatModels */
 export function getModelId(provider: ChatProvider, tier: ModelTier): string {
-  const settings = getChatSettings();
+  const settings = getModelSettings();
   if (!settings) {
     throw new Error('缺少模型运行配置，无法解析模型 ID');
   }

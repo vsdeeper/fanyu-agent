@@ -88,7 +88,7 @@ chore(deps): 升级 eslint 与 prettier
 
 ## 目录与分层约定
 
-实现**跟路由走**：前端在 `app/<页面域>/`，服务端在 `app/api/<域>/`。`src/lib/` 只放无独立产品面的平台内核（`db` / `client` / `server` / `theme` / `skills`）。跨路由 zustand 放 `src/stores/`。
+实现**跟路由走**：前端在 `app/<页面域>/`，服务端在 `app/api/<域>/`。`src/lib/` 只放无独立产品面的平台内核（`db` / `client` / `server` / `theme` / `skills` / `model` / `geo`）。跨路由 zustand 放 `src/stores/`。
 
 skills 同时被 Sender UI 与 `stream-chat` 使用，故留在 `lib/`。本地 tool 是 chat 这一轮 `streamText` 的适配器，放在 `app/api/chat/_server/tools/`，`execute` 再调 `app/api/images/_server`、`app/api/docs/_server` 等。
 
@@ -116,7 +116,7 @@ src/
       chat/                # POST /api/chat
         route.ts           # HTTP 薄壳
         _shared/           # Client 也要对齐的契约
-        _server/           # handle-post / stream-chat / providers / tools
+        _server/           # handle-post / stream-chat / tools
       chats/               # 会话 CRUD
         route.ts / [id]/route.ts
         _shared/types.ts
@@ -134,7 +134,7 @@ src/
   components/              # 全局通用 UI（无业务耦合）
   hooks/                   # 全局通用 Hook
   stores/                  # 跨路由 zustand（如 chat-settings）；组件私有 store 仍 colocate
-  lib/                     # 平台内核：db / skills / client / server / theme
+  lib/                     # 平台内核：db / skills / client / server / theme / model / geo
 public/
 drizzle/                   # SQL migrations
 knowledge-engine/          # Python 知识库引擎（FastAPI + uv）：存储、切块、向量化、混合检索
@@ -175,19 +175,19 @@ knowledge-engine/          # Python 知识库引擎（FastAPI + uv）：存储�
 ### 依赖方向
 
 ```text
-app/chat Client      →  _hooks、_utils、_components、lib/skills、lib/client、stores、
-                        api/*/ _shared、components、hooks
+app/chat Client      →  _hooks、_utils、_components、lib/skills、lib/client、lib/model、
+                        stores、api/*/ _shared、components、hooks
 app/chat RSC         →  同上 + app/api/chats/_server/store
-app/studio Client    →  studio/_hooks、_utils、_components、stores、
+app/studio Client    →  studio/_hooks、_utils、_components、stores、lib/model、
                         api/studio/_shared、api/studio/{product}/_shared、
                         components
-app/api/<域>/_server →  本域 _shared、lib/db、lib/server、其他域 _server（仅能力调用）
+app/api/<域>/_server →  本域 _shared、lib/db、lib/server、lib/model、其他域 _server（仅能力调用）
 lib/*、src/hooks、src/stores →  禁止依赖 app/ 与任何产品实现
 ```
 
 工作室：共用放 `api/studio/_server` + `_shared`；产品差异放 `api/studio/{product}/_server` 与 `_shared`。禁止共用层与子域混进同一 barrel `index.ts`。
 
-允许的跨域服务端调用：`api/chat/_server/stream-chat` → images / docs / geo；`api/studio/_server` 生图 → `api/images/_server`；`api/knowledge/_server` 只读调用 `api/chats/_server/store`、`api/images/_server`、`api/docs/_server`（添加时读消息和附件文件），生成标题时调用 `api/chat/_server/short-title` 与 `request-settings`（模型能力在 chat 域，工作室、工作流同样从这里取用）。
+允许的跨域服务端调用：`api/chat/_server/stream-chat` → images / docs / geo；`api/studio/_server` 生图 → `api/images/_server`；`api/knowledge/_server` 只读调用 `api/chats/_server/store`、`api/images/_server`、`api/docs/_server`（添加时读消息和附件文件）。模型契约在 `lib/model`（`types` / `constants` / `settings`），Node 运行时在 `lib/model/server`（ALS、对话 Provider、短标题、DeepSeek 搜索）。各产品域只依赖内核，不互相引用对方的模型实现。Client 只引用 `lib/model` 下不带 `server-only` 的文件。`UserLocation` 在 `lib/geo/types.ts`，geo 域 `_shared` 再导出。
 
 ### API 域约定
 
@@ -378,7 +378,7 @@ Button/
 #### 模型选型
 
 - 应用配置是供应商凭据（`providerConfigs`）和高德 Key，存在 localStorage `fanyu-app-settings`。对话设置是 `ChatSettings`（供应商选择、模型、思考强度、生图/改图），存在 `fanyu-chat-settings`。两者都由 `src/stores/chat-settings` 读写
-- 对话与工作室发请求时合成 `ModelRuntimeSettings`（凭据 + 对话设置），由 `runWithChatSettings` 注入 ALS。`getChatSettings()` 读到的是这份运行时配置
+- 对话与工作室发请求时合成 `ModelRuntimeSettings`（凭据 + 对话设置），由 `runWithModelSettings` 注入 ALS。`getModelSettings()` 读到的是这份运行时配置
 - 生图选型在对话设置的 `generateImage` / `editImage`；无 ALS 运行时配置时 `resolveImageModelId` 与 provider 客户端直接抛错
 - Provider：老张 Gemini / GPT Image、方舟 Seedream 等（凭据来自应用配置，随 `providerConfigs` 进入请求）
 - 清单与能力：`registry.ts`（`listImageModels` / `describeImageModels`）；尺寸：`IMAGE_SPEC_BY_MODEL_ID`
@@ -487,7 +487,7 @@ message.warning('…');
 ### AI SDK v7
 
 - `streamText` / `generateText` 用 **`instructions`**，**勿用**已废弃的 `system`
-- 调用方舟 Responses API 必须传 `providerOptions: { openai: { store: false } }`，否则默认 `store:true` 会发 `item_reference` 导致方舟 `<nil>` 错误（见 `api/chat/_server/providers/ark/constants.ts`）
+- 调用方舟 Responses API 必须传 `providerOptions: { openai: { store: false } }`，否则默认 `store:true` 会发 `item_reference` 导致方舟 `<nil>` 错误（见 `lib/model/server/providers/ark/constants.ts`）
 
 ### 代码注释
 

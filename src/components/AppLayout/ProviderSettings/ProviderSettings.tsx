@@ -18,13 +18,8 @@ import {
   Typography,
 } from 'antd';
 import type { AppLocalConfig, SaveAppLocalConfigResult } from '@/app/api/app-config/_shared/types';
-import {
-  PROVIDER_CAPABILITIES,
-  PROVIDER_KINDS,
-  PROVIDER_LABELS,
-  type ProviderCredential,
-  type ProviderKind,
-} from '@/app/api/chat/_shared/chat-settings';
+import type { ProviderCredential, ProviderKind } from '@/lib/model/types';
+import { PROVIDER_CAPABILITIES, PROVIDER_KINDS, PROVIDER_LABELS } from '@/lib/model/constants';
 import { apiGet, apiPut } from '@/lib/client/api-client';
 import { useChatSettingsStore } from '@/stores/chat-settings';
 

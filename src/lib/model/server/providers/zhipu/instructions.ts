@@ -1,4 +1,4 @@
-import type { UserLocation } from '@/app/api/geo/_shared/types';
+import type { UserLocation } from '@/lib/geo/types';
 
 /**
  * 构建智谱专属 instructions（在 baseInstructions 之前追加前缀）。

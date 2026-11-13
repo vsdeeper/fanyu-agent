@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { ModelRuntimeSettings } from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings } from '@/lib/model/types';
 import type { StudioGenerateImageEvent } from '../_shared/generate-types';
 import type { StudioJobData, StudioJobPendingPlan } from '../_shared/job-types';
 import {

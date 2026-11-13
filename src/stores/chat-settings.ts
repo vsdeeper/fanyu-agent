@@ -1,18 +1,20 @@
 import 'client-only';
 
 import { create } from 'zustand';
+import type {
+  ChatProviderId,
+  ChatSettings,
+  ImageSettingsProvider,
+  ProviderCredential,
+  ProviderKind,
+} from '@/lib/model/types';
+import { IMAGE_MODELS_BY_PROVIDER } from '@/lib/model/constants';
 import {
   filterProvidersByCapability,
-  IMAGE_MODELS_BY_PROVIDER,
   parseModelRuntimeSettings,
   parseProviderConfigs,
   toChatSettings,
-  type ChatProviderId,
-  type ChatSettings,
-  type ImageSettingsProvider,
-  type ProviderCredential,
-  type ProviderKind,
-} from '@/app/api/chat/_shared/chat-settings';
+} from '@/lib/model/settings';
 
 /** 对话设置。不含供应商凭据和高德 Key。 */
 export const CHAT_SETTINGS_STORAGE_KEY = 'fanyu-chat-settings';

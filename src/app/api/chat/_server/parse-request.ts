@@ -1,9 +1,7 @@
 import type { UIMessage } from 'ai';
 
-import {
-  parseModelRuntimeSettings,
-  type ModelRuntimeSettings,
-} from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings } from '@/lib/model/types';
+import { parseModelRuntimeSettings } from '@/lib/model/settings';
 
 export type ChatPostBody = {
   id: string;

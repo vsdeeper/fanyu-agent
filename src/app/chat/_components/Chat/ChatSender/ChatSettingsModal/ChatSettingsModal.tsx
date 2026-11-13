@@ -1,23 +1,27 @@
 import { useEffect, useMemo } from 'react';
 import { App, Form, Input, Modal, Select } from 'antd';
 
+import type {
+  ChatProviderId,
+  ChatSettings,
+  ImageQualityValue,
+  ImageSettingsProvider,
+  ImageSizeValue,
+  ProviderKind,
+} from '@/lib/model/types';
 import {
   DEEPSEEK_REASONING_EFFORTS,
+  IMAGE_MODELS_BY_PROVIDER,
+  PROVIDER_LABELS,
+  ZHIPU_REASONING_EFFORTS,
+} from '@/lib/model/constants';
+import {
   defaultImageQualityForModel,
   defaultImageSizeForModel,
-  IMAGE_MODELS_BY_PROVIDER,
   imageModelQualityPresets,
   imageModelSizePresets,
   imageModelSupportsQuality,
-  PROVIDER_LABELS,
-  ZHIPU_REASONING_EFFORTS,
-  type ChatProviderId,
-  type ChatSettings,
-  type ImageQualityValue,
-  type ImageSettingsProvider,
-  type ImageSizeValue,
-  type ProviderKind,
-} from '@/app/api/chat/_shared/chat-settings';
+} from '@/lib/model/settings';
 import { useChatSettingsStore } from '@/stores/chat-settings';
 import { listCapabilityProviderOptions, listChatProviderOptions } from '../chat-settings';
 import SettingsSectionClipboard from './SettingsSectionClipboard';

@@ -1,4 +1,4 @@
-import type { ChatProviderId } from '@/app/api/chat/_shared/chat-settings';
+import type { ChatProviderId } from '@/lib/model/types';
 import {
   ELSE_HANDLE,
   EMPTY_MODEL_MESSAGE,

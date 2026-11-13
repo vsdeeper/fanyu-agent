@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { AiStudioTaskDetail } from '@/app/api/ai-studio/_shared/types';
 import { hasApproximatePlace } from '@/app/api/geo/_shared/place';
-import type { UserLocation } from '@/app/api/geo/_shared/types';
+import type { UserLocation } from '@/lib/geo/types';
 import { reachableNeedsLocation } from '@/app/api/workflow/_shared/run-config';
 import { apiGet, apiPatch, apiPost } from '@/lib/client/api-client';
 import { getUserLocation } from '@/lib/client/user-location';

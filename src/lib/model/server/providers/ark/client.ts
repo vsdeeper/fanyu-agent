@@ -1,6 +1,6 @@
 import { createOpenAI } from '@ai-sdk/openai';
 
-import { resolveCredentialFromSettings } from '@/app/api/chat/_server/request-settings';
+import { resolveCredentialFromSettings } from '@/lib/model/server/request-settings';
 import { patchArkRequestBody, type ArkRequestBody } from './request-patch';
 import { normalizeArkResponse } from './sse';
 

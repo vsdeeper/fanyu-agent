@@ -1,7 +1,7 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 
-import { resolveCredentialFromSettings } from '@/app/api/chat/_server/request-settings';
+import { resolveCredentialFromSettings } from '@/lib/model/server/request-settings';
 import type { AgentToolDefinition } from '../types';
 
 /**

@@ -1,8 +1,8 @@
 import 'server-only';
 
 import { streamText } from 'ai';
-import { getChatProvider, getModelId } from '@/app/api/chat/_server/providers/config';
-import { getChatProviderRuntimeFor } from '@/app/api/chat/_server/providers/resolve';
+import { getChatProvider, getModelId } from '@/lib/model/server/providers/config';
+import { getChatProviderRuntimeFor } from '@/lib/model/server/providers/resolve';
 import { INVALID_FORM, INVALID_JSON } from '@/app/api/studio/_server/constants';
 import { parseImageDataUrlToFilePart } from '@/app/api/studio/_server/parse-image-data-url';
 import {
@@ -14,7 +14,7 @@ import {
 import {
   settingsFailResponse,
   splitChatSettings,
-  withStudioChatSettings,
+  withModelSettings,
 } from '@/app/api/studio/_server/with-chat-settings';
 import { ApiErrorCode, jsonFail } from '@/lib/server/api-response';
 import { IMAGE_TEXT_SSE_EVENT } from '../_shared/constants';
@@ -79,7 +79,7 @@ export async function handleImageTextPlan(req: Request): Promise<Response> {
     async (write) => {
       const send: SseSend = (event, data) => write(encodeSseEvent(event, data));
       try {
-        await withStudioChatSettings(split.settings, async () => {
+        await withModelSettings(split.settings, async () => {
           const provider = getChatProvider();
           const runtime = getChatProviderRuntimeFor(provider);
           const capabilities = runtime.getCapabilities();

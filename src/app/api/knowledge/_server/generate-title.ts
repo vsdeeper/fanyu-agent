@@ -4,7 +4,7 @@ import {
   requestShortTitle,
   SHORT_TITLE_MAX_CJK_CHARS,
   SHORT_TITLE_MAX_EN_WORDS,
-} from '@/app/api/chat/_server/short-title';
+} from '@/lib/model/server/short-title';
 import { listMarkdownHeadings } from './answer-outline';
 
 /** 送入模型的答案开头字数；多数答案能整篇送入 */
@@ -53,7 +53,7 @@ function buildTitlePrompt(question: string, content: string): string {
 }
 
 /**
- * 用 mini 模型概括助手回答，生成知识库标题。须在 runWithChatSettings 内调用。
+ * 用 mini 模型概括助手回答，生成知识库标题。须在 runWithModelSettings 内调用。
  * 回答为空、模型失败或输出无效时返回 undefined，由调用方保留规则标题。
  */
 export async function generateKnowledgeTitle(

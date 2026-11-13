@@ -6,13 +6,13 @@ import {
   getChatProvider,
   getModelId,
   getTitleReasoningEffort,
-} from '@/app/api/chat/_server/providers/config';
-import { getChatProviderRuntimeFor } from '@/app/api/chat/_server/providers/resolve';
+} from '@/lib/model/server/providers/config';
+import { getChatProviderRuntimeFor } from '@/lib/model/server/providers/resolve';
 import { INVALID_FORM, INVALID_JSON } from '@/app/api/studio/_server/constants';
 import {
   settingsFailResponse,
   splitChatSettings,
-  withStudioChatSettings,
+  withModelSettings,
 } from '@/app/api/studio/_server/with-chat-settings';
 import { ApiErrorCode, jsonFail, jsonOk } from '@/lib/server/api-response';
 import { EMPTY_ANALYSIS_DOC, REWRITE_FAILED } from './constants';
@@ -53,7 +53,7 @@ export async function handleRewriteCard(req: Request): Promise<Response> {
   const otherCards = body.otherCards.filter((card) => card.themeId !== body.themeId);
 
   try {
-    return await withStudioChatSettings(split.settings, async () => {
+    return await withModelSettings(split.settings, async () => {
       const provider = getChatProvider();
       const runtime = getChatProviderRuntimeFor(provider);
       const capabilities = runtime.getCapabilities();

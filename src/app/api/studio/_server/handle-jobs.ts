@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { ModelRuntimeSettings } from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings } from '@/lib/model/types';
 import { ApiErrorCode, jsonFail, jsonOk } from '@/lib/server/api-response';
 import type { StudioGenerateRequest } from '../_shared/generate-types';
 import {

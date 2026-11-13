@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Form, Input, Select, Switch } from 'antd';
-import { filterProvidersByCapability, PROVIDER_LABELS } from '@/app/api/chat/_shared/chat-settings';
+import { PROVIDER_LABELS } from '@/lib/model/constants';
+import { filterProvidersByCapability } from '@/lib/model/settings';
 import {
   EMPTY_MODEL_MESSAGE,
   EMPTY_USER_PROMPT_MESSAGE,

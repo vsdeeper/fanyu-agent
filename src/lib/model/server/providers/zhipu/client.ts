@@ -1,6 +1,6 @@
 import { createOpenAI } from '@ai-sdk/openai';
 
-import { resolveCredentialFromSettings } from '@/app/api/chat/_server/request-settings';
+import { resolveCredentialFromSettings } from '@/lib/model/server/request-settings';
 import { patchZhipuRequestBody, type ZhipuRequestBody } from './request-patch';
 import { normalizeZhipuSse } from './sse';
 

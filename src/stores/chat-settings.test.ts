@@ -22,14 +22,13 @@ vi.stubGlobal('window', {
   },
 });
 
+import type { ChatSettings, ModelRuntimeSettings } from '@/lib/model/types';
+import { DEFAULT_DEEPSEEK_REASONING_EFFORT } from '@/lib/model/constants';
 import {
-  DEFAULT_DEEPSEEK_REASONING_EFFORT,
   defaultImageQualityForModel,
   parseModelRuntimeSettings,
   toChatSettings,
-  type ChatSettings,
-  type ModelRuntimeSettings,
-} from '@/app/api/chat/_shared/chat-settings';
+} from '@/lib/model/settings';
 import {
   APP_SETTINGS_STORAGE_KEY,
   CHAT_SETTINGS_STORAGE_KEY,

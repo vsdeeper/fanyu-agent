@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { App, Button, Divider, Popconfirm } from 'antd';
 
-import type { ProviderCredential } from '@/app/api/chat/_shared/chat-settings';
+import type { ProviderCredential } from '@/lib/model/types';
 
 import {
   COPY_BUTTON,

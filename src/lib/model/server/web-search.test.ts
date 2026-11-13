@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('server-only', () => ({}));
 import {
   buildDeepseekSearchUrl,
   clampDeepseekSearchQuery,
   formatDeepseekSearchForModel,
   mapDeepseekSearchResults,
-} from './deepseek-web-search';
+} from './web-search';
 
 describe('buildDeepseekSearchUrl', () => {
   it('Base URL 未带 /v1 时补上', () => {

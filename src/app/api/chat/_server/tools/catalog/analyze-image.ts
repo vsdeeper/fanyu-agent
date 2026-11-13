@@ -1,9 +1,9 @@
 import { generateText, tool } from 'ai';
 import { z } from 'zod';
 
-import { getTitleReasoningEffort } from '@/app/api/chat/_server/providers/config';
-import { resolveChatProviderByModelId } from '@/app/api/chat/_server/providers/resolve-by-model-id';
-import { getChatProviderRuntimeFor } from '@/app/api/chat/_server/providers/resolve';
+import { getTitleReasoningEffort } from '@/lib/model/server/providers/config';
+import { resolveChatProviderByModelId } from '@/lib/model/server/providers/resolve-by-model-id';
+import { getChatProviderRuntimeFor } from '@/lib/model/server/providers/resolve';
 import { parseImageDataUrlToFilePart } from '@/app/api/studio/_server/parse-image-data-url';
 import { resolveImageRefs } from '../resolve-image-refs';
 import { getConfiguredAnalyzeImageModelId } from '../analyze-image-config';

@@ -17,7 +17,7 @@ import UserMessageAnchor from './UserMessageAnchor';
 import styles from './Chat.module.css';
 import { AWAITING_ASSISTANT_BUBBLE_KEY, bubbleRole, CHAT_ROOT_ATTR } from './constants';
 import { getPartsText, isMessageStopped, isNearBottom, submitChatMessage } from './utils';
-import type { ModelRuntimeSettings } from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings } from '@/lib/model/types';
 
 type ChatProps = {
   chat: ChatInstance<UIMessage>;

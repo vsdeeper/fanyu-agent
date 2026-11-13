@@ -1,4 +1,4 @@
-import type { ModelRuntimeSettings } from '@/app/api/chat/_shared/chat-settings';
+import type { ModelRuntimeSettings } from '@/lib/model/types';
 import type { STUDIO_JOB_KINDS, STUDIO_JOB_STATUSES } from './job-constants';
 import type { StudioGenerateImageEvent, StudioGenerateRequest } from './generate-types';
 

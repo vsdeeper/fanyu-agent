@@ -1,4 +1,4 @@
-import type { ChatProviderId } from '@/app/api/chat/_shared/chat-settings';
+import type { ChatProviderId } from '@/lib/model/types';
 import type { WorkflowNode } from './types';
 
 function newId(prefix: string): string {

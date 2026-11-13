@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ProviderCredential } from '@/app/api/chat/_shared/chat-settings';
+import type { ProviderCredential } from '@/lib/model/types';
 import { LLM_OUTPUT_FIELD } from '@/app/api/workflow/_shared/constants';
 import type { UserLocation } from '@/app/api/geo/_shared/types';
 import type { WorkflowChoice } from '@/app/api/workflow/_shared/choices';

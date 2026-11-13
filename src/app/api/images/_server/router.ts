@@ -1,8 +1,6 @@
-import {
-  IMAGE_MODELS_BY_PROVIDER,
-  type ImageSettingsProvider,
-} from '@/app/api/chat/_shared/chat-settings';
-import { getChatSettings } from '@/app/api/chat/_server/request-settings';
+import type { ImageSettingsProvider } from '@/lib/model/types';
+import { IMAGE_MODELS_BY_PROVIDER } from '@/lib/model/constants';
+import { getModelSettings } from '@/lib/model/server/request-settings';
 import { inheritEditSourceGeometry } from './edit-geometry';
 import { apiyiProvider } from './providers/apiyi';
 import { arkSeedreamProvider } from './providers/ark-seedream';
@@ -34,7 +32,7 @@ export function resolveImageProviderId(
   modelId: string,
   mode: 'generate' | 'edit',
 ): ImageProviderId {
-  const settings = getChatSettings();
+  const settings = getModelSettings();
   const configured =
     mode === 'edit' ? settings?.editImage.provider : settings?.generateImage.provider;
   if (
@@ -55,7 +53,7 @@ export function resolveImageProviderId(
  * 主对话生图/改图模型：仅本轮 chat settings 的 generateImage / editImage。
  */
 export function resolveImageModelId({ mode }: { mode: 'generate' | 'edit' }): string {
-  const settings = getChatSettings();
+  const settings = getModelSettings();
   if (!settings) {
     throw new Error('缺少模型运行配置，无法解析生图模型');
   }
@@ -66,7 +64,7 @@ export function resolveImageModelId({ mode }: { mode: 'generate' | 'edit' }): st
  * 主对话生图/改图默认尺寸：仅本轮 chat settings 的档位（1K / 2K / 4K）。
  */
 export function resolveImageSizeSetting({ mode }: { mode: 'generate' | 'edit' }): string {
-  const settings = getChatSettings();
+  const settings = getModelSettings();
   if (!settings) {
     throw new Error('缺少模型运行配置，无法解析生图尺寸');
   }
@@ -81,7 +79,7 @@ export function resolveImageQualitySetting({
 }: {
   mode: 'generate' | 'edit';
 }): string | undefined {
-  const settings = getChatSettings();
+  const settings = getModelSettings();
   if (!settings) {
     throw new Error('缺少模型运行配置，无法解析生图质量');
   }

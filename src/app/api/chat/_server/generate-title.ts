@@ -4,7 +4,7 @@ import {
   requestShortTitle,
   SHORT_TITLE_MAX_CJK_CHARS,
   SHORT_TITLE_MAX_EN_WORDS,
-} from '@/app/api/chat/_server/short-title';
+} from '@/lib/model/server/short-title';
 import { getLlmTitleSource } from '@/app/api/chat/_server/title';
 
 /** 送入标题模型的用户文本上限，控制 token；标题本身不按此截断 */

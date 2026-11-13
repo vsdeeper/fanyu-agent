@@ -1,6 +1,6 @@
 import 'server-only';
 
-import type { ProviderCredential } from '@/app/api/chat/_shared/chat-settings';
+import type { ProviderCredential } from '@/lib/model/types';
 import type { UserLocation } from '@/app/api/geo/_shared/types';
 import { parseWorkflowChoices, workflowChoicesMissing } from '@/app/api/workflow/_shared/choices';
 import { SERVICE_UNAVAILABLE_MESSAGE } from '@/app/api/workflow/_shared/constants';

@@ -28,8 +28,8 @@ import { buildSkillCatalogPrompt } from '@/lib/skills/server/catalog-prompt';
 import { expandSkillTokensInText } from '@/lib/skills/server/expand';
 import { getSkill, listSkills } from '@/lib/skills/server/registry';
 import { resolveTurnSkills } from '@/lib/skills/server/resolve-turn';
-import { getChatProvider } from './providers/config';
-import { getChatProviderRuntime } from './providers/resolve';
+import { getChatProvider } from '@/lib/model/server/providers/config';
+import { getChatProviderRuntime } from '@/lib/model/server/providers/resolve';
 import { createLocalWebSearchSourceBridge } from './web-search-source-bridge';
 import { buildLoopGuard } from './loop-guard';
 

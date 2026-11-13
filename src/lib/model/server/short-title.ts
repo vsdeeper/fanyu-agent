@@ -6,8 +6,8 @@ import {
   getChatProvider,
   getModelId,
   getTitleReasoningEffort,
-} from '@/app/api/chat/_server/providers/config';
-import { getChatProviderRuntimeFor } from '@/app/api/chat/_server/providers/resolve';
+} from '@/lib/model/server/providers/config';
+import { getChatProviderRuntimeFor } from '@/lib/model/server/providers/resolve';
 
 /** 中文标题硬上限（字）；调用方写进 instructions，清洗时强制执行 */
 export const SHORT_TITLE_MAX_CJK_CHARS = 20;
@@ -51,7 +51,7 @@ export function sanitizeTitle(raw: string): string | undefined {
 
 /**
  * 用当前请求的 mini 模型出一个短标题，返回清洗后的结果；输出为空时返回 undefined。
- * 须在 runWithChatSettings 内调用；模型异常原样抛出，由调用方决定兜底。
+ * 须在 runWithModelSettings 内调用；模型异常原样抛出，由调用方决定兜底。
  */
 export async function requestShortTitle(args: {
   instructions: string;

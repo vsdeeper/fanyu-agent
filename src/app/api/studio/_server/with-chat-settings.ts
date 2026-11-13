@@ -1,10 +1,8 @@
 import 'server-only';
 
-import {
-  parseModelRuntimeSettings,
-  type ModelRuntimeSettings,
-} from '@/app/api/chat/_shared/chat-settings';
-import { runWithChatSettings } from '@/app/api/chat/_server/request-settings';
+import type { ModelRuntimeSettings } from '@/lib/model/types';
+import { parseModelRuntimeSettings } from '@/lib/model/settings';
+import { runWithModelSettings } from '@/lib/model/server/request-settings';
 import { ApiErrorCode, jsonFail } from '@/lib/server/api-response';
 
 export type BodyWithSettings<T> = {
@@ -36,6 +34,6 @@ export function settingsFailResponse(message: string): Response {
 }
 
 /** 在模型运行配置的 ALS 内执行。 */
-export function withStudioChatSettings<T>(settings: ModelRuntimeSettings, fn: () => T): T {
-  return runWithChatSettings(settings, fn);
+export function withModelSettings<T>(settings: ModelRuntimeSettings, fn: () => T): T {
+  return runWithModelSettings(settings, fn);
 }

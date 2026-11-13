@@ -2,12 +2,8 @@ import type { UIMessage } from 'ai';
 import { generateText } from 'ai';
 import { z } from 'zod';
 
-import {
-  type ChatProvider,
-  type ModelTier,
-  getModelId,
-} from '@/app/api/chat/_server/providers/config';
-import { getChatProviderRuntimeFor } from '@/app/api/chat/_server/providers/resolve';
+import { type ChatProvider, type ModelTier, getModelId } from '@/lib/model/server/providers/config';
+import { getChatProviderRuntimeFor } from '@/lib/model/server/providers/resolve';
 
 export type { ModelTier };
 

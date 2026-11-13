@@ -1,15 +1,14 @@
 import 'server-only';
 
 import { stepCountIs, streamText, type ToolSet } from 'ai';
+import type { ChatProviderId, ModelRuntimeSettings, ProviderCredential } from '@/lib/model/types';
+import { findCredential } from '@/lib/model/settings';
+import { getChatProviderRuntimeFor } from '@/lib/model/server/providers/resolve';
+import { runWithModelSettings } from '@/lib/model/server/request-settings';
 import {
-  findCredential,
-  type ChatProviderId,
-  type ModelRuntimeSettings,
-  type ProviderCredential,
-} from '@/app/api/chat/_shared/chat-settings';
-import { getChatProviderRuntimeFor } from '@/app/api/chat/_server/providers/resolve';
-import { runWithChatSettings } from '@/app/api/chat/_server/request-settings';
-import { deepseekWebSearch } from '@/app/api/chat/_server/tools/catalog/deepseek-web-search';
+  createDeepseekWebSearchTool,
+  getDeepseekWebSearchHint,
+} from '@/lib/model/server/web-search';
 import { hasApproximatePlace } from '@/app/api/geo/_shared/place';
 import type { UserLocation } from '@/app/api/geo/_shared/types';
 import { MISSING_CREDENTIAL_MESSAGE, MODEL_FAILED_MESSAGE } from '../_shared/constants';
@@ -67,12 +66,12 @@ export async function runWorkflowLlm(args: {
   };
 
   try {
-    return await runWithChatSettings(settings, async () => {
+    return await runWithModelSettings(settings, async () => {
       const runtime = getChatProviderRuntimeFor(args.provider);
       const capabilities = runtime.getCapabilities();
       const system = args.system.trim();
       const searchHint =
-        args.webSearch && !capabilities.usesSdkWebSearchTool ? deepseekWebSearch.getHint() : '';
+        args.webSearch && !capabilities.usesSdkWebSearchTool ? getDeepseekWebSearchHint() : '';
       // 留空就保持为空；只有联网提示时只发联网提示，不再补「使用中文简体回答。」
       const baseInstructions = [system, searchHint].filter(Boolean).join('\n\n');
       const instructions = runtime.getInstructions({
@@ -83,7 +82,7 @@ export async function runWorkflowLlm(args: {
       const tools: ToolSet | undefined = args.webSearch
         ? capabilities.usesSdkWebSearchTool
           ? { web_search: runtime.getClient().tools.webSearch(runtime.getWebSearchArgs(location)) }
-          : { web_search: deepseekWebSearch.create({ chatId: 'workflow' }) }
+          : { web_search: createDeepseekWebSearchTool() }
         : undefined;
       // 浏览器的 run 请求只有开始节点输入。拼好的提示词在服务端才能看到，密钥不打印。
       console.info('[workflow] llm call', {

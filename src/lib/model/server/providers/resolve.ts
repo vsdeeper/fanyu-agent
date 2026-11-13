@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { arkRuntime } from './ark/runtime';
 import { getChatProvider, type ChatProvider } from './config';
 import { deepseekRuntime } from './deepseek/runtime';

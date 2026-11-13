@@ -1,9 +1,5 @@
-import {
-  filterProvidersByCapability,
-  type ChatProviderId,
-  type ProviderCredential,
-  type ProviderKind,
-} from '@/app/api/chat/_shared/chat-settings';
+import type { ChatProviderId, ProviderCredential, ProviderKind } from '@/lib/model/types';
+import { filterProvidersByCapability } from '@/lib/model/settings';
 
 /** 从已配置列表取具备 chat 的供应商选项 */
 export function listChatProviderOptions(

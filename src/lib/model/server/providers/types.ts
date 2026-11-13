@@ -1,7 +1,7 @@
 import type { createOpenAI } from '@ai-sdk/openai';
 import type { LanguageModel, ModelMessage } from 'ai';
 
-import type { UserLocation } from '@/app/api/geo/_shared/types';
+import type { UserLocation } from '@/lib/geo/types';
 
 /** @ai-sdk/openai 客户端实例（Ark / DeepSeek / Zhipu 共用） */
 export type ChatOpenAIClient = ReturnType<typeof createOpenAI>;

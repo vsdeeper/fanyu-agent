@@ -1,9 +1,6 @@
 import { useEffect } from 'react';
 import { Button, Form, InputNumber, Select, Space, type FormInstance } from 'antd';
-import {
-  DEEPSEEK_REASONING_EFFORTS,
-  ZHIPU_REASONING_EFFORTS,
-} from '@/app/api/chat/_shared/chat-settings';
+import { DEEPSEEK_REASONING_EFFORTS, ZHIPU_REASONING_EFFORTS } from '@/lib/model/constants';
 import {
   isNovelVolumeCharsInRange,
   NOVEL_WRITING_MODEL_IDS,

@@ -6,8 +6,8 @@ import {
   getChatProvider,
   getModelId,
   getTitleReasoningEffort,
-} from '@/app/api/chat/_server/providers/config';
-import { getChatProviderRuntimeFor } from '@/app/api/chat/_server/providers/resolve';
+} from '@/lib/model/server/providers/config';
+import { getChatProviderRuntimeFor } from '@/lib/model/server/providers/resolve';
 import { ANALYZE_SSE_EVENT } from '@/app/api/studio/business-analysis/_shared/constants';
 import type { BusinessAnalysisAnalyzeTextEvent } from '@/app/api/studio/business-analysis/_shared/types';
 import {
@@ -20,7 +20,7 @@ import { INVALID_FORM, INVALID_JSON } from '@/app/api/studio/_server/constants';
 import {
   settingsFailResponse,
   splitChatSettings,
-  withStudioChatSettings,
+  withModelSettings,
 } from '@/app/api/studio/_server/with-chat-settings';
 import { buildAnalyzePrompt } from './analyze-prompt';
 import { ANALYZE_FAILED, EMPTY_ANALYSIS_DOC } from './constants';
@@ -155,7 +155,7 @@ export async function handleEcommerceAnalyze(req: Request): Promise<Response> {
     async (write) => {
       const send: SseSend = (event, data) => write(encodeSseEvent(event, data));
       try {
-        await withStudioChatSettings(split.settings, () =>
+        await withModelSettings(split.settings, () =>
           pipeAnalyzeEvents(body.kind, body.documents, body, req.signal, send),
         );
       } catch (err) {

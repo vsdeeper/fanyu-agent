@@ -6,8 +6,8 @@ import {
   getChatProvider,
   getModelId,
   getTitleReasoningEffort,
-} from '@/app/api/chat/_server/providers/config';
-import { getChatProviderRuntimeFor } from '@/app/api/chat/_server/providers/resolve';
+} from '@/lib/model/server/providers/config';
+import { getChatProviderRuntimeFor } from '@/lib/model/server/providers/resolve';
 import { ANALYZE_SSE_EVENT } from '@/app/api/studio/business-analysis/_shared/constants';
 import type {
   BusinessAnalysisAnalyzeRequest,
@@ -21,7 +21,7 @@ import { INVALID_FORM, INVALID_JSON } from '@/app/api/studio/_server/constants';
 import {
   settingsFailResponse,
   splitChatSettings,
-  withStudioChatSettings,
+  withModelSettings,
 } from '@/app/api/studio/_server/with-chat-settings';
 import { buildAnalyzePrompt } from './analyze-prompt';
 import { extractStudioDocuments, formatDocumentsPrompt } from './extract-documents';
@@ -161,9 +161,7 @@ export async function handleBusinessAnalysisAnalyze(req: Request): Promise<Respo
     async (write) => {
       const send: SseSend = (event, data) => write(encodeSseEvent(event, data));
       try {
-        await withStudioChatSettings(split.settings, () =>
-          pipeAnalyzeEvents(body, req.signal, send),
-        );
+        await withModelSettings(split.settings, () => pipeAnalyzeEvents(body, req.signal, send));
       } catch (err) {
         if (req.signal.aborted) return;
         console.error('[business-analysis/analyze]', err);

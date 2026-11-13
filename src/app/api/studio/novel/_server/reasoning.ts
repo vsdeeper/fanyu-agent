@@ -1,7 +1,7 @@
 import 'server-only';
 
-import { ZHIPU_REASONING_EFFORTS } from '@/app/api/chat/_shared/chat-settings';
-import type { ChatProvider } from '@/app/api/chat/_server/providers/config';
+import { ZHIPU_REASONING_EFFORTS } from '@/lib/model/constants';
+import type { ChatProvider } from '@/lib/model/server/providers/config';
 import {
   NOVEL_DEFAULT_REASONING_EFFORT,
   readNovelReasoningEffort,

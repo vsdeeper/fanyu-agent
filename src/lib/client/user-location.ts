@@ -3,7 +3,7 @@ import 'client-only';
 import { apiPost } from '@/lib/client/api-client';
 import { useChatSettingsStore } from '@/stores/chat-settings';
 
-import type { UserLocation } from '@/app/api/geo/_shared/types';
+import type { UserLocation } from '@/lib/geo/types';
 
 /** 模块级缓存：仅成功获取城市级位置时写入 */
 let cached: UserLocation | null = null;

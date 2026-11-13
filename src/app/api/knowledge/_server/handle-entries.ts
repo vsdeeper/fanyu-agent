@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { runWithChatSettings } from '@/app/api/chat/_server/request-settings';
+import { runWithModelSettings } from '@/lib/model/server/request-settings';
 import { ApiErrorCode, jsonFail, jsonOk } from '@/lib/server/api-response';
 import { createEngineEntry, listEngineEntries } from './client';
 import {
@@ -57,7 +57,7 @@ export async function handleCreateEntry(req: Request): Promise<Response> {
 
   const settings = body.settings;
   if (settings) {
-    const llmTitle = await runWithChatSettings(settings, () =>
+    const llmTitle = await runWithModelSettings(settings, () =>
       generateKnowledgeTitle(input.question, input.content),
     );
     if (llmTitle) input = { ...input, title: llmTitle };

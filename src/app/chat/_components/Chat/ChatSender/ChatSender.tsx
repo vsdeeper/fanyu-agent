@@ -6,11 +6,8 @@ import type { SenderRef } from '@ant-design/x/es/sender/interface';
 import { LinkOutlined, SettingOutlined } from '@ant-design/icons';
 import { App, Badge, Button, Flex, Select, Upload } from 'antd';
 import { listSkillSummaries } from '@/lib/skills/summaries';
-import {
-  PROVIDER_LABELS,
-  type ChatProviderId,
-  type ModelRuntimeSettings,
-} from '@/app/api/chat/_shared/chat-settings';
+import type { ChatProviderId, ModelRuntimeSettings } from '@/lib/model/types';
+import { PROVIDER_LABELS } from '@/lib/model/constants';
 import AttachmentPreviewList from './AttachmentPreviewList';
 import ChatSettingsModal from './ChatSettingsModal';
 import { listChatProviderOptions } from './chat-settings';

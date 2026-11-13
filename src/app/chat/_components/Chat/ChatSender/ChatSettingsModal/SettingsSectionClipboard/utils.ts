@@ -1,3 +1,11 @@
+import type {
+  ChatProviderId,
+  ImageCapabilityConfig,
+  ImageQualityValue,
+  ImageSettingsProvider,
+  ImageSizeValue,
+  ProviderCredential,
+} from '@/lib/model/types';
 import {
   CHAT_PROVIDER_IDS,
   DEEPSEEK_REASONING_EFFORTS,
@@ -6,6 +14,8 @@ import {
   IMAGE_QUALITY_VALUES,
   IMAGE_SIZE_VALUES,
   ZHIPU_REASONING_EFFORTS,
+} from '@/lib/model/constants';
+import {
   defaultImageQualityForModel,
   defaultImageSizeForModel,
   findCredential,
@@ -13,13 +23,7 @@ import {
   imageModelSizePresets,
   imageModelSupportsQuality,
   providerHasCapability,
-  type ChatProviderId,
-  type ImageCapabilityConfig,
-  type ImageQualityValue,
-  type ImageSettingsProvider,
-  type ImageSizeValue,
-  type ProviderCredential,
-} from '@/app/api/chat/_shared/chat-settings';
+} from '@/lib/model/settings';
 
 import {
   INVALID_JSON,

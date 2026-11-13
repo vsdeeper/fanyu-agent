@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('server-only', () => ({}));
 
 import { DEEPSEEK_IMAGE_DETAIL } from './constants';
 import { patchDeepSeekRequestBody, type DeepSeekRequestBody } from './request-patch';

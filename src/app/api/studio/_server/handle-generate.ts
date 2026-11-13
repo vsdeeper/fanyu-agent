@@ -13,11 +13,7 @@ import { buildGeneratePlan } from './generate-plan';
 import { generateStudioImage } from './generate-one';
 import { parseGenerateBody } from './parse-generate-request';
 import { createPushStreamResponse, encodeNdjsonLine, NDJSON_STREAM_HEADERS } from './stream-encode';
-import {
-  settingsFailResponse,
-  splitChatSettings,
-  withStudioChatSettings,
-} from './with-chat-settings';
+import { settingsFailResponse, splitChatSettings, withModelSettings } from './with-chat-settings';
 
 /**
  * POST /api/studio/generate：按 kind 出产品精修、多视角、主视觉、主图、模特或视觉设计图，NDJSON 推送每张 data URL。
@@ -79,7 +75,7 @@ export async function handleStudioGenerate(req: Request): Promise<Response> {
   return createPushStreamResponse(NDJSON_STREAM_HEADERS, async (write) => {
     const send = (event: StudioGenerateImageEvent) => write(encodeNdjsonLine(event));
     try {
-      await withStudioChatSettings(split.settings, async () => {
+      await withModelSettings(split.settings, async () => {
         for (const item of plan) {
           if (req.signal.aborted) return;
           const result = await generateStudioImage({
