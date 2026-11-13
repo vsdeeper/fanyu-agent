@@ -132,8 +132,11 @@ def test_patch_title_and_empty_entry(client):
     entry = _create(client, message_id="m3").json()["entry"]
     patched = client.patch(f"/entries/{entry['id']}", json={"title": "新标题"}).json()
     assert patched["title"] == "新标题"
-    kept = _create(client, message_id="m3", overwrite=True).json()["entry"]
-    assert kept["title"] == "新标题"
+    # 只改标题不算改过，再添加不用确认覆盖；连续再添加也不会被当成改过
+    for _ in range(2):
+        res = _create(client, message_id="m3")
+        assert res.status_code == 200, res.text
+        assert res.json()["entry"]["title"] == "新标题"
 
     assert _create(client, message_id="m4", content="  ").status_code == 400
 
@@ -208,6 +211,9 @@ def test_readd_edited_entry_requires_overwrite(client, tmp_path):
     assert [p.name for p in entry_dir.iterdir()] == [f"{new_asset}.png"]
     assert client.get(f"/entries/{entry['id']}/assets/{old_asset}").status_code == 404
     assert client.get(f"/entries/{entry['id']}/assets/{new_asset}").content == b"new"
+
+    # 覆盖后正文回到对话原文，再添加不用再确认
+    assert _create(client, message_id="m7").status_code == 200
 
 
 def test_list_orders_by_updated_at(client):

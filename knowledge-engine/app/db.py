@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS entries (
   chat_id TEXT NOT NULL,
   message_id TEXT NOT NULL UNIQUE,
   created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  content_edited INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS entries_created_idx ON entries(created_at DESC);
 CREATE INDEX IF NOT EXISTS entries_updated_idx ON entries(updated_at DESC);
@@ -92,8 +93,21 @@ def write_tx() -> Iterator[sqlite3.Connection]:
 
 def init_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
+    _add_content_edited_column(conn)
     vector_store.ensure_table(conn)
     conn.commit()
+
+
+def _add_content_edited_column(conn: sqlite3.Connection) -> None:
+    """
+    旧库补 content_edited 列。旧库只能靠 updated_at > created_at 判断改过，分不清改的是标题还是正文，
+    这类条目先按正文改过处理，宁可多问一次覆盖，也不悄悄冲掉用户改过的正文。
+    """
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(entries)")}
+    if "content_edited" in columns:
+        return
+    conn.execute("ALTER TABLE entries ADD COLUMN content_edited INTEGER NOT NULL DEFAULT 0")
+    conn.execute("UPDATE entries SET content_edited = 1 WHERE updated_at > created_at")
 
 
 def get_meta(conn: sqlite3.Connection, key: str) -> str | None:

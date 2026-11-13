@@ -166,13 +166,16 @@ def _insert_chunks(
 
 def _find_by_message(conn: sqlite3.Connection, message_id: str) -> sqlite3.Row | None:
     return conn.execute(
-        "SELECT id, created_at, updated_at FROM entries WHERE message_id = ?", (message_id,)
+        "SELECT id, content_edited FROM entries WHERE message_id = ?", (message_id,)
     ).fetchone()
 
 
 def _check_overwrite(row: sqlite3.Row | None, overwrite: bool) -> None:
-    """条目更新过（updated_at 晚于 created_at）且没有确认覆盖时抛 EntryEdited。"""
-    if row and not overwrite and row["updated_at"] > row["created_at"]:
+    """
+    正文在知识库里改过且没有确认覆盖时抛 EntryEdited。覆盖保留标题，所以只改标题不用确认。
+    不能用 updated_at > created_at 判断：改标题和每次再添加都会刷新 updated_at，会误弹覆盖确认。
+    """
+    if row and not overwrite and row["content_edited"]:
         raise EntryEdited(row["id"])
 
 
@@ -261,8 +264,8 @@ def upsert_entry(payload: EntryIn, uploads: list[UploadedAsset]) -> tuple[dict, 
                 _delete_chunks(conn, entry_id)
                 conn.execute("DELETE FROM assets WHERE entry_id = ?", (entry_id,))
                 conn.execute(
-                    "UPDATE entries SET content = ?, question = ?, sources = ?, chat_id = ?, updated_at = ?"
-                    " WHERE id = ?",
+                    "UPDATE entries SET content = ?, question = ?, sources = ?, chat_id = ?, updated_at = ?,"
+                    " content_edited = 0 WHERE id = ?",
                     (payload.content, payload.question, sources, payload.chatId, now, entry_id),
                 )
             else:
@@ -374,7 +377,7 @@ def update_entry(entry_id: str, title: str | None, content: str | None) -> dict:
                 raise EntryNotFound(entry_id)
         if content is not None:
             cursor = conn.execute(
-                "UPDATE entries SET content = ?, updated_at = ? WHERE id = ?",
+                "UPDATE entries SET content = ?, updated_at = ?, content_edited = 1 WHERE id = ?",
                 (content, now, entry_id),
             )
             if cursor.rowcount == 0:
