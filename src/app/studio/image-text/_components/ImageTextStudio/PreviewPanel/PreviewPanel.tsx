@@ -39,7 +39,6 @@ export default function PreviewPanel({ slides, caption, navLoading, onPrev }: Pr
             {slides.map((slide) => (
               <div key={slide.id}>
                 <div className={styles.slide}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img className={styles.image} src={slide.url} alt={slide.title} />
                 </div>
               </div>

@@ -35,7 +35,6 @@ export default function SourceFavicon({
   const inner = !src ? (
     fallback
   ) : (
-    // eslint-disable-next-line @next/next/no-img-element -- 搜索结果图标或第三方 favicon，无需 next/image
     <img
       className={circle ? styles.circleImg : styles.favicon}
       src={src}

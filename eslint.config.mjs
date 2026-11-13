@@ -17,6 +17,17 @@ const eslintConfig = defineConfig([
     'knowledge-engine/**',
     'coverage/**',
   ]),
+  // 动态外链 / blob 图：next/image 不适用，关闭 no-img-element
+  {
+    files: [
+      '**/SourceFavicon/SourceFavicon.tsx',
+      '**/PhoneConcatPreview/PhoneConcatPreview.tsx',
+      '**/PreviewPanel/PreviewPanel.tsx',
+    ],
+    rules: {
+      '@next/next/no-img-element': 'off',
+    },
+  },
 ]);
 
 export default eslintConfig;

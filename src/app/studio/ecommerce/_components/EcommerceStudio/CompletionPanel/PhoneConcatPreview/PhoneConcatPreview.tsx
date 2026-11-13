@@ -20,7 +20,6 @@ export default function PhoneConcatPreview({ images }: PhoneConcatPreviewProps) 
         const src = getImageSrc(image);
         if (!src) return null;
         return (
-          // eslint-disable-next-line @next/next/no-img-element -- 动态拼接预览帧（本地/blob）
           <img
             key={`concat-${image.id}`}
             className={styles.frame}

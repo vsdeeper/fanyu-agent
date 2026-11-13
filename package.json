@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:knowledge": "uv run --directory knowledge-engine pytest",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test:all": "pnpm typecheck && pnpm test && pnpm test:knowledge",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
