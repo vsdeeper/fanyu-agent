@@ -24,7 +24,8 @@ export function splitChatSettings(
   if (!parsed.ok) {
     return { ok: false, message: parsed.message };
   }
-  const { settings: _omit, ...rest } = record;
+  const rest = { ...record };
+  delete rest.settings;
   return { ok: true, settings: parsed.settings, rest };
 }
 
