@@ -7,7 +7,7 @@ export const SEARCH_PLACEHOLDER = '搜索收藏的答案、图片描述和文档
 export const UNAVAILABLE_TITLE = '知识库服务未启动';
 export const UNAVAILABLE_DESCRIPTION = '在项目根目录运行 pnpm dev:knowledge 启动后刷新页面';
 
-export const EMPTY_LIST_DESCRIPTION = '还没有收藏。在对话里点助手消息下方的书本图标即可添加';
+export const EMPTY_LIST_DESCRIPTION = '暂无数据';
 export const EMPTY_SEARCH_DESCRIPTION = '没有找到相关内容';
 
 export const DELETE_TITLE = '删除知识库条目';
