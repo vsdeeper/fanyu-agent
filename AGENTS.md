@@ -56,10 +56,19 @@ pnpm run dev:web        # 只启动 Next.js
 pnpm run dev:knowledge  # 只启动知识库引擎（Python，需要 uv），见 knowledge-engine/README.md
 pnpm run lint
 pnpm run format
+pnpm run test
+pnpm run test:knowledge
 pnpm run build
 ```
 
 本地对话前，在右下角「应用配置」填写供应商凭据、高德 Key、数据目录和云盘备份；对话用的模型在对话页「对话设置」。应用不读取 `.env.local`。
+
+### 测试
+
+- 测试文件与被测文件同目录。`*.test.ts` 跑 Node，`*.test.tsx` 跑 jsdom（`test/setup-dom.ts`）。
+- 共用工具在仓库根 `test/`：`helpers/memory-db.ts` 用 `drizzle/` 真实迁移建内存库，`helpers/render.tsx` 包上 antd 与主题，`helpers/api.ts` 断言 JSON 信封。
+- `pnpm test` 跑 Vitest。`pnpm test:knowledge` 跑知识库引擎 pytest（真实 embedding，需要 uv）。`pnpm test:coverage` 带覆盖率。`pnpm typecheck` 是 `tsc --noEmit`。`pnpm test:all` 依次跑类型检查、Vitest 和 pytest。
+- 提交只跑 lint-staged。推送时 `.husky/pre-push` 跑 typecheck、Vitest，以及本机有 uv 时的 pytest。急着推可用 `git push --no-verify`，GitHub Actions 仍会跑 lint、typecheck、覆盖率和 pytest。
 
 ### 提交规范
 

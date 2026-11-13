@@ -55,7 +55,12 @@ export function mergeLegacyCompletedKeys(
   rows: StepRow[],
 ): NovelStepKey[] {
   const keys = new Set(completed);
-  if (rows.some((row) => row.taskId === taskId && row.stepKey === 'bible')) keys.add('cast');
+  // 与 mergeLegacyNovelDetail 同一条件：bible 能映射出角色才把 cast 标完成，避免列表有 cast、打开任务却没有
+  const bibleRow = rows.find((row) => row.taskId === taskId && row.stepKey === 'bible');
+  if (bibleRow) {
+    const bible = parseStepData(bibleRow.data);
+    if (bible && mapBibleToCast(bible)) keys.add('cast');
+  }
   return NOVEL_STEP_KEYS.filter((key) => keys.has(key));
 }
 

@@ -21,14 +21,14 @@ export default function WorkflowEdge({
   targetPosition,
   source,
   target,
-  sourceHandle,
+  sourceHandleId,
   selected,
   markerEnd,
   style,
 }: EdgeProps) {
   const { deleteElements } = useReactFlow();
   const canvas = useRunCanvas();
-  const phase = edgePhase({ source, target, sourceHandle }, canvas);
+  const phase = edgePhase({ source, target, sourceHandle: sourceHandleId }, canvas);
   const [path, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,

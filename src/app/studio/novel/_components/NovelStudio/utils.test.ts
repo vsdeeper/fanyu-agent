@@ -382,10 +382,7 @@ describe('parseVolumesPayload', () => {
         ],
       },
       undefined,
-      [
-        { id: 'jiang_xu', name: '姜墟' },
-        { id: 'qing_li', name: '青黎' },
-      ],
+      [{ id: 'jiang_xu' }, { id: 'qing_li' }],
     );
     expect(parsed[0]?.beats[0]?.characterIds).toEqual(['jiang_xu', 'qing_li']);
   });

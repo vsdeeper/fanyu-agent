@@ -8,6 +8,8 @@ describe('getStartVariableLabel', () => {
 
   it('变量名空白或缺失时回退 key', () => {
     expect(getStartVariableLabel({ key: 'input', name: '  ' })).toBe('input');
-    expect(getStartVariableLabel({ key: 'input' })).toBe('input');
+    expect(getStartVariableLabel({ key: 'input', name: undefined as unknown as string })).toBe(
+      'input',
+    );
   });
 });

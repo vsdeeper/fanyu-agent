@@ -3,33 +3,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-const holders = vi.hoisted(() => ({ sqlite: null as unknown }));
+const holders = vi.hoisted(() => ({
+  sqlite: null as unknown,
+  db: null as unknown,
+}));
 
 // 用真实内存库而非手写 mock 链：本模块的被测逻辑就是 SQL（条件化 UPDATE、
 // 事务内先查后插、sweep 的时间窗），把 drizzle 链 mock 掉等于什么都没测。
 vi.mock('@/lib/db/client', async () => {
-  const { default: Database } = await import('better-sqlite3');
-  const { drizzle } = await import('drizzle-orm/better-sqlite3');
+  const { createMemoryDb } = await import('../../../../../test/helpers/memory-db');
   if (!holders.sqlite) {
-    const sqlite = new Database(':memory:');
-    sqlite.exec(`
-      CREATE TABLE studio_jobs (
-        id text PRIMARY KEY NOT NULL,
-        product text NOT NULL,
-        task_id text NOT NULL,
-        step_key text NOT NULL,
-        kind text NOT NULL,
-        status text NOT NULL,
-        data text NOT NULL,
-        error text,
-        created_at text NOT NULL,
-        updated_at text NOT NULL,
-        finished_at text
-      );
-    `);
-    holders.sqlite = sqlite;
+    const memory = createMemoryDb();
+    holders.sqlite = memory.sqlite;
+    holders.db = memory.db;
   }
-  return { getDb: () => drizzle(holders.sqlite as never) };
+  return { getDb: () => holders.db };
 });
 
 import {

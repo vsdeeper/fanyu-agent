@@ -50,6 +50,8 @@ pnpm run dev
 | `pnpm run dev` / `build` / `start`   | 开发（含知识库引擎）/ 构建 / 生产                   |
 | `pnpm run dev:web` / `dev:knowledge` | 只启动 Next.js / 只启动知识库引擎                   |
 | `pnpm run lint` / `format` / `test`  | ESLint / Prettier / Vitest                          |
+| `pnpm test:coverage` / `typecheck`   | Vitest 覆盖率 / `tsc --noEmit`                      |
+| `pnpm test:knowledge` / `test:all`   | 知识库引擎 pytest / 类型检查 + Vitest + pytest      |
 | `pnpm run db:generate`               | 对照 `schema.ts` 生成 `drizzle/` 迁移 SQL（不改库） |
 | `pnpm run db:migrate`                | CLI 把未应用迁移写入 `app.db`（不启动 Next 时用）   |
 | `pnpm db:checkpoint`                 | 将 `app.db` 的 WAL 合回主库（同步前用）             |
