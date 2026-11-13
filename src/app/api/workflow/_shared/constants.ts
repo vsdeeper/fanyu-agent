@@ -16,6 +16,12 @@ export const WORKFLOW_NAME_MAX = 40;
 
 export const VARIABLE_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]{0,31}$/;
 
+export const VARIABLE_KEY_INVALID_MESSAGE = '字母或下划线开头';
+
+export const VARIABLE_NAME_REQUIRED_MESSAGE = '请填写变量名';
+
+export const DUPLICATE_VARIABLE_KEY_MESSAGE = '变量 Key 不能重复';
+
 export const CONDITION_OPERATORS: readonly ConditionOperator[] = [
   'eq',
   'contains',

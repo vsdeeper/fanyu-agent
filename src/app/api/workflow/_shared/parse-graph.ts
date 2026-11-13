@@ -1,21 +1,43 @@
 import { z } from 'zod';
 import {
   ELSE_HANDLE,
+  DUPLICATE_VARIABLE_KEY_MESSAGE,
   GRAPH_CYCLE_MESSAGE,
   GRAPH_END_MESSAGE,
   GRAPH_INVALID_MESSAGE,
   GRAPH_NAME_MESSAGE,
   GRAPH_NAME_TOO_LONG_MESSAGE,
   GRAPH_START_MESSAGE,
+  VARIABLE_KEY_INVALID_MESSAGE,
   VARIABLE_NAME_PATTERN,
+  VARIABLE_NAME_REQUIRED_MESSAGE,
   WORKFLOW_NAME_MAX,
 } from './constants';
 import { findEndOutputNameIssue, findEndOutputNameIssueInGraph } from './output-name';
-import type { WorkflowEdge, WorkflowGraph, WorkflowNode } from './types';
+import type { StartVariable, WorkflowEdge, WorkflowGraph, WorkflowNode } from './types';
 
-const variableSchema = z.object({
-  name: z.string().regex(VARIABLE_NAME_PATTERN),
+const variableInputSchema = z.object({
+  key: z.string().regex(VARIABLE_NAME_PATTERN).optional(),
+  name: z.string().max(100).optional(),
   required: z.boolean(),
+});
+
+/** 归一化开始变量：新格式用 key，变量名去掉首尾空白后必填；旧图技术标识存在 name 里，迁移成 key 并把 name 回退为该值。 */
+const variableSchema = variableInputSchema.transform((raw, ctx): StartVariable => {
+  if (raw.key) {
+    const displayName = raw.name?.trim() ?? '';
+    if (!displayName) {
+      ctx.addIssue({ code: 'custom', message: VARIABLE_NAME_REQUIRED_MESSAGE });
+      return z.NEVER;
+    }
+    return { key: raw.key, name: displayName, required: raw.required };
+  }
+  const legacyKey = raw.name?.trim() ?? '';
+  if (!VARIABLE_NAME_PATTERN.test(legacyKey)) {
+    ctx.addIssue({ code: 'custom', message: GRAPH_INVALID_MESSAGE });
+    return z.NEVER;
+  }
+  return { key: legacyKey, name: legacyKey, required: raw.required };
 });
 
 const startSchema = z.object({
@@ -139,12 +161,68 @@ function unique(values: string[]): boolean {
 }
 
 /**
+ * 在通用结构校验之前先看原始图里的开始变量。
+ * 变量名留空、Key 不合法或重复时，schema 失败会被收成「流程图无效」。
+ * 没有 key 的旧变量只参加查重；格式不对仍交给后面的结构校验。
+ */
+function findStartVariableIssueInGraph(input: unknown): string | null {
+  if (!input || typeof input !== 'object' || !('nodes' in input)) return null;
+  const nodes = (input as { nodes?: unknown }).nodes;
+  if (!Array.isArray(nodes)) return null;
+
+  for (const node of nodes) {
+    if (!node || typeof node !== 'object' || !('data' in node)) continue;
+    const data = (node as { data?: unknown }).data;
+    if (!data || typeof data !== 'object') continue;
+    if ((data as { kind?: unknown }).kind !== 'start') continue;
+    const variables = (data as { variables?: unknown }).variables;
+    if (!Array.isArray(variables)) continue;
+    const issue = findStartVariableIssue(variables);
+    if (issue) return issue;
+  }
+  return null;
+}
+
+/** 新格式先查 Key，再查变量名；旧格式的 name 只当作即将迁过去的 key。 */
+function findStartVariableIssue(variables: readonly unknown[]): string | null {
+  const seen = new Set<string>();
+  const displayNames: unknown[] = [];
+
+  for (const item of variables) {
+    if (!item || typeof item !== 'object') continue;
+    const record = item as { key?: unknown; name?: unknown };
+    if (!('key' in record) || record.key === undefined) {
+      const legacyKey = typeof record.name === 'string' ? record.name.trim() : '';
+      if (!VARIABLE_NAME_PATTERN.test(legacyKey)) continue;
+      if (seen.has(legacyKey)) return DUPLICATE_VARIABLE_KEY_MESSAGE;
+      seen.add(legacyKey);
+      continue;
+    }
+
+    const key = typeof record.key === 'string' ? record.key : '';
+    if (!VARIABLE_NAME_PATTERN.test(key)) return VARIABLE_KEY_INVALID_MESSAGE;
+    if (seen.has(key)) return DUPLICATE_VARIABLE_KEY_MESSAGE;
+    seen.add(key);
+    displayNames.push(record.name);
+  }
+
+  for (const name of displayNames) {
+    const displayName = typeof name === 'string' ? name.trim() : '';
+    if (!displayName) return VARIABLE_NAME_REQUIRED_MESSAGE;
+  }
+  return null;
+}
+
+/**
  * 校验并收成可落盘的图。
  * 条件节点上已删除分支留下的连线会被丢掉，避免挡住保存。
  */
 export function parseWorkflowGraph(input: unknown): ParseGraphResult {
   const nameIssue = findEndOutputNameIssueInGraph(input);
   if (nameIssue) return { ok: false, message: nameIssue };
+
+  const variableIssue = findStartVariableIssueInGraph(input);
+  if (variableIssue) return { ok: false, message: variableIssue };
 
   const parsed = graphSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: GRAPH_INVALID_MESSAGE };
@@ -167,9 +245,9 @@ export function parseWorkflowGraph(input: unknown): ParseGraphResult {
   if (
     start &&
     start.data.kind === 'start' &&
-    !unique(start.data.variables.map((item) => item.name))
+    !unique(start.data.variables.map((item) => item.key))
   ) {
-    return { ok: false, message: GRAPH_INVALID_MESSAGE };
+    return { ok: false, message: DUPLICATE_VARIABLE_KEY_MESSAGE };
   }
 
   for (const node of nodes) {

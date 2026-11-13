@@ -2,7 +2,7 @@ import { Form, Input } from 'antd';
 import type { StartNodeData } from '@/app/api/workflow/_shared/types';
 import StartVariableList from './StartVariableList/StartVariableList';
 import { VARIABLES_FORM_LABEL } from './StartVariableList/constants';
-import { findStartVariableNameIssue } from './StartVariableList/utils';
+import { findStartVariableKeyIssue, findStartVariableNameIssue } from './StartVariableList/utils';
 import { fromStartForm, toStartForm, type StartFormValues } from './utils';
 
 type StartFieldsProps = {
@@ -30,8 +30,10 @@ export default function StartFields({ data, onChange }: StartFieldsProps) {
         rules={[
           {
             validator: (_, value: StartFormValues['variables'] | undefined) => {
-              const issue = findStartVariableNameIssue(value);
-              return issue ? Promise.reject(new Error(issue)) : Promise.resolve();
+              const keyIssue = findStartVariableKeyIssue(value);
+              if (keyIssue) return Promise.reject(new Error(keyIssue));
+              const nameIssue = findStartVariableNameIssue(value);
+              return nameIssue ? Promise.reject(new Error(nameIssue)) : Promise.resolve();
             },
           },
         ]}

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Button, Form, Input } from 'antd';
 import type { StartVariable, WorkflowNodeKind } from '@/app/api/workflow/_shared/types';
+import { getStartVariableLabel } from '@/app/api/workflow/_shared/variable-label';
 import type { WorkflowPause, WorkflowResume } from '../hooks/useWorkflowRun';
 import ConfirmCard from './ConfirmCard/ConfirmCard';
 import RunOutputModal from './RunOutputModal/RunOutputModal';
@@ -113,19 +114,25 @@ export default function RunPanel({
         onFinish={(values) => {
           const next: Record<string, string> = {};
           for (const variable of variables) {
-            next[variable.name] = values[variable.name] ?? '';
+            next[variable.key] = values[variable.key] ?? '';
           }
           onRun(next);
         }}
       >
         {variables.map((variable) => (
           <Form.Item
-            key={variable.name}
-            name={variable.name}
-            label={variable.name}
+            key={variable.key}
+            name={variable.key}
+            label={getStartVariableLabel(variable)}
             rules={
               variable.required
-                ? [{ required: true, whitespace: true, message: `请填写${variable.name}` }]
+                ? [
+                    {
+                      required: true,
+                      whitespace: true,
+                      message: `请填写${getStartVariableLabel(variable)}`,
+                    },
+                  ]
                 : undefined
             }
           >
@@ -187,9 +194,16 @@ export default function RunPanel({
               ) : null}
               {mode === 'plain' && entry.outputs && entry.status === 'done' && !entry.text ? (
                 <pre className={styles.pre}>
-                  {Object.entries(entry.outputs)
-                    .map(([key, value]) => `${key}: ${value}`)
-                    .join('\n')}
+                  {kinds[entry.nodeId] === 'start'
+                    ? variables
+                        .map(
+                          (variable) =>
+                            `${getStartVariableLabel(variable)}: ${entry.outputs?.[variable.key] ?? ''}`,
+                        )
+                        .join('\n')
+                    : Object.entries(entry.outputs)
+                        .map(([key, value]) => `${key}: ${value}`)
+                        .join('\n')}
                 </pre>
               ) : null}
             </div>

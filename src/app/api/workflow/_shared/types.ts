@@ -11,6 +11,9 @@ export type ConditionOperator = 'eq' | 'contains' | 'empty' | 'notEmpty';
 
 /** 开始节点的一项输入。 */
 export type StartVariable = {
+  /** 技术标识，运行传值、模板占位都用它。 */
+  key: string;
+  /** 给人看的变量名，必填非空。 */
   name: string;
   required: boolean;
 };

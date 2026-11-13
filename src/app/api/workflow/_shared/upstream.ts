@@ -33,7 +33,7 @@ export function listUpstreamFields(graph: WorkflowGraph, nodeId: string): Upstre
 
     if (node.data.kind === 'start') {
       for (const variable of node.data.variables) {
-        fields.push({ nodeId: node.id, nodeTitle: node.data.title, field: variable.name });
+        fields.push({ nodeId: node.id, nodeTitle: node.data.title, field: variable.key });
       }
     } else if (node.data.kind === 'llm' || node.data.kind === 'confirm') {
       fields.push({ nodeId: node.id, nodeTitle: node.data.title, field: LLM_OUTPUT_FIELD });

@@ -72,6 +72,7 @@ export function fromStartForm(
     kind: 'start',
     title: values.title ?? current.title,
     variables: (values.variables ?? current.variables).map((item) => ({
+      key: item?.key ?? '',
       name: item?.name ?? '',
       required: Boolean(item?.required),
     })),

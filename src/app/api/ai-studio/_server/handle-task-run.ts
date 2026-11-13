@@ -17,6 +17,7 @@ import {
 import { GRAPH_START_MESSAGE } from '@/app/api/workflow/_shared/constants';
 import { outputsBeforeNode } from '@/app/api/workflow/_shared/rewind';
 import type { NodeOutputMap, StartVariable, WorkflowGraph } from '@/app/api/workflow/_shared/types';
+import { getStartVariableLabel } from '@/app/api/workflow/_shared/variable-label';
 import { getWorkflow } from '@/app/api/workflow/_server/store';
 import { ApiErrorCode, jsonFail, jsonOk } from '@/lib/server/api-response';
 import { resolveStudioDecision } from './decision';
@@ -62,7 +63,7 @@ function runInputs(graph: WorkflowGraph, task: AiStudioTaskRecord): Record<strin
   if (!variables) return task.inputs;
   const inputs: Record<string, string> = {};
   for (const variable of variables) {
-    inputs[variable.name] = saved?.[variable.name] ?? task.inputs[variable.name] ?? '';
+    inputs[variable.key] = saved?.[variable.key] ?? task.inputs[variable.key] ?? '';
   }
   return inputs;
 }
@@ -76,11 +77,11 @@ function collectInputs(
   if (!variables) return { ok: false, message: GRAPH_START_MESSAGE };
   const inputs: Record<string, string> = {};
   for (const variable of variables) {
-    const value = raw[variable.name] ?? '';
+    const value = raw[variable.key] ?? '';
     if (variable.required && !value.trim()) {
-      return { ok: false, message: `请填写${variable.name}` };
+      return { ok: false, message: `请填写${getStartVariableLabel(variable)}` };
     }
-    inputs[variable.name] = value;
+    inputs[variable.key] = value;
   }
   return { ok: true, inputs };
 }

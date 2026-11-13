@@ -42,7 +42,11 @@ function confirmGraph(mode: ConfirmMode): WorkflowGraph {
         id: 'start',
         type: 'workflow',
         position: { x: 0, y: 0 },
-        data: { kind: 'start', title: '开始', variables: [{ name: 'input', required: true }] },
+        data: {
+          kind: 'start',
+          title: '开始',
+          variables: [{ key: 'input', name: '提示词', required: true }],
+        },
       },
       llmNode('research', '{{start.input}}'),
       {
@@ -248,7 +252,11 @@ describe('executeWorkflow', () => {
           id: 'start',
           type: 'workflow',
           position: { x: 0, y: 0 },
-          data: { kind: 'start', title: '开始', variables: [{ name: 'input', required: true }] },
+          data: {
+            kind: 'start',
+            title: '开始',
+            variables: [{ key: 'input', name: '提示词', required: true }],
+          },
         },
         {
           id: 'end',
@@ -279,7 +287,11 @@ describe('executeWorkflow', () => {
           id: 'start',
           type: 'workflow',
           position: { x: 0, y: 0 },
-          data: { kind: 'start', title: '开始', variables: [{ name: 'input', required: true }] },
+          data: {
+            kind: 'start',
+            title: '开始',
+            variables: [{ key: 'input', name: '提示词', required: true }],
+          },
         },
         {
           id: 'cond',
@@ -353,7 +365,11 @@ describe('executeWorkflow', () => {
           id: 'start',
           type: 'workflow',
           position: { x: 0, y: 0 },
-          data: { kind: 'start', title: '开始', variables: [{ name: 'input', required: false }] },
+          data: {
+            kind: 'start',
+            title: '开始',
+            variables: [{ key: 'input', name: '提示词', required: false }],
+          },
         },
         {
           id: 'cond',

@@ -17,6 +17,7 @@ import {
 } from './choices';
 import { expandPromptPresets } from './prompt-presets';
 import { interpolateTemplate } from './template';
+import { getStartVariableLabel } from './variable-label';
 import type {
   ConditionNodeData,
   ConditionOperator,
@@ -114,8 +115,8 @@ export async function executeWorkflow(options: {
   }
 
   for (const variable of start.data.variables) {
-    if (variable.required && !(inputs[variable.name] ?? '').trim()) {
-      throw new WorkflowExecutionError(`请填写${variable.name}`);
+    if (variable.required && !(inputs[variable.key] ?? '').trim()) {
+      throw new WorkflowExecutionError(`请填写${getStartVariableLabel(variable)}`);
     }
   }
 
@@ -189,7 +190,7 @@ export async function executeWorkflow(options: {
     if (node.data.kind === 'start') {
       const outputs: Record<string, string> = {};
       for (const variable of node.data.variables) {
-        outputs[variable.name] = inputs[variable.name] ?? '';
+        outputs[variable.key] = inputs[variable.key] ?? '';
       }
       finish(node, outputs);
       return null;

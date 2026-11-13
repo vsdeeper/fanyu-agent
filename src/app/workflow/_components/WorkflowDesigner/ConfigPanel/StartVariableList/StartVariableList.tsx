@@ -7,11 +7,13 @@ import {
   DELETE_VARIABLE_LABEL,
   START_VARIABLE_MAX,
   VARIABLE_GROUP_TITLE,
+  VARIABLE_KEY_LABEL,
   VARIABLE_NAME_LABEL,
+  VARIABLE_NAME_MAX_LENGTH,
   VARIABLE_REQUIRED_LABEL,
 } from './constants';
 import styles from './StartVariableList.module.css';
-import { nextVariableName, replaceStartVariable } from './utils';
+import { nextVariableKey, replaceStartVariable } from './utils';
 
 type StartVariableListProps = {
   id?: string;
@@ -59,14 +61,24 @@ export default function StartVariableList({ id, value, onChange }: StartVariable
             </div>
             <Card size="small">
               <div className={styles.field}>
-                <span className={styles.fieldLabel}>{VARIABLE_NAME_LABEL}</span>
+                <span className={styles.fieldLabel}>{VARIABLE_KEY_LABEL}</span>
                 <Input
-                  value={item.name}
+                  value={item.key}
                   maxLength={32}
                   onChange={(event) =>
                     onChange?.(
-                      replaceStartVariable(items, index, { name: event.target.value.trim() }),
+                      replaceStartVariable(items, index, { key: event.target.value.trim() }),
                     )
+                  }
+                />
+              </div>
+              <div className={styles.field}>
+                <span className={styles.fieldLabel}>{VARIABLE_NAME_LABEL}</span>
+                <Input
+                  value={item.name}
+                  maxLength={VARIABLE_NAME_MAX_LENGTH}
+                  onChange={(event) =>
+                    onChange?.(replaceStartVariable(items, index, { name: event.target.value }))
                   }
                 />
               </div>
@@ -89,7 +101,10 @@ export default function StartVariableList({ id, value, onChange }: StartVariable
         color="primary"
         className={styles.add}
         disabled={items.length >= START_VARIABLE_MAX}
-        onClick={() => onChange?.([...items, { name: nextVariableName(items), required: false }])}
+        onClick={() => {
+          const key = nextVariableKey(items);
+          onChange?.([...items, { key, name: key, required: false }]);
+        }}
       >
         {ADD_VARIABLE_LABEL}
       </Button>

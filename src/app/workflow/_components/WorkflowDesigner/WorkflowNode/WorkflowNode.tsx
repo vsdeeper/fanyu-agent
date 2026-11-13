@@ -9,6 +9,7 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import { ELSE_HANDLE } from '@/app/api/workflow/_shared/constants';
+import { getStartVariableLabel } from '@/app/api/workflow/_shared/variable-label';
 import { useWorkflowDirection } from '../direction';
 import { armNodeDelete, subscribeNodeDeleteConfirm } from '../node-delete';
 import { useRunCanvas } from '../run-canvas-context';
@@ -87,7 +88,9 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
         <div className={styles.meta}>{data.mode === 'choice' ? '选择' : '全文'}</div>
       ) : null}
       {data.kind === 'start' ? (
-        <div className={styles.meta}>{data.variables.map((item) => item.name).join('、')}</div>
+        <div className={styles.meta}>
+          {data.variables.map((item) => getStartVariableLabel(item)).join('、')}
+        </div>
       ) : null}
       {data.kind === 'end' ? (
         <div className={styles.meta}>{endOutputNames(data.outputs)}</div>

@@ -1,4 +1,5 @@
 import { ELSE_HANDLE, LLM_OUTPUT_FIELD } from '@/app/api/workflow/_shared/constants';
+import { getStartVariableLabel } from '@/app/api/workflow/_shared/variable-label';
 import {
   parseWorkflowChoices,
   readIncomingChoiceText,
@@ -76,7 +77,7 @@ function stepText(detail: AiStudioTaskDetail, node: WorkflowNode, active: boolea
   if (node.data.kind === 'start') {
     const fields = outputs ?? {};
     return node.data.variables
-      .map((variable) => `${variable.name}：${fields[variable.name] ?? ''}`)
+      .map((variable) => `${getStartVariableLabel(variable)}：${fields[variable.key] ?? ''}`)
       .join('\n');
   }
   if (node.data.kind === 'llm') {

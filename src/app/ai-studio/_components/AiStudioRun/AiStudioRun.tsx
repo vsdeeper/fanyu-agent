@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { App, Button, Form, Input, Layout, Spin, Typography } from 'antd';
 import ModeSwitch from '@/components/ModeSwitch';
+import { getStartVariableLabel } from '@/app/api/workflow/_shared/variable-label';
 import { BACK_LABEL, OVERWRITE_CONTENT, OVERWRITE_TITLE, RUN_LABEL, STOP_LABEL } from './constants';
 import { useAiStudioRun } from './hooks/useAiStudioRun';
 import RunSteps from './RunSteps/RunSteps';
@@ -30,7 +31,7 @@ export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
     filledTask.current = detail.id;
     const inputs: Record<string, string> = {};
     for (const variable of startVariablesOf(detail)) {
-      inputs[variable.name] = detail.inputs[variable.name] ?? '';
+      inputs[variable.key] = detail.inputs[variable.key] ?? '';
     }
     form.setFieldsValue(inputs);
   }, [detail, form]);
@@ -38,7 +39,7 @@ export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
   const submit = (values: Record<string, string>) => {
     if (!detail) return;
     const inputs: Record<string, string> = {};
-    for (const variable of variables) inputs[variable.name] = values[variable.name] ?? '';
+    for (const variable of variables) inputs[variable.key] = values[variable.key] ?? '';
     const go = () => void run.start(inputs);
     if (Object.keys(detail.nodeOutputs).length > 0) {
       modal.confirm({
@@ -89,7 +90,7 @@ export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
                 if (running) return;
                 const inputs: Record<string, string> = {};
                 for (const variable of variables) {
-                  inputs[variable.name] = values[variable.name] ?? '';
+                  inputs[variable.key] = values[variable.key] ?? '';
                 }
                 run.saveInputs(inputs);
               }}
@@ -97,12 +98,18 @@ export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
             >
               {variables.map((variable) => (
                 <Form.Item
-                  key={variable.name}
-                  name={variable.name}
-                  label={variable.name}
+                  key={variable.key}
+                  name={variable.key}
+                  label={getStartVariableLabel(variable)}
                   rules={
                     variable.required
-                      ? [{ required: true, whitespace: true, message: `请填写${variable.name}` }]
+                      ? [
+                          {
+                            required: true,
+                            whitespace: true,
+                            message: `请填写${getStartVariableLabel(variable)}`,
+                          },
+                        ]
                       : undefined
                   }
                 >

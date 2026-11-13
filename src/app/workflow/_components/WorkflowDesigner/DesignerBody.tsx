@@ -149,13 +149,13 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         setLoadedId(workflowId);
 
         const startNode = detail.graph.nodes.find((node) => node.data.kind === 'start');
-        const names = new Set(
-          startNode?.data.kind === 'start' ? startNode.data.variables.map((item) => item.name) : [],
+        const keys = new Set(
+          startNode?.data.kind === 'start' ? startNode.data.variables.map((item) => item.key) : [],
         );
         const nextInputs: Record<string, string> = {};
         if (latest) {
           for (const [field, value] of Object.entries(latest.inputs)) {
-            if (names.has(field)) nextInputs[field] = value;
+            if (keys.has(field)) nextInputs[field] = value;
           }
         }
         setInputs(nextInputs);

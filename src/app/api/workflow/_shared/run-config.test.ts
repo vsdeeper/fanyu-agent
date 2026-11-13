@@ -10,7 +10,7 @@ function node(id: string, data: WorkflowNodeData) {
 const start = node('start', {
   kind: 'start',
   title: '开始',
-  variables: [{ name: 'input', required: true }],
+  variables: [{ key: 'input', name: '提示词', required: true }],
 });
 
 const llm = {

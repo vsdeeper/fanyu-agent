@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
 import { App, Button, Card, Empty, Form, Input, Layout, Modal, Table, Typography } from 'antd';
 import ModeSwitch from '@/components/ModeSwitch';
 import { createTaskColumns } from './columns';
-import { BACK_LABEL, CREATE_LABEL, DELETE_TITLE, NAME_LABEL } from './constants';
+import { BACK_LABEL, CREATE_LABEL, DELETE_TITLE, NAME_LABEL, NAME_PLACEHOLDER } from './constants';
 import { useAiStudioTaskList } from './hooks/useAiStudioTaskList';
 import styles from './AiStudioTaskList.module.css';
 
@@ -18,6 +18,7 @@ export default function AiStudioTaskList({ studioId }: { studioId: string }) {
   const [form] = Form.useForm<NameForm>();
   const [creating, setCreating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   const close = () => {
     setCreating(false);
@@ -25,13 +26,20 @@ export default function AiStudioTaskList({ studioId }: { studioId: string }) {
   };
 
   const submit = async () => {
-    const values = await form.validateFields();
+    if (submittingRef.current) return;
+    let values: NameForm;
+    try {
+      values = await form.validateFields();
+    } catch {
+      return;
+    }
+    // 成功会跳走，不在这里关掉 loading，否则请求返回后、页面还没换，按钮会先恢复可点。
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       await list.create(values.name.trim());
     } catch {
-      /* api-client 已提示 */
-    } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -117,7 +125,7 @@ export default function AiStudioTaskList({ studioId }: { studioId: string }) {
             label={NAME_LABEL}
             rules={[{ required: true, whitespace: true, message: '请填写名称' }]}
           >
-            <Input maxLength={40} />
+            <Input maxLength={40} placeholder={NAME_PLACEHOLDER} disabled={submitting} />
           </Form.Item>
         </Form>
       </Modal>

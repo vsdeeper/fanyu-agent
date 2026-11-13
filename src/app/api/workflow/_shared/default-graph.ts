@@ -16,7 +16,8 @@ export function createDefaultGraph(): WorkflowGraph {
         data: {
           kind: 'start',
           title: '开始',
-          variables: [{ name: 'input', required: true }],
+          // 提示词占位展示的是 key。新建时变量名与 key 相同，运行表单和提示词用同一个词。
+          variables: [{ key: 'input', name: 'input', required: true }],
         },
       },
       {
