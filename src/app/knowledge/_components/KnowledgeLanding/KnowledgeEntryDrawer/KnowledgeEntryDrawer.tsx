@@ -162,7 +162,7 @@ export default function KnowledgeEntryDrawer({
           {entry.sources.length ? (
             <div>
               <Typography.Text type="secondary">参考来源</Typography.Text>
-              <ul className={styles.sources}>
+              <ol className={styles.sources}>
                 {entry.sources.map((source) => (
                   <li key={source.url}>
                     <Typography.Link href={source.url} target="_blank" rel="noreferrer">
@@ -170,7 +170,7 @@ export default function KnowledgeEntryDrawer({
                     </Typography.Link>
                   </li>
                 ))}
-              </ul>
+              </ol>
             </div>
           ) : null}
         </Flex>
