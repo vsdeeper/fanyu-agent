@@ -32,6 +32,7 @@ export default function RunSteps({ detail, busy, onResume }: RunStepsProps) {
     <Steps
       orientation="vertical"
       ellipsis={false}
+      size="small"
       current={current}
       status={processIndex >= 0 ? 'process' : finishIndex >= 0 ? 'finish' : 'wait'}
       items={steps.map((step) => ({
