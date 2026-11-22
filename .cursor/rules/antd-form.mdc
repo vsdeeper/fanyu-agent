@@ -1,5 +1,5 @@
 ---
-description: 页面表单用 antd Form；字段说明用标签旁的问号，不要写在输入框下方
+description: 页面表单用 antd Form；多行输入默认可拖动高度；字段说明用标签旁的问号
 globs: src/**/*.tsx
 alwaysApply: false
 ---
@@ -40,6 +40,22 @@ const [form] = Form.useForm<FormValues>();
 多个带标签的输入塞进一个自定义控件、内部再自己排版，同样不行；拆成 `Form.Item` 或 `Form.List`。`value` / `onChange` 只留给真正的单个自定义控件。
 
 参照 `KnowledgeEntryEditDrawer`、`ProviderSettings`。对话输入、工具栏上的单个搜索框不是表单，不必套 `Form`。
+
+# 多行输入
+
+`Input.TextArea` 默认让用户拖右下角改变高度，用 `rows` 给定初始行数。antd 自带 `resize: vertical`。
+
+```tsx
+<Input.TextArea rows={2} placeholder="请输入" />
+```
+
+不要用 `autoSize`。它会写入 `resize: none` 和 `max-height`，拖动手柄失效：
+
+```tsx
+<Input.TextArea autoSize={{ minRows: 2, maxRows: 6 }} />
+```
+
+外层已经撑满高度时，仍保留 `resize: vertical`。参照 `AiStudioRun`。
 
 # 字段说明
 

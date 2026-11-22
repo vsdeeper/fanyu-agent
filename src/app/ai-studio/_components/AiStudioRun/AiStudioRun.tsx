@@ -113,11 +113,8 @@ export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
                       : undefined
                   }
                 >
-                  <Input.TextArea
-                    autoSize={{ minRows: 2, maxRows: 6 }}
-                    disabled={running}
-                    placeholder="请输入"
-                  />
+                  {/* autoSize 会写入 resize:none 和 max-height，右下角拖动手柄会失效 */}
+                  <Input.TextArea rows={2} disabled={running} placeholder="请输入" />
                 </Form.Item>
               ))}
               <div className={styles.actions}>
