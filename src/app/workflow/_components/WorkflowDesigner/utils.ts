@@ -1,4 +1,3 @@
-import { LLM_OUTPUT_FIELD } from '@/app/api/workflow/_shared/constants';
 import { listUpstreamFields } from '@/app/api/workflow/_shared/upstream';
 import type {
   WorkflowDirection,
@@ -74,10 +73,7 @@ export function toStoredGraph(
 export function upstreamOptions(graph: WorkflowGraph, nodeId: string): UpstreamOption[] {
   return listUpstreamFields(graph, nodeId).map((field) => ({
     value: `${field.nodeId}.${field.field}`,
-    label:
-      field.field === LLM_OUTPUT_FIELD
-        ? `${field.nodeTitle} / 文本`
-        : `${field.nodeTitle} / ${field.field}`,
+    label: `${field.nodeTitle} / ${field.fieldLabel}`,
   }));
 }
 

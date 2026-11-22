@@ -49,9 +49,9 @@ describe('listUpstreamFields', () => {
     );
 
     expect(listUpstreamFields(current, 'confirm')).toEqual([
-      { nodeId: 'llm', nodeTitle: '大模型', field: LLM_OUTPUT_FIELD },
-      { nodeId: 'start', nodeTitle: '开始', field: 'topic' },
-      { nodeId: 'start', nodeTitle: '开始', field: 'tone' },
+      { nodeId: 'llm', nodeTitle: '大模型', field: LLM_OUTPUT_FIELD, fieldLabel: '文本' },
+      { nodeId: 'start', nodeTitle: '开始', field: 'topic', fieldLabel: '主题' },
+      { nodeId: 'start', nodeTitle: '开始', field: 'tone', fieldLabel: '语气' },
     ]);
   });
 
@@ -72,8 +72,8 @@ describe('listUpstreamFields', () => {
     );
 
     expect(listUpstreamFields(current, 'llm')).toEqual([
-      { nodeId: 'start', nodeTitle: '开始', field: 'topic' },
-      { nodeId: 'start', nodeTitle: '开始', field: 'tone' },
+      { nodeId: 'start', nodeTitle: '开始', field: 'topic', fieldLabel: '主题' },
+      { nodeId: 'start', nodeTitle: '开始', field: 'tone', fieldLabel: '语气' },
     ]);
   });
 
@@ -103,6 +103,8 @@ describe('listUpstreamFields', () => {
         ),
         'llm',
       ),
-    ).toEqual([{ nodeId: 'other', nodeTitle: '另一模型', field: LLM_OUTPUT_FIELD }]);
+    ).toEqual([
+      { nodeId: 'other', nodeTitle: '另一模型', field: LLM_OUTPUT_FIELD, fieldLabel: '文本' },
+    ]);
   });
 });

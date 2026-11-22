@@ -48,14 +48,37 @@ export function newCaseId(): string {
   return `case_${rand.replace(/-/g, '').slice(0, 8)}`;
 }
 
+export type PromptInsertion = {
+  text: string;
+  /** 新占位之后的光标，下标对着插入后的文本。 */
+  caret: number;
+};
+
 /**
- * 在提示词末尾另起一行插入预设或变量。
- * 分段后模型更容易看出占位和正文的边界。空正文直接插入，已换行则不再多空一行。
+ * 在光标或选区处插入占位。
+ * 占位前后只要还有正文，就各留一个换行，已经换行不再多空一行。
+ * 这样占位和正文仍分段，模型更容易看出边界。选区被替换。
  */
-export function appendPrompt(current: string, token: string): string {
-  const base = current.replace(/\s+$/, '');
-  if (!base) return token;
-  return `${base}\n${token}`;
+export function insertPrompt(
+  text: string,
+  token: string,
+  start: number,
+  end: number,
+): PromptInsertion {
+  const length = text.length;
+  let from = clampPromptIndex(start, length);
+  let to = clampPromptIndex(end, length);
+  if (from > to) [from, to] = [to, from];
+  const prefix = text.slice(0, from).replace(/\s+$/, '');
+  const suffix = text.slice(to).replace(/^\s+/, '');
+  const caret = prefix ? prefix.length + 1 + token.length : token.length;
+  const parts = [prefix, token, suffix].filter((part) => part.length > 0);
+  return { text: parts.join('\n'), caret };
+}
+
+function clampPromptIndex(value: number, length: number): number {
+  if (!Number.isFinite(value)) return length;
+  return Math.min(Math.max(0, value), length);
 }
 
 /** 开始节点表单初始值。 */

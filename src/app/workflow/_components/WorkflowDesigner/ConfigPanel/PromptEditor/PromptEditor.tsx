@@ -1,11 +1,17 @@
+import { useEffect, useRef, type SyntheticEvent } from 'react';
 import { App, Card, Input, Select } from 'antd';
+import type { TextAreaRef } from 'antd/es/input/TextArea';
 import {
   promptHasPreset,
   type SystemPromptPreset,
 } from '@/app/api/workflow/_shared/prompt-presets';
-import { displayPromptTokens, storePromptTokens } from '@/app/api/workflow/_shared/template';
+import {
+  displayPromptTokens,
+  promptVariableToken,
+  storePromptTokens,
+} from '@/app/api/workflow/_shared/template';
 import type { UpstreamOption } from '../../utils';
-import { appendPrompt } from '../utils';
+import { insertPrompt } from '../utils';
 import {
   INSERT_PRESET_PLACEHOLDER,
   INSERT_VARIABLE_PLACEHOLDER,
@@ -43,8 +49,36 @@ export default function PromptEditor({
   maxRows,
 }: PromptEditorProps) {
   const { message } = App.useApp();
+  const areaRef = useRef<TextAreaRef>(null);
+  /** 还没点过输入框时是 null，插入时当作光标在末尾。 */
+  const selectionRef = useRef<{ start: number; end: number } | null>(null);
+  const pendingCaret = useRef<number | null>(null);
   const current = value ?? '';
   const shown = displayPromptTokens(current, presets ?? [], options);
+
+  const rememberSelection = (event: SyntheticEvent<HTMLTextAreaElement>) => {
+    const element = event.currentTarget;
+    selectionRef.current = { start: element.selectionStart, end: element.selectionEnd };
+  };
+
+  const insertDisplayed = (displayToken: string) => {
+    const range = selectionRef.current ?? { start: shown.length, end: shown.length };
+    const inserted = insertPrompt(shown, displayToken, range.start, range.end);
+    selectionRef.current = { start: inserted.caret, end: inserted.caret };
+    pendingCaret.current = inserted.caret;
+    onChange?.(storePromptTokens(inserted.text, presets ?? [], options));
+  };
+
+  // 受控文本换过之后，光标才能落到新占位后面；点下拉时输入框已经失焦。
+  useEffect(() => {
+    const caret = pendingCaret.current;
+    if (caret == null) return;
+    pendingCaret.current = null;
+    const textarea = areaRef.current?.resizableTextArea?.textArea;
+    if (!textarea) return;
+    textarea.focus();
+    textarea.setSelectionRange(caret, caret);
+  }, [shown]);
 
   return (
     <Card size="small">
@@ -63,7 +97,7 @@ export default function PromptEditor({
                   message.info(PRESET_ALREADY_PRESENT);
                   return;
                 }
-                onChange?.(appendPrompt(current, `{{${preset.id}}}`));
+                insertDisplayed(`{{${preset.label}}}`);
               }}
             />
           ) : null}
@@ -73,18 +107,29 @@ export default function PromptEditor({
               placeholder={INSERT_VARIABLE_PLACEHOLDER}
               value={null}
               options={options}
-              onChange={(token: string) => onChange?.(appendPrompt(current, `{{${token}}}`))}
+              onChange={(token: string) => {
+                const option = options.find((item) => item.value === token);
+                insertDisplayed(option ? promptVariableToken(option.label) : `{{${token}}}`);
+              }}
             />
           ) : null}
         </div>
         <Input.TextArea
           id={id}
+          ref={areaRef}
           value={shown}
           autoSize={{ minRows, maxRows }}
-          onChange={(event) =>
-            onChange?.(storePromptTokens(event.target.value, presets ?? [], options))
-          }
-          onBlur={onBlur}
+          onSelect={rememberSelection}
+          onClick={rememberSelection}
+          onKeyUp={rememberSelection}
+          onChange={(event) => {
+            rememberSelection(event);
+            onChange?.(storePromptTokens(event.target.value, presets ?? [], options));
+          }}
+          onBlur={(event) => {
+            rememberSelection(event);
+            onBlur?.();
+          }}
         />
       </div>
     </Card>

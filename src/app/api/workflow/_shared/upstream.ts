@@ -1,10 +1,15 @@
 import { LLM_OUTPUT_FIELD } from './constants';
+import { TEXT_FIELD_LABEL } from './template';
 import type { WorkflowGraph } from './types';
+import { getStartVariableLabel } from './variable-label';
 
 export type UpstreamField = {
   nodeId: string;
   nodeTitle: string;
+  /** 保存和运行用的字段键。 */
   field: string;
+  /** 下拉和提示词里显示的名字。开始节点用变量名，正文固定是「文本」。 */
+  fieldLabel: string;
 };
 
 /**
@@ -33,10 +38,20 @@ export function listUpstreamFields(graph: WorkflowGraph, nodeId: string): Upstre
 
     if (node.data.kind === 'start') {
       for (const variable of node.data.variables) {
-        fields.push({ nodeId: node.id, nodeTitle: node.data.title, field: variable.key });
+        fields.push({
+          nodeId: node.id,
+          nodeTitle: node.data.title,
+          field: variable.key,
+          fieldLabel: getStartVariableLabel(variable),
+        });
       }
     } else if (node.data.kind === 'llm' || node.data.kind === 'confirm') {
-      fields.push({ nodeId: node.id, nodeTitle: node.data.title, field: LLM_OUTPUT_FIELD });
+      fields.push({
+        nodeId: node.id,
+        nodeTitle: node.data.title,
+        field: LLM_OUTPUT_FIELD,
+        fieldLabel: TEXT_FIELD_LABEL,
+      });
     }
 
     for (const sourceId of incoming.get(currentId) ?? []) {
