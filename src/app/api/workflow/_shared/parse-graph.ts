@@ -125,6 +125,7 @@ const graphSchema = z.object({
   viewport: viewportSchema.optional(),
   direction: z.enum(['horizontal', 'vertical']).optional(),
   interactive: z.boolean().optional(),
+  panel: z.enum(['config', 'run']).optional(),
 });
 
 export type ParseGraphResult = { ok: true; graph: WorkflowGraph } | { ok: false; message: string };
@@ -295,6 +296,7 @@ export function parseWorkflowGraph(input: unknown): ParseGraphResult {
   if (parsed.data.viewport) graph.viewport = parsed.data.viewport;
   if (parsed.data.direction) graph.direction = parsed.data.direction;
   if (parsed.data.interactive === false) graph.interactive = false;
+  if (parsed.data.panel) graph.panel = parsed.data.panel;
   return { ok: true, graph };
 }
 

@@ -42,6 +42,32 @@ describe('workflowContentSnapshot', () => {
     );
   });
 
+  it('右栏没选过不变，选过配置或运行算变化', () => {
+    const graph = createDefaultGraph();
+    expect(graph.panel).toBeUndefined();
+    expect(workflowContentSnapshot('测试', graph)).toBe(
+      workflowContentSnapshot('测试', { ...graph, panel: undefined }),
+    );
+    expect(workflowContentSnapshot('测试', { ...graph, panel: 'config' })).not.toBe(
+      workflowContentSnapshot('测试', graph),
+    );
+    expect(workflowContentSnapshot('测试', { ...graph, panel: 'run' })).not.toBe(
+      workflowContentSnapshot('测试', { ...graph, panel: 'config' }),
+    );
+    const stored = toStoredGraph(
+      graph.nodes.map(toFlowNode),
+      graph.edges.map(toFlowEdge),
+      graph.viewport ?? { x: 0, y: 0, zoom: 1 },
+      'horizontal',
+      true,
+      'config',
+    );
+    expect(stored.panel).toBe('config');
+    expect(workflowContentSnapshot('测试', stored)).toBe(
+      workflowContentSnapshot('测试', { ...graph, panel: 'config' }),
+    );
+  });
+
   it('画布往返后快照不变', () => {
     const graph = createDefaultGraph();
     const stored = toStoredGraph(

@@ -159,6 +159,20 @@ describe('parseWorkflowGraph', () => {
     expect(parsed.ok).toBe(false);
   });
 
+  it('接受右栏配置和运行', () => {
+    for (const panel of ['config', 'run'] as const) {
+      const parsed = parseWorkflowGraph({ ...createDefaultGraph(), panel });
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) return;
+      expect(parsed.graph.panel).toBe(panel);
+    }
+  });
+
+  it('拒绝未知右栏', () => {
+    const parsed = parseWorkflowGraph({ ...createDefaultGraph(), panel: 'both' });
+    expect(parsed.ok).toBe(false);
+  });
+
   it('保留选中节点，未选中不落字段', () => {
     const graph = createDefaultGraph();
     graph.nodes = graph.nodes.map((node) =>

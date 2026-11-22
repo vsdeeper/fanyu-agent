@@ -30,6 +30,7 @@ import type {
   WorkflowGraph,
   WorkflowNodeData,
   WorkflowNodeKind,
+  WorkflowPanel,
   WorkflowRunView,
   WorkflowViewport,
 } from '@/app/api/workflow/_shared/types';
@@ -84,7 +85,8 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   const [loadedId, setLoadedId] = useState<string | null>(null);
   const [fitToken, setFitToken] = useState(0);
   const [layoutNonce, setLayoutNonce] = useState(0);
-  const [side, setSide] = useState<'config' | 'run'>('config');
+  const [side, setSide] = useState<WorkflowPanel>('config');
+  const [panel, setPanel] = useState<WorkflowPanel | undefined>(undefined);
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [configError, setConfigError] = useState<{ nodeId: string; token: number } | null>(null);
   const [starting, setStarting] = useState(false);
@@ -138,6 +140,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         setViewport(nextViewport);
         setDirection(nextDirection);
         setInteractive(nextInteractive);
+        setPanel(detail.graph.panel);
         boundRef.current = detail.bound;
         setBound(detail.bound);
         savedWorkflowRef.current = { name: detail.name, graph: detail.graph };
@@ -178,7 +181,9 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           entries: latest ? entriesFromOutputs(latest.nodeOutputs, kindMap) : [],
           paused,
         });
-        if (paused) setSide('run');
+        // 记过右栏就按落盘打开。没记过且停在确认时仍进运行，这次不写入，避免一打开就当成改过。
+        if (detail.graph.panel) setSide(detail.graph.panel);
+        else if (paused) setSide('run');
       } catch {
         if (!cancelled) setMissing(true);
       } finally {
@@ -191,8 +196,8 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   }, [hydrateRun, setEdges, setNodes, workflowId]);
 
   const graph = useMemo(
-    () => toStoredGraph(nodes, edges, viewport, direction, interactive),
-    [direction, edges, interactive, nodes, viewport],
+    () => toStoredGraph(nodes, edges, viewport, direction, interactive, panel),
+    [direction, edges, interactive, nodes, panel, viewport],
   );
   const snapshot = workflowContentSnapshot(name, graph);
   useEffect(() => {
@@ -342,6 +347,8 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         if (saved.graph.viewport) setViewport(saved.graph.viewport);
         setDirection(saved.graph.direction ?? 'horizontal');
         setInteractive(saved.graph.interactive !== false);
+        setPanel(saved.graph.panel);
+        if (saved.graph.panel) setSide(saved.graph.panel);
       }
       rememberRef.current(stored);
       if (mode === 'manual') message.success(SAVE_OK);
@@ -404,9 +411,15 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     };
   }, [fitToken, fitView, getNodes, getViewport]);
 
+  /** 切换右栏，并记入图内容，随后和节点、视口一样保存。 */
+  const chooseSide = (next: WorkflowPanel) => {
+    setSide(next);
+    setPanel(next);
+  };
+
   const showConfigIssue = (issue: { nodeId: string; message: string }) => {
     message.warning(issue.message);
-    setSide('config');
+    chooseSide('config');
     setNodes((current) => current.map((node) => ({ ...node, selected: node.id === issue.nodeId })));
     setConfigError((current) => ({
       nodeId: issue.nodeId,
@@ -435,7 +448,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     setStarting(true);
     const sent = snapshot;
     try {
-      setSide('run');
+      chooseSide('run');
       let userLocation: UserLocation | undefined;
       if (reachableNeedsLocation(nodes, edges)) {
         const location = await getUserLocation();
@@ -516,7 +529,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         <Button loading={saving} disabled={bound} onClick={() => void persist('manual')}>
           保存
         </Button>
-        <Button type="primary" onClick={() => setSide('run')}>
+        <Button type="primary" onClick={() => chooseSide('run')}>
           运行
         </Button>
         <ModeSwitch />
@@ -596,7 +609,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         </div>
         <ConfigPanel
           side={side}
-          onSideChange={setSide}
+          onSideChange={chooseSide}
           nodeId={selected?.id ?? null}
           data={selected?.data ?? null}
           upstream={upstream}

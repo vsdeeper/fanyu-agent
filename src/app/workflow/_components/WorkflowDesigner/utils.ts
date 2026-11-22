@@ -5,6 +5,7 @@ import type {
   WorkflowGraph,
   WorkflowNode,
   WorkflowNodeData,
+  WorkflowPanel,
   WorkflowViewport,
 } from '@/app/api/workflow/_shared/types';
 import type { Edge, Node } from '@xyflow/react';
@@ -41,6 +42,7 @@ export function toFlowNode(node: WorkflowNode): FlowNode {
  * 收成可提交的图，去掉画布运行时字段。
  * 锁定时写入 interactive:false；可编辑时省略，和缺省旧图是同一份内容。
  * 只有选中的节点写入 selected，未选中省略。
+ * 右栏有选择时写入 panel，没选过则省略。
  */
 export function toStoredGraph(
   nodes: FlowNode[],
@@ -48,6 +50,7 @@ export function toStoredGraph(
   viewport: WorkflowViewport,
   direction: WorkflowDirection = 'horizontal',
   interactive = true,
+  panel?: WorkflowPanel,
 ): WorkflowGraph {
   const storedNodes: WorkflowNode[] = nodes.map((node) => {
     const stored: WorkflowNode = {
@@ -66,6 +69,7 @@ export function toStoredGraph(
   });
   const graph: WorkflowGraph = { nodes: storedNodes, edges: storedEdges, viewport, direction };
   if (!interactive) graph.interactive = false;
+  if (panel) graph.panel = panel;
   return graph;
 }
 

@@ -104,6 +104,9 @@ export type WorkflowViewport = {
 /** 画布排布方向。缺省是横向，旧图不用迁移。 */
 export type WorkflowDirection = 'horizontal' | 'vertical';
 
+/** 设计器右栏当前页。 */
+export type WorkflowPanel = 'config' | 'run';
+
 export type WorkflowGraph = {
   nodes: WorkflowNode[];
   edges: WorkflowEdge[];
@@ -111,6 +114,8 @@ export type WorkflowGraph = {
   direction?: WorkflowDirection;
   /** 画布是否可编辑。false 为锁定。缺省是可编辑，旧图不用迁移。 */
   interactive?: boolean;
+  /** 右栏停在配置还是运行。没选过不写，避免暂停时临时打开运行被当成修改。 */
+  panel?: WorkflowPanel;
 };
 
 export type WorkflowListItem = {

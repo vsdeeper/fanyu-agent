@@ -52,7 +52,7 @@ function parseInputs(raw: unknown): Record<string, string> | null {
 
 /**
  * 用请求里的当前图执行。
- * 名称、节点、连线、排布、视口或锁定和库里不同时先写入，避免继续仍跑旧图。
+ * 名称、节点、连线、排布、视口、锁定或右栏和库里不同时先写入，避免继续仍跑旧图。
  */
 function acceptLiveGraph(
   id: string,
