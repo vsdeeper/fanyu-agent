@@ -92,7 +92,13 @@ export default function LlmFields({ data, upstream, onChange, errorToken }: LlmF
         <Switch />
       </Form.Item>
       <Form.Item name="systemPrompt" label="系统提示词">
-        <PromptEditor options={upstream} presets={SYSTEM_PROMPT_PRESETS} minRows={3} maxRows={8} />
+        <PromptEditor
+          options={upstream}
+          presets={SYSTEM_PROMPT_PRESETS}
+          insertVariable={false}
+          minRows={3}
+          maxRows={8}
+        />
       </Form.Item>
       <Form.Item
         name="userPrompt"

@@ -19,13 +19,18 @@ type PromptEditorProps = {
   onChange?: (value: string) => void;
   onBlur?: () => void;
   options: UpstreamOption[];
-  /** 有则在变量旁提供可插入的预设，只用于系统提示词。 */
+  /** 有则提供可插入的预设，只用于系统提示词。 */
   presets?: SystemPromptPreset[];
+  /**
+   * 为 false 时不提供插入变量。
+   * 正文里已经写过的变量仍按原样显示和保存，运行时照常替换。
+   */
+  insertVariable?: boolean;
   minRows: number;
   maxRows: number;
 };
 
-/** 一条提示词：上面插入变量，有预设时一并插入，下面编辑正文。 */
+/** 一条提示词：系统提示词只插入预设，用户提示词插入变量，下面编辑正文。 */
 export default function PromptEditor({
   id,
   value,
@@ -33,6 +38,7 @@ export default function PromptEditor({
   onBlur,
   options,
   presets,
+  insertVariable = true,
   minRows,
   maxRows,
 }: PromptEditorProps) {
@@ -61,13 +67,15 @@ export default function PromptEditor({
               }}
             />
           ) : null}
-          <Select
-            className={styles.tool}
-            placeholder={INSERT_VARIABLE_PLACEHOLDER}
-            value={null}
-            options={options}
-            onChange={(token: string) => onChange?.(appendPrompt(current, `{{${token}}}`))}
-          />
+          {insertVariable ? (
+            <Select
+              className={styles.tool}
+              placeholder={INSERT_VARIABLE_PLACEHOLDER}
+              value={null}
+              options={options}
+              onChange={(token: string) => onChange?.(appendPrompt(current, `{{${token}}}`))}
+            />
+          ) : null}
         </div>
         <Input.TextArea
           id={id}
