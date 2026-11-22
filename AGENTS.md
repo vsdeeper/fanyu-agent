@@ -348,110 +348,17 @@ Button/
 
 ## 领域约定
 
-### 会话持久化
+按文件生效的细则在本仓库 `.cursor/rules/`：
 
-#### 存储路径
-
-| 用途            | 路径规则                                                                              | 默认                       |
-| --------------- | ------------------------------------------------------------------------------------- | -------------------------- |
-| 数据目录        | `data/local-config.json` 的 `dataDir`                                                 | `./data`                   |
-| 会话图片 / 文档 | 数据目录下 `chats/images/`、`chats/docs/`                                             | `./data/chats/`            |
-| 应用库          | 数据目录下的 `app.db`（WAL）                                                          | `./data/app.db`            |
-| 工作室任务资产  | 数据目录下 `studio/{product}/{taskId}/`                                               | `./data/studio/{product}/` |
-| 知识库          | 数据目录下 `knowledge/knowledge.db`（日志模式 DELETE）、`knowledge/assets/{entryId}/` | `./data/knowledge/`        |
-| 云盘同步对端    | `data/local-config.json` 的 `remoteDataDir`                                           | 这台电脑的云盘 `data` 目录 |
-
-- 数据目录、云盘备份只在右下角「应用配置 → 本机」，写入 `data/local-config.json`。数据目录被当前进程读过后要重启才换；知识库引擎同样在首次读取后锁定，改了要重启引擎
-- `dataDir` 用相对路径（`./data`）。`remoteDataDir` 指向云盘里的 data 目录，推到云盘的 `local-config.json` 与这里相同
-- 供应商凭据和高德 Key 在「应用配置」，存在浏览器 `fanyu-app-settings`。对话设置在 `fanyu-chat-settings`。旧版若把凭据和高德 Key 写在对话键里，读取时拆到应用键。逆地理请求带上高德 Key，未填写则失败
-- `pnpm sync:data:push` 本地→云盘。应用库写成新的 `app-YYYYMMDD-HHmm.db`，知识库写成 `knowledge/knowledge-YYYYMMDD-HHmm.db`，目录与本地一致，不覆盖已有的库；推完每类只留最近 3 份，更早的自动删除。`pnpm sync:data:pull` 各取最新一份快照覆盖本地 `app.db`、`knowledge/knowledge.db`；没有快照时仍用云盘上的 `app.db`、`knowledge/knowledge.db`。chats / studio / knowledge 附件仍是目录镜像（镜像不碰 `knowledge.db` 和知识库快照），同步前也要关掉知识库引擎。pull 覆盖本地数据，云盘路径与推上去的配置一致
-- 同步前先关应用，再跑 `pnpm db:checkpoint`（WAL 合回主库）；若仍残留 `-wal`/`-shm` 导致 sync 风险检测中止，关应用后重跑即可
-- 明文落盘 + 云盘同步不适合高敏感内容
-
-#### 数据模型与路由
-
-- 表：`chats` + `messages`（`messages.data` 存完整 **UIMessage** JSON，含 reasoning / source-url）
-- 调方舟前仍用 `pruneMessages` 去掉历史 reasoning；**持久化与模型入参解耦**，勿把落盘也 prune 掉
-- `/`：有历史进最近会话，否则 `/chat`
-- `chat/[[...id]]`：承载草稿 `/chat` 与 `/chat/[id]`（多段路径 `notFound`）
-- 侧栏「开启新对话」→ `/chat`；首条发送 → `replace('/chat/[id]')`
-- Chat 挂在 `ChatShell`，避免首条发送 remount 丢流；侧栏在 `chat/layout`，切换 id 不卸载
-
-### 生图与主 Agent
-
-#### 主对话循环
-
-- 入口：[`src/app/api/chat/route.ts`](src/app/api/chat/route.ts)，经 `generate_image` tool 出图/改图
-- `stopWhen`：`isLoopFinished()` 自然终止 + `stepCountIs(40)` 兜底（`MAX_TOOL_LOOP_STEPS`）
-
-#### 模型选型
-
-- 应用配置是供应商凭据（`providerConfigs`）和高德 Key，存在 localStorage `fanyu-app-settings`。对话设置是 `ChatSettings`（供应商选择、模型、思考强度、生图/改图），存在 `fanyu-chat-settings`。两者都由 `src/stores/chat-settings` 读写
-- 对话与工作室发请求时合成 `ModelRuntimeSettings`（凭据 + 对话设置），由 `runWithModelSettings` 注入 ALS。`getModelSettings()` 读到的是这份运行时配置
-- 生图选型在对话设置的 `generateImage` / `editImage`；无 ALS 运行时配置时 `resolveImageModelId` 与 provider 客户端直接抛错
-- Provider：老张 Gemini / GPT Image、方舟 Seedream 等（凭据来自应用配置，随 `providerConfigs` 进入请求）
-- 清单与能力：`registry.ts`（`listImageModels` / `describeImageModels`）；尺寸：`IMAGE_SPEC_BY_MODEL_ID`
-- 供应商、模型、高德 Key、数据目录、云盘备份都不读取 `.env.local`
-
-#### 资产与前端展示
-
-- 图片：数据目录下 `chats/images/{chatId}/`；表 `image_assets`
-- DESIGN.md：数据目录下 `chats/docs/{chatId}/`，经 `save_design_md`；前端下载卡片，不贴全文
-- 展示：`GET /api/images/[assetId]` + antd `Image`；勿直接用上游临时 CDN URL
-- 改图入参用本地 data URL/base64，避免 URL 过期导致下一轮 edit 失败
-- `execute` 返回完整 output（含 `assetId`/`url`）供落盘与 `GenerateImageBlock`；`toModelOutput` 返回不含 `url` 的摘要，避免正文重复插图
-- 历史正文若含 `/api/images/` Markdown，仍可能与 `GenerateImageBlock` 重复（未做前端过滤）
-
-### Skills 渐进披露
-
-两层注入（Execution / references 预留）：**Discovery → Activation**。
-
-| 层         | 行为                                                                                                                                                      |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Discovery  | 每轮 `instructions` 常驻目录（`id` + `name` + `description`），见 `buildSkillCatalogPrompt`；不含指令正文；区分可调用 vs 知识库（`userInvocable: false`） |
-| Activation | 仅本轮加载完整 `instructions`；来源：手动 `/<id>`（跳过阈值）、意图达阈值、`coActivateWith` 伴随激活；取并集                                              |
-
-补充规则：
-
-- **不可调用**（`userInvocable: false`）：不进 Suggestion、不识别 `/<id>`；仍可 Discovery + 意图/伴随注入（如 `design-md`）
-- **信度**（`src/lib/skills/server/constants.ts`）：High ≥ 0.70 激活；Medium 0.55–0.69 默认不激活；Low < 0.55 不激活；sticky 短 follow-up 可降阈
-- **粘滞**：`metadata.skillIds` 只增不减，供 Tags / follow-up；**≠** 每轮注入正文
-- **去重**：已激活 skill 在 `/token` 处只保留 `【Skill：name】`；历史令牌不再展开
-- **观测**：服务端日志 `[skills] intent-match`，不返回客户端
-
-### 主题系统
-
-#### 状态与配置
-
-- UI 状态：`src/components/theme/` — `ThemeProvider` + `useThemeMode()`
-  - `mode`：实际生效 `'light' | 'dark'`
-  - `preference`：用户选择 `'light' | 'dark' | 'system'`
-  - `setMode` / `toggle`：三态循环 light → dark → system → light
-- 主题 token：`src/lib/theme/` — `appTheme` / `darkTheme`（`cssVar.prefix: 'fanyu'`）
-- 切换按钮：`src/components/ModeSwitch/`（ChatShell 顶栏右侧）
-
-#### 持久化与 SSR
-
-| 键                     | 存储         | 内容                                        |
-| ---------------------- | ------------ | ------------------------------------------- |
-| `fanyu-theme`          | localStorage | 偏好（可含 `'system'`）                     |
-| `fanyu-theme-resolved` | cookie       | 解析后的 `'light' \| 'dark'`（SSR 防 FOUC） |
-
-- `html[data-theme]` / `color-scheme` 永远写解析后的 light/dark
-- `'system'` 用 `matchMedia` 实时解析；preference 为 system 时挂 `change` 监听
-- 改键须同步：constants、`layout.tsx` 预挂载脚本、cookie 读写
-
-#### 样式与 Layout
-
-- CSS Module 用 `--fanyu-*` 即可换肤；无 antd token 的自定义色在 `global.css` 的 `html[data-theme='dark']` 覆盖
-- **布局壳必须用 antd `Layout`**（否则 `Layout.*` 组件级 token 不 flush）
-
-#### XMarkdown
-
-- 同时引入 `light.css` / `dark.css`，用 `useThemeMode()` 切换 `x-markdown-light` / `x-markdown-dark`
-- 变量覆写：[`src/lib/theme/XMarkdownTheme.css`](src/lib/theme/XMarkdownTheme.css) 映射到 `--fanyu-*`
-- **引入顺序**：消费组件内紧跟 light/dark 之后 import 覆写层；**勿放 `global.css`**
-- 浅/深 code 背景分别覆写 `--light-bg` / `--dark-bg`
+- [data-layout.mdc](.cursor/rules/data-layout.mdc)
+- [chat-session.mdc](.cursor/rules/chat-session.mdc)
+- [image-and-model.mdc](.cursor/rules/image-and-model.mdc)
+- [skills-activation.mdc](.cursor/rules/skills-activation.mdc)
+- [theme.mdc](.cursor/rules/theme.mdc)
+- [api-response.mdc](.cursor/rules/api-response.mdc)
+- [modal-actions.mdc](.cursor/rules/modal-actions.mdc)
+- [form-field-hint.mdc](.cursor/rules/form-field-hint.mdc)
+- [antd-app-hooks.mdc](.cursor/rules/antd-app-hooks.mdc)
 
 ---
 
@@ -466,37 +373,18 @@ Button/
 - 改完对改动文件执行格式化；提交前由 lint-staged 检查
 - 写 Next.js 相关代码前先查 `node_modules/next/dist/docs/`
 - **`types.ts` 与 `constants.ts` 分离**：types 只导出类型；运行时常量放 `constants.ts`
-- **文本框说明**：输入框、多行文本的说明放在标签旁的问号里，用 antd `Form.Item` 的 `tooltip`，悬停才显示。参照工作流「使用定位」。不要写成输入框下方的 `extra`。分组标题下的一句总说明可以留在标题旁边，那不是某个文本框的说明。
-
-```tsx
-<Form.Item label="会话目录" tooltip="图片、文档和应用库都在这个目录下">
-  <Input />
-</Form.Item>
-```
-
-- **弹窗操作按钮**：Modal、Drawer 的 footer（以及 `extra`）里的操作按钮默认纯文字，不加 `icon`，如「取消」「保存」「编辑」「删除」。主操作用 `type="primary"`，危险操作用 `danger`。
-
-```tsx
-<Flex justify="flex-end" gap={8}>
-  <Button onClick={onCancel}>取消</Button>
-  <Button type="primary" onClick={onSave}>
-    保存
-  </Button>
-</Flex>
-```
-
-- **antd 反馈 API**：组件与 Hook 内用 `App.useApp()` 取 `message` / `modal` / `notification`。**禁止** `import { Modal, message } from 'antd'` 后再 `Modal.confirm`、`message.xxx`（吃不到动态主题，控制台会告警）。非 React 模块只用 `lib/client/antd-message` 注入的实例。参考 `src/app/chat/_components/ChatManageList/hooks/useChatManageList.ts`。
-
-```ts
-const { message, modal } = App.useApp();
-modal.confirm({ ... });
-message.warning('…');
-```
 
 ### AI SDK v7
 
 - `streamText` / `generateText` 用 **`instructions`**，**勿用**已废弃的 `system`
 - 调用方舟 Responses API 必须传 `providerOptions: { openai: { store: false } }`，否则默认 `store:true` 会发 `item_reference` 导致方舟 `<nil>` 错误（见 `lib/model/server/providers/ark/constants.ts`）
+
+### XMarkdown
+
+- 同时引入 `light.css` / `dark.css`，用 `useThemeMode()` 切换 `x-markdown-light` / `x-markdown-dark`
+- 变量覆写：[`src/lib/theme/XMarkdownTheme.css`](src/lib/theme/XMarkdownTheme.css) 映射到 `--fanyu-*`
+- **引入顺序**：消费组件内紧跟 light/dark 之后 import 覆写层；**勿放 `global.css`**
+- 浅/深 code 背景分别覆写 `--light-bg` / `--dark-bg`
 
 ### 代码注释
 
@@ -513,37 +401,6 @@ message.warning('…');
 - 只注「为什么」，不注「是什么」
 - 「修复 / 防回归 / 勿再踩 / 否则会 BUG」**只能**出现在修复 diff 所改行上；新增行出现即违规
 - 业务逻辑函数须有基本说明注释（职责、入参/返回值要点）；显而易见的单行包装或框架生命周期回调可从简
-
-### 配置
-
-- 供应商凭据、高德 Key 在浏览器「应用配置」（localStorage `fanyu-app-settings`）；对话的模型选型在对话页「对话设置」（`fanyu-chat-settings`）
-- 数据目录、云盘备份在 `data/local-config.json`，由「应用配置 → 本机」写入。数据目录用相对路径；云盘路径会原样同步到云盘上的配置
-- 代码不读取 `.env.local`。缺凭据或目录时提示去应用配置填写，缺模型选型时提示去对话设置
-
-### JSON API 响应
-
-统一信封：`{ code: number; message: string; data: T | null }`
-
-| 结果 | `code` | `message`    | `data`   | HTTP                     |
-| ---- | ------ | ------------ | -------- | ------------------------ |
-| 成功 | `0`    | `'ok'`       | 业务载荷 | 200                      |
-| 失败 | ≠ 0    | 中文可读描述 | `null`   | 保留语义（400/404/502…） |
-
-客户端以 `code === 0` 判成功。工具：[`api-response.ts`](src/lib/server/api-response.ts) — `jsonOk` / `jsonFail` / `readApiData`。
-
-**用户端 `message`：**
-
-- 勿暴露业务码含义、Provider/SDK 原文、`err.message`
-- 上游不可用：「XX 服务暂不可用」
-- 用户输入问题：简短说明缺什么
-- 兜底：「服务暂时不可用，请稍后重试」
-
-业务码（`ApiErrorCode`）：`40001` 参数无效、`40401` 会话不存在、`40407` 知识库条目不存在、`40906` 知识库条目改过（再次添加需确认覆盖）、`50201` 高德上游失败、`50303` 知识库服务不可用（引擎没启动）；`50301`/`50302` 保留未用。
-
-**例外：**
-
-- `POST /api/chat` 成功为 AI SDK SSE 流，非 JSON 信封；其 400 仍走信封
-- RSC 直调 `store` 不经 HTTP，无需信封
 
 ---
 

@@ -1,7 +1,7 @@
 ---
 description: 文本框说明用标签旁的问号，不要写在输入框下方
 globs: src/**/*.tsx
-alwaysApply: true
+alwaysApply: false
 ---
 
 # 文本框说明

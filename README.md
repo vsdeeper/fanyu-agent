@@ -194,7 +194,7 @@ scripts/               # checkpoint / sync-data 等 Node 脚本
 | `mobile-design` / `web-design` | 移动端 / Web 设计参考图          |
 | `design-md`                    | 知识库：出图后按需落盘 DESIGN.md |
 
-新增与注入规则见 [AGENTS.md](./AGENTS.md)。
+新增与注入规则见 [.cursor/rules/skills-activation.mdc](./.cursor/rules/skills-activation.mdc)。
 
 ## 提交
 
