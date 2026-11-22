@@ -2,7 +2,7 @@
 
 基于 **Next.js App Router + TypeScript + Vercel AI SDK + Ant Design X** 的 AI 对话、工作室与工作流应用。样式使用 CSS Modules / Ant Design（**不使用 Tailwind**）。
 
-协作约定与分层细则见 [AGENTS.md](./AGENTS.md)。
+协作约定与分层细则见 [AGENTS.md](./AGENTS.md)。按文件生效的细则见下方 [Agent 规则](#agent-规则)。
 
 ## 功能
 
@@ -195,6 +195,18 @@ scripts/               # checkpoint / sync-data 等 Node 脚本
 | `design-md`                    | 知识库：出图后按需落盘 DESIGN.md |
 
 新增与注入规则见 [.cursor/rules/skills-activation.mdc](./.cursor/rules/skills-activation.mdc)。
+
+## Agent 规则
+
+按文件生效的细则在 [.cursor/rules](./.cursor/rules)，只有 Cursor 会读。`alwaysApply: false` 且写了 `globs` 时，当前对话里出现匹配文件才注入。文件名索引在 [AGENTS.md](./AGENTS.md) 的「领域约定」。始终要遵守的总约定仍写在 `AGENTS.md`。
+
+这些字段不是各家通用的。换 Agent 时按该工具自己的格式另写一份，正文与 `.cursor/rules` 保持一致。仓库不自动同步，改某一条时要一起改已有的对应文件。
+
+| Agent          | 按文件生效的字段                                         |
+| -------------- | -------------------------------------------------------- |
+| Cursor         | `.cursor/rules/*.mdc` 的 `globs`（`alwaysApply: false`） |
+| Claude Code    | `.claude/rules/*.md` 的 `paths`                          |
+| GitHub Copilot | `.github/instructions/*.instructions.md` 的 `applyTo`    |
 
 ## 提交
 
