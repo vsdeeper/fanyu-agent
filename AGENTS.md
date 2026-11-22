@@ -357,7 +357,7 @@ Button/
 - [theme.mdc](.cursor/rules/theme.mdc)
 - [api-response.mdc](.cursor/rules/api-response.mdc)
 - [modal-actions.mdc](.cursor/rules/modal-actions.mdc)
-- [form-field-hint.mdc](.cursor/rules/form-field-hint.mdc)
+- [antd-form.mdc](.cursor/rules/antd-form.mdc)
 - [antd-app-hooks.mdc](.cursor/rules/antd-app-hooks.mdc)
 
 ---
