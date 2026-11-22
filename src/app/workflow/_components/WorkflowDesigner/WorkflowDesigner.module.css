@@ -41,6 +41,10 @@
 .canvas :global(.react-flow) {
   width: 100%;
   height: 100%;
+  /* 节点选中框和选中/走过的连线共用这一套，避免一边 1px 一边 2px、颜色也不一样。 */
+  --workflow-selection-color: var(--fanyu-color-primary, #1677ff);
+  --workflow-selection-width: 2px;
+  --xy-edge-stroke-selected: var(--workflow-selection-color);
 }
 
 .center {

@@ -29,6 +29,7 @@ export default function WorkflowEdge({
   const { deleteElements } = useReactFlow();
   const canvas = useRunCanvas();
   const phase = edgePhase({ source, target, sourceHandle: sourceHandleId }, canvas);
+  const emphasized = selected || phase !== 'idle';
   const [path, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,
@@ -46,9 +47,12 @@ export default function WorkflowEdge({
         markerEnd={markerEnd}
         style={{
           ...style,
-          ...(phase === 'idle'
-            ? {}
-            : { stroke: 'var(--fanyu-color-primary, #1677ff)', strokeWidth: 2 }),
+          ...(emphasized
+            ? {
+                stroke: 'var(--workflow-selection-color, var(--fanyu-color-primary, #1677ff))',
+                strokeWidth: 'var(--workflow-selection-width, 2px)',
+              }
+            : {}),
           ...(phase === 'active' ? { strokeDasharray: '6 4' } : {}),
         }}
         className={phase === 'active' ? styles.active : undefined}

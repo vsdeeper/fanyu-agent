@@ -9,30 +9,35 @@
 }
 
 :global(.react-flow__node.selected) .node {
-  border-color: var(--fanyu-color-primary);
+  border-color: var(--workflow-selection-color, var(--fanyu-color-primary, #1677ff));
+  border-width: var(--workflow-selection-width, 2px);
+  /* 运行色圈和呼吸动画会改线宽、改颜色。选中时拿掉，只留这一圈。 */
+  box-shadow: none;
+  animation: none;
 }
 
-/* 选中已经占了描边，运行阶段改画在阴影上，两套指示可以同时在。 */
+/* 状态只换描边颜色。再在外面加一圈阴影会和 1px 描边叠成双线，线宽也对不齐。 */
 .running {
+  border-color: var(--fanyu-color-primary, #1677ff);
   animation: nodePulse 1.2s ease-in-out infinite;
 }
 
 .done {
-  box-shadow: 0 0 0 1px var(--fanyu-color-success, #52c41a);
+  border-color: var(--fanyu-color-success, #52c41a);
 }
 
 .waiting {
-  box-shadow: 0 0 0 1px var(--fanyu-color-warning, #faad14);
+  border-color: var(--fanyu-color-warning, #faad14);
 }
 
 .failed {
-  box-shadow: 0 0 0 1px var(--fanyu-color-error, #ff4d4f);
+  border-color: var(--fanyu-color-error, #ff4d4f);
 }
 
 @keyframes nodePulse {
   0%,
   100% {
-    box-shadow: 0 0 0 1px var(--fanyu-color-primary, #1677ff);
+    box-shadow: 0 0 0 0 transparent;
   }
   50% {
     box-shadow: 0 0 0 4px var(--fanyu-color-primary-bg, rgba(22, 119, 255, 0.2));
