@@ -19,6 +19,14 @@
   min-width: 0;
 }
 
+.optionLabel {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .sectionTitle {
   margin: 0 0 12px;
   font-weight: 600;

@@ -12,9 +12,7 @@ import {
   Popconfirm,
   Row,
   Select,
-  Space,
   Spin,
-  Tag,
   Typography,
 } from 'antd';
 import type { AppLocalConfig, SaveAppLocalConfigResult } from '@/app/api/app-config/_shared/types';
@@ -57,16 +55,12 @@ type FormValues = {
 };
 
 function providerSelectLabel(kind: ProviderKind) {
-  const caps = PROVIDER_CAPABILITIES[kind];
+  const caps = PROVIDER_CAPABILITIES[kind].map((cap) => CAPABILITY_TAG_LABEL[cap]).join(',');
+  const text = `${PROVIDER_LABELS[kind]}-${caps}`;
   return (
-    <Space size={4}>
-      <span>{PROVIDER_LABELS[kind]}</span>
-      {caps.map((cap) => (
-        <Tag key={cap} style={{ marginInlineEnd: 0 }}>
-          {CAPABILITY_TAG_LABEL[cap]}
-        </Tag>
-      ))}
-    </Space>
+    <span className={styles.optionLabel} title={text}>
+      {text}
+    </span>
   );
 }
 
