@@ -267,7 +267,7 @@ describe('readTaskPause', () => {
       nodeId: 'confirm-choice',
       mode: 'choice',
       preview: '预览正文',
-      choices: [{ id: 'a', title: '甲', detail: '说明甲' }],
+      choices: [{ id: 'a', title: '甲', summary: '', detail: '说明甲' }],
     });
 
     const fromText = readTaskPause(

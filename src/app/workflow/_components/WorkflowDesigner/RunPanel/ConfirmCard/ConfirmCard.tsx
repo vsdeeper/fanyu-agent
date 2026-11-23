@@ -28,8 +28,8 @@ function selectedOption(choices: WorkflowChoice[], savedText: string): string | 
 }
 
 /**
- * 确认卡只展开或收起，展开后可以改选并从该节点继续。
- * 已经写过的选项按正文对上，对不上就等用户再点一次。
+ * 确认卡只展开或收起。选择模式点选一项后直接继续，不提供编辑；
+ * 文本模式保留可编辑的输入框。已经写过的选项按正文对上，对不上就等用户再点一次。
  */
 export default function ConfirmCard({
   nodeId,
@@ -48,25 +48,24 @@ export default function ConfirmCard({
   const [optionId, setOptionId] = useState(() =>
     mode === 'choice' ? selectedOption(choices, savedText) : undefined,
   );
-  const [confirmText, setConfirmText] = useState(() => {
-    if (mode === 'text') return savedText;
-    const matched = selectedOption(choices, savedText);
-    const choice = choices.find((item) => item.id === matched);
-    return choice ? composeChoiceText(choice) : '';
-  });
+  const [confirmText, setConfirmText] = useState(() => (mode === 'text' ? savedText : ''));
   if (draftKey !== seenKey) {
     setSeenKey(draftKey);
-    const matched = mode === 'choice' ? selectedOption(choices, savedText) : undefined;
-    const choice = choices.find((item) => item.id === matched);
-    setOptionId(matched);
-    setConfirmText(mode === 'text' ? savedText : choice ? composeChoiceText(choice) : '');
+    setOptionId(mode === 'choice' ? selectedOption(choices, savedText) : undefined);
+    setConfirmText(mode === 'text' ? savedText : '');
   }
 
   const missingChoices = mode === 'choice' && choices.length === 0;
-  const showDraft = mode === 'text' || Boolean(optionId);
   const canResume = Boolean(
-    !busy && !running && !missingChoices && confirmText.trim() && (mode === 'text' || optionId),
+    !busy && !running && !missingChoices && (mode === 'text' ? confirmText.trim() : optionId),
   );
+
+  /** 选择模式提交选中项的标题加完整说明，文本模式提交用户输入。 */
+  const resumeText = (): string => {
+    if (mode === 'text') return confirmText;
+    const choice = choices.find((item) => item.id === optionId);
+    return choice ? composeChoiceText(choice) : '';
+  };
 
   return (
     <div className={styles.card}>
@@ -90,19 +89,16 @@ export default function ConfirmCard({
                   className={
                     optionId === choice.id ? `${styles.choice} ${styles.choiceOn}` : styles.choice
                   }
-                  onClick={() => {
-                    setOptionId(choice.id);
-                    setConfirmText(composeChoiceText(choice));
-                  }}
+                  onClick={() => setOptionId(choice.id)}
                 >
                   <div className={styles.choiceTitle}>{choice.title}</div>
-                  <div className={styles.choiceDetail}>{choice.detail}</div>
+                  <div className={styles.choiceSummary}>{choice.summary}</div>
                 </button>
               ))}
             </div>
           ) : null}
           {missingChoices ? <p className={styles.error}>{CONFIRM_NO_CHOICES_MESSAGE}</p> : null}
-          {showDraft ? (
+          {mode === 'text' ? (
             <Input.TextArea
               value={confirmText}
               autoSize={{ minRows: 3, maxRows: 8 }}
@@ -117,7 +113,7 @@ export default function ConfirmCard({
               onClick={() =>
                 void onResume({
                   nodeId,
-                  text: confirmText,
+                  text: resumeText(),
                   ...(optionId ? { optionId } : {}),
                 })
               }

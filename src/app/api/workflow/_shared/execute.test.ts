@@ -493,7 +493,7 @@ describe('executeWorkflow', () => {
     expect(calls).toEqual(['research:科普']);
     expect(result.status).toBe('paused');
     if (result.status !== 'paused') return;
-    expect(result.choices).toEqual([{ id: '1', title: '讲法', detail: '先讲清楚' }]);
+    expect(result.choices).toEqual([{ id: '1', title: '讲法', summary: '', detail: '先讲清楚' }]);
     expect(result.nodeOutputs.research?.text).toBe('说明');
     expect(result.nodeOutputs.plan).toBeUndefined();
   });

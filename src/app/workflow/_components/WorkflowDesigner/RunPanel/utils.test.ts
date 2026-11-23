@@ -95,7 +95,7 @@ describe('buildConfirmCards', () => {
         nodeId: 'c2',
         mode: 'choice',
         preview: '',
-        choices: [{ id: 'b', title: '思路', detail: '展开' }],
+        choices: [{ id: 'b', title: '思路', summary: '', detail: '展开' }],
       },
     );
     expect(cards.map((card) => card.nodeId)).toEqual(['c1', 'c2']);

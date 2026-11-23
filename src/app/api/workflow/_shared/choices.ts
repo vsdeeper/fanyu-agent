@@ -1,10 +1,14 @@
 import { LLM_OUTPUT_FIELD, WORKFLOW_CHOICES_SOURCE_FIELD } from './constants';
 import type { NodeOutputMap, WorkflowGraph } from './types';
 
-/** 确认节点可点选的一项。detail 的内部写法由上游提示词决定。 */
+/**
+ * 确认节点可点选的一项。
+ * detail 的内部写法由上游提示词决定；summary 只用于卡片展示，历史数据缺该字段时为空串。
+ */
 export type WorkflowChoice = {
   id: string;
   title: string;
+  summary: string;
   detail: string;
 };
 
@@ -14,32 +18,149 @@ function asChoice(value: unknown, seen: Set<string>): WorkflowChoice | null {
   const id = typeof row.id === 'string' ? row.id.trim() : '';
   const title = typeof row.title === 'string' ? row.title.trim() : '';
   const detail = typeof row.detail === 'string' ? row.detail.trim() : '';
+  const summary = typeof row.summary === 'string' ? row.summary.trim() : '';
   if (!id || !title || !detail || seen.has(id)) return null;
   seen.add(id);
-  return { id, title, detail };
+  return { id, title, summary, detail };
 }
 
 /**
  * 把一段 JSON 收成选项列表。
  * 没有 options 数组时返回 null，调用方可以继续尝试别的片段。
- * options 存在但没有合法项时返回空数组。
+ * 原文能解析、但没有合法项时返回空数组，调用方应停在这一块。
+ * 只有修掉未转义引号后才解析成功、且一项合法选项都没有时返回 null，
+ * 避免后面的坏块盖住前面已经能用的选项。
  */
 function parseOptionsJson(raw: string): WorkflowChoice[] | null {
+  const direct = parseJsonObject(raw);
+  if (direct) return readChoices(direct);
+  const repaired = parseJsonObject(repairEmbeddedQuotes(raw));
+  if (!repaired) return null;
+  const choices = readChoices(repaired);
+  if (!choices || choices.length === 0) return null;
+  return choices;
+}
+
+/** options 不是数组时返回 null；是数组时收下合法项，一项都没有则得到空数组。 */
+function readChoices(json: { options?: unknown }): WorkflowChoice[] | null {
+  const options = json.options;
+  if (!Array.isArray(options)) return null;
+  const seen = new Set<string>();
+  const choices: WorkflowChoice[] = [];
+  for (const item of options) {
+    const choice = asChoice(item, seen);
+    if (choice) choices.push(choice);
+  }
+  return choices;
+}
+
+/** 解析一段 JSON 对象；不是对象、是数组或解析失败时返回 null。 */
+function parseJsonObject(raw: string): { options?: unknown } | null {
   try {
     const json = JSON.parse(raw) as unknown;
     if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
-    const options = (json as { options?: unknown }).options;
-    if (!Array.isArray(options)) return null;
-    const seen = new Set<string>();
-    const choices: WorkflowChoice[] = [];
-    for (const item of options) {
-      const choice = asChoice(item, seen);
-      if (choice) choices.push(choice);
-    }
-    return choices;
+    return json as { options?: unknown };
   } catch {
     return null;
   }
+}
+
+/**
+ * 模型偶尔在字符串值里写未转义的半角引号，JSON.parse 会直接失败。
+ * 仅在原始解析失败后兜底。引号后若是正文（例如「可以」,再看）就转义；
+ * 值里的冒号同样转义，否则「备注":」会被截成下一个字段。
+ * 只有后面确实是 JSON 结构（对象或数组结束、下一个键）才当成闭合。
+ */
+function repairEmbeddedQuotes(input: string): string {
+  let output = '';
+  let inString = false;
+  let stringIsKey = false;
+  const containers: Array<'object' | 'array'> = [];
+  for (let index = 0; index < input.length; index += 1) {
+    const char = input[index];
+    if (char === '\\') {
+      output += char + (input[index + 1] ?? '');
+      index += 1;
+      continue;
+    }
+    if (char !== '"') {
+      if (!inString) {
+        if (char === '{') containers.push('object');
+        else if (char === '[') containers.push('array');
+        else if (char === '}' || char === ']') containers.pop();
+      }
+      output += char;
+      continue;
+    }
+    if (!inString) {
+      inString = true;
+      stringIsKey = isObjectKey(input, index, containers);
+      output += char;
+      continue;
+    }
+    if (isStructuralCloser(input, index, stringIsKey)) {
+      inString = false;
+      output += char;
+    } else {
+      output += '\\"';
+    }
+  }
+  return output;
+}
+
+/** 开引号前是 `{` 或对象里的 `,` 时，这段字符串是键，后面的冒号才是闭合。 */
+function isObjectKey(
+  input: string,
+  openQuote: number,
+  containers: Array<'object' | 'array'>,
+): boolean {
+  if (containers.at(-1) !== 'object') return false;
+  const previous = input[skipWhitespaceBackward(input, openQuote - 1)];
+  return previous === '{' || previous === ',';
+}
+
+/**
+ * 判断这个引号是不是字符串的真正结尾。
+ * 逗号后面必须是 `}`、`]` 或 `"键":`，正文里的逗号不能当字段分隔。
+ */
+function isStructuralCloser(input: string, quoteIndex: number, stringIsKey: boolean): boolean {
+  const probe = skipWhitespace(input, quoteIndex + 1);
+  const following = input[probe];
+  if (following === '}' || following === ']') return true;
+  if (following === ':') return stringIsKey;
+  if (following !== ',') return false;
+  const afterComma = skipWhitespace(input, probe + 1);
+  const next = input[afterComma];
+  if (next === '}' || next === ']') return true;
+  if (next !== '"') return false;
+  return looksLikeKey(input, afterComma);
+}
+
+/** 从这处开引号起，跳过字符串后紧跟冒号，才是下一个键。 */
+function looksLikeKey(input: string, openQuote: number): boolean {
+  let index = openQuote + 1;
+  while (index < input.length) {
+    const char = input[index];
+    if (char === '\\') {
+      index += 2;
+      continue;
+    }
+    if (char === '"') return input[skipWhitespace(input, index + 1)] === ':';
+    index += 1;
+  }
+  return false;
+}
+
+function skipWhitespace(input: string, index: number): number {
+  let probe = index;
+  while (probe < input.length && /\s/.test(input[probe] ?? '')) probe += 1;
+  return probe;
+}
+
+function skipWhitespaceBackward(input: string, index: number): number {
+  let probe = index;
+  while (probe >= 0 && /\s/.test(input[probe] ?? '')) probe -= 1;
+  return probe;
 }
 
 function lastParsed(chunks: string[]): WorkflowChoice[] | null {
@@ -141,7 +262,7 @@ function lastFence(
   return found;
 }
 
-/** 选中项写给下游的正文：标题、空行、说明。 */
+/** 选中项写给下游的正文：标题、空行、完整说明。 */
 export function composeChoiceText(choice: Pick<WorkflowChoice, 'title' | 'detail'>): string {
   return `${choice.title}\n\n${choice.detail}`;
 }

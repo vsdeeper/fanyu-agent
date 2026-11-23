@@ -100,7 +100,12 @@ function isChoice(value: unknown): value is WorkflowChoice {
 function readPause(payload: SsePayload): WorkflowPause | null {
   if (!payload.runId || !payload.nodeId) return null;
   if (payload.mode !== 'choice' && payload.mode !== 'text') return null;
-  const choices = Array.isArray(payload.choices) ? payload.choices.filter(isChoice) : [];
+  const choices = Array.isArray(payload.choices)
+    ? payload.choices.filter(isChoice).map((choice) => ({
+        ...choice,
+        summary: typeof choice.summary === 'string' ? choice.summary : '',
+      }))
+    : [];
   return {
     runId: payload.runId,
     nodeId: payload.nodeId,

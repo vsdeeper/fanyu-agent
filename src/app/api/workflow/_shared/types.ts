@@ -154,6 +154,6 @@ export type WorkflowRunView = {
     nodeId: string;
     mode: ConfirmMode;
     preview: string;
-    choices: { id: string; title: string; detail: string }[];
+    choices: { id: string; title: string; summary: string; detail: string }[];
   } | null;
 };

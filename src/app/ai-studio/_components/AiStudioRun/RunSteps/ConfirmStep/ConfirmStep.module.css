@@ -19,7 +19,8 @@
   font-weight: 600;
 }
 
-.choiceDetail {
+.choiceSummary {
+  margin-top: 4px;
   color: var(--fanyu-color-text-secondary);
   white-space: pre-wrap;
 }
