@@ -22,6 +22,8 @@
     "db:checkpoint": "node scripts/checkpoint-app-db.mjs",
     "sync:data:push": "node scripts/sync-data.mjs push",
     "sync:data:pull": "node scripts/sync-data.mjs pull",
+    "rules:render": "node scripts/render-agent-rules.mjs",
+    "rules:check": "node scripts/render-agent-rules.mjs --check",
     "prepare": "husky"
   },
   "pnpm": {

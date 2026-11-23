@@ -23,7 +23,7 @@ const [form] = Form.useForm<FormValues>();
   <Button type="primary" htmlType="submit">
     保存
   </Button>
-</Form>
+</Form>;
 ```
 
 不要用 `div` / `Flex` 手写标签，再用受控 state 和自己画的错误提示拼一套：

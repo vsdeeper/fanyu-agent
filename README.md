@@ -194,19 +194,19 @@ scripts/               # checkpoint / sync-data 等 Node 脚本
 | `mobile-design` / `web-design` | 移动端 / Web 设计参考图          |
 | `design-md`                    | 知识库：出图后按需落盘 DESIGN.md |
 
-新增与注入规则见 [.cursor/rules/skills-activation.mdc](./.cursor/rules/skills-activation.mdc)。
+新增与注入规则见 [agent-rules/skills-activation.md](./agent-rules/skills-activation.md)。
 
 ## Agent 规则
 
-按文件生效的细则在 [.cursor/rules](./.cursor/rules)，只有 Cursor 会读。`alwaysApply: false` 且写了 `globs` 时，当前对话里出现匹配文件才注入。文件名索引在 [AGENTS.md](./AGENTS.md) 的「领域约定」。始终要遵守的总约定仍写在 `AGENTS.md`。
+按文件生效的细则写在 [agent-rules](./agent-rules)。改完运行 `pnpm rules:render`，生成 Cursor 与 Claude Code 的副本；`pnpm rules:check` 检查副本是否与源文件一致。文件名索引在 [AGENTS.md](./AGENTS.md) 的「领域约定」。始终要遵守的总约定仍写在 `AGENTS.md`。
 
-这些字段不是各家通用的。换 Agent 时按该工具自己的格式另写一份，正文与 `.cursor/rules` 保持一致。仓库不自动同步，改某一条时要一起改已有的对应文件。
+`alwaysApply: false` 且写了 `paths` 时，碰到匹配文件才注入。Cursor 把这些路径用逗号拼成 `globs`，Claude Code 使用 `paths`。`alwaysApply: true` 且不写 `paths` 时，两边每次对话都加载。
 
-| Agent          | 按文件生效的字段                                         |
-| -------------- | -------------------------------------------------------- |
-| Cursor         | `.cursor/rules/*.mdc` 的 `globs`（`alwaysApply: false`） |
-| Claude Code    | `.claude/rules/*.md` 的 `paths`                          |
-| GitHub Copilot | `.github/instructions/*.instructions.md` 的 `applyTo`    |
+| Agent          | 按文件生效的字段                                                                |
+| -------------- | ------------------------------------------------------------------------------- |
+| Cursor         | `.cursor/rules/*.mdc` 的 `globs`（由 `paths` 生成，`alwaysApply: false`）       |
+| Claude Code    | `.claude/rules/*.md` 的 `paths`（由同一份源文件生成）                           |
+| GitHub Copilot | `.github/instructions/*.instructions.md` 的 `applyTo`。脚本不生成，要另写一份。 |
 
 ## 提交
 

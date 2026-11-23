@@ -1,0 +1,71 @@
+---
+paths:
+  - "src/**/*.tsx"
+---
+
+# 表单组件
+
+页面上要收集字段（标签、输入、校验、提交）时，用 antd `Form`、`Form.Item` 排版并绑定值。控件用 `Input`、`Input.TextArea`、`Select`、`InputNumber`、`Switch` 等。重复行用 `Form.List`。栅格只包在 `Form.Item` 外面，用 `Row` / `Col`。
+
+```tsx
+const [form] = Form.useForm<FormValues>();
+
+<Form form={form} layout="vertical" onFinish={onSave}>
+  <Form.Item
+    label="标题"
+    name="title"
+    tooltip="用于列表和检索展示"
+    rules={[{ required: true, whitespace: true, message: '请填写标题' }]}
+  >
+    <Input />
+  </Form.Item>
+  <Button type="primary" htmlType="submit">
+    保存
+  </Button>
+</Form>;
+```
+
+不要用 `div` / `Flex` 手写标签，再用受控 state 和自己画的错误提示拼一套：
+
+```tsx
+<Flex vertical gap={8}>
+  <span>标题</span>
+  <Input value={title} onChange={(event) => setTitle(event.target.value)} />
+  {titleError ? <span>{titleError}</span> : null}
+  <Button onClick={handleSave}>保存</Button>
+</Flex>
+```
+
+多个带标签的输入塞进一个自定义控件、内部再自己排版，同样不行；拆成 `Form.Item` 或 `Form.List`。`value` / `onChange` 只留给真正的单个自定义控件。
+
+参照 `KnowledgeEntryEditDrawer`、`ProviderSettings`。对话输入、工具栏上的单个搜索框不是表单，不必套 `Form`。
+
+# 多行输入
+
+`Input.TextArea` 默认让用户拖右下角改变高度，用 `rows` 给定初始行数。antd 自带 `resize: vertical`。
+
+```tsx
+<Input.TextArea rows={2} placeholder="请输入" />
+```
+
+不要用 `autoSize`。它会写入 `resize: none` 和 `max-height`，拖动手柄失效：
+
+```tsx
+<Input.TextArea autoSize={{ minRows: 2, maxRows: 6 }} />
+```
+
+外层已经撑满高度时，仍保留 `resize: vertical`。参照 `AiStudioRun`。
+
+# 字段说明
+
+输入框、多行文本的说明放在标签旁的问号里，用 `Form.Item` 的 `tooltip`。悬停问号才出现说明。参照工作流「使用定位」。
+
+不要把说明写成输入框下方的 `extra`：
+
+```tsx
+<Form.Item label="会话目录" extra="图片、文档和应用库都在这个目录下">
+  <Input />
+</Form.Item>
+```
+
+分组标题下的一句总说明可以留在标题旁边，那不是某个文本框的说明。

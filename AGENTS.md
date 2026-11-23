@@ -348,17 +348,17 @@ Button/
 
 ## 领域约定
 
-按文件生效的细则在本仓库 `.cursor/rules/`：
+按文件生效的细则写在 `agent-rules/`。改完运行 `pnpm rules:render`，生成 `.cursor/rules/` 与 `.claude/rules/`：
 
-- [data-layout.mdc](.cursor/rules/data-layout.mdc)
-- [chat-session.mdc](.cursor/rules/chat-session.mdc)
-- [image-and-model.mdc](.cursor/rules/image-and-model.mdc)
-- [skills-activation.mdc](.cursor/rules/skills-activation.mdc)
-- [theme.mdc](.cursor/rules/theme.mdc)
-- [api-response.mdc](.cursor/rules/api-response.mdc)
-- [modal-actions.mdc](.cursor/rules/modal-actions.mdc)
-- [antd-form.mdc](.cursor/rules/antd-form.mdc)
-- [antd-app-hooks.mdc](.cursor/rules/antd-app-hooks.mdc)
+- [data-layout.md](agent-rules/data-layout.md)
+- [chat-session.md](agent-rules/chat-session.md)
+- [image-and-model.md](agent-rules/image-and-model.md)
+- [skills-activation.md](agent-rules/skills-activation.md)
+- [theme.md](agent-rules/theme.md)
+- [api-response.md](agent-rules/api-response.md)
+- [modal-actions.md](agent-rules/modal-actions.md)
+- [antd-form.md](agent-rules/antd-form.md)
+- [antd-app-hooks.md](agent-rules/antd-app-hooks.md)
 
 ---
 
