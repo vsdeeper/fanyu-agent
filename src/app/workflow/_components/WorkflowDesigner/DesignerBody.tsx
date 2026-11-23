@@ -24,6 +24,7 @@ import {
 } from '@/app/api/workflow/_shared/create-node';
 import { parseWorkflowGraph, parseWorkflowName } from '@/app/api/workflow/_shared/parse-graph';
 import { workflowContentSnapshot } from '@/app/api/workflow/_shared/content-snapshot';
+import type { WordCountOutputSource } from '@/app/api/workflow/_shared/word-count';
 import type {
   WorkflowDetail,
   WorkflowDirection,
@@ -216,6 +217,25 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   const kinds = useMemo(() => {
     const map: Record<string, WorkflowNodeKind> = {};
     for (const node of nodes) map[node.id] = node.data.kind;
+    return map;
+  }, [nodes]);
+  // 仅大模型节点有字数统计开关；旧图缺字段时按默认开启处理，显式关闭才为 false。
+  const wordCountFlags = useMemo(() => {
+    const map: Record<string, boolean> = {};
+    for (const node of nodes) {
+      if (node.data.kind === 'llm') map[node.id] = node.data.wordCount !== false;
+    }
+    return map;
+  }, [nodes]);
+  const endOutputSources = useMemo(() => {
+    const map: Record<string, WordCountOutputSource[]> = {};
+    for (const node of nodes) {
+      if (node.data.kind !== 'end') continue;
+      map[node.id] = node.data.outputs.map((item) => ({
+        name: item.name,
+        sourceNodeId: item.sourceNodeId,
+      }));
+    }
     return map;
   }, [nodes]);
   const confirmNodes = useMemo(
@@ -625,6 +645,8 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
               entries={runner.entries}
               titles={titles}
               kinds={kinds}
+              wordCountFlags={wordCountFlags}
+              endOutputSources={endOutputSources}
               confirmNodes={confirmNodes}
               edges={runEdges}
               error={runner.error}

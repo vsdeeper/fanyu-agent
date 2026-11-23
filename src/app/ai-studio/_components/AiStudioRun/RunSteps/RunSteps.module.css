@@ -3,3 +3,11 @@
   word-break: break-word;
   margin: 0;
 }
+
+.wordCount {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--fanyu-color-text-tertiary);
+  white-space: nowrap;
+}

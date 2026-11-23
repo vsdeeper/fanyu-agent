@@ -1,6 +1,11 @@
 import { useRef, useState } from 'react';
 import { Button, Form, Input } from 'antd';
 import type { StartVariable, WorkflowNodeKind } from '@/app/api/workflow/_shared/types';
+import {
+  displayedWordCount,
+  wordCountText,
+  type WordCountOutputSource,
+} from '@/app/api/workflow/_shared/word-count';
 import { getStartVariableLabel } from '@/app/api/workflow/_shared/variable-label';
 import type { WorkflowPause, WorkflowResume } from '../hooks/useWorkflowRun';
 import ConfirmCard from './ConfirmCard/ConfirmCard';
@@ -23,6 +28,10 @@ type RunPanelProps = {
   entries: RunEntry[];
   titles: Record<string, string>;
   kinds: Record<string, WorkflowNodeKind>;
+  /** 大模型节点是否开启字数统计；仅收录大模型节点。 */
+  wordCountFlags: Record<string, boolean>;
+  /** 结束节点的输出字段及其来源，用来决定成稿要不要计字。 */
+  endOutputSources: Record<string, WordCountOutputSource[]>;
   confirmNodes: ConfirmNodeRef[];
   edges: { source: string; target: string }[];
   error: string | null;
@@ -41,6 +50,8 @@ export default function RunPanel({
   entries,
   titles,
   kinds,
+  wordCountFlags,
+  endOutputSources,
   confirmNodes,
   edges,
   error,
@@ -77,6 +88,18 @@ export default function RunPanel({
   }
   const openEntry = openNodeId ? entries.find((entry) => entry.nodeId === openNodeId) : undefined;
   const openKind = openEntry ? kinds[openEntry.nodeId] : undefined;
+  const openWordCount = openEntry
+    ? displayedWordCount(
+        wordCountText({
+          kind: openKind,
+          nodeId: openEntry.nodeId,
+          text: openEntry.text,
+          outputs: openEntry.outputs,
+          flags: wordCountFlags,
+          sources: endOutputSources[openEntry.nodeId],
+        }),
+      )
+    : null;
 
   const resumeFrom = async (confirm: WorkflowResume) => {
     if (pendingRef.current || running) return;
@@ -215,6 +238,7 @@ export default function RunPanel({
         title={openEntry ? (titles[openEntry.nodeId] ?? openEntry.nodeId) : ''}
         markdown={openKind === 'llm' || openKind === 'end'}
         text={openEntry?.text ?? ''}
+        wordCount={openWordCount}
         outputs={openEntry?.outputs}
         onClose={() => setOpenNodeId(null)}
       />

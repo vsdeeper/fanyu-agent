@@ -76,6 +76,7 @@ function detail(status: AiStudioTaskDetail['status'], useLocation = false): AiSt
             userPrompt: '你好',
             useLocation,
             webSearch: false,
+            wordCount: false,
           },
         },
       ],

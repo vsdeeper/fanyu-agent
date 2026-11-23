@@ -36,6 +36,7 @@ const graph: WorkflowGraph = {
         userPrompt: '',
         useLocation: false,
         webSearch: false,
+        wordCount: false,
       },
     },
     {

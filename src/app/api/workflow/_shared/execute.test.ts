@@ -31,6 +31,7 @@ function llmNode(id: string, userPrompt: string): WorkflowNode {
       userPrompt,
       useLocation: false,
       webSearch: false,
+      wordCount: false,
     },
   };
 }
@@ -201,6 +202,7 @@ describe('parseWorkflowGraph', () => {
     const data: Record<string, unknown> = { ...llm.data };
     delete data.useLocation;
     delete data.webSearch;
+    delete data.wordCount;
     llm.data = data as typeof llm.data;
     const parsed = parseWorkflowGraph(graph);
     expect(parsed.ok).toBe(true);
@@ -208,6 +210,7 @@ describe('parseWorkflowGraph', () => {
     const node = parsed.graph.nodes.find((item) => item.id === 'llm');
     expect(node?.data.kind === 'llm' && node.data.useLocation).toBe(true);
     expect(node?.data.kind === 'llm' && node.data.webSearch).toBe(true);
+    expect(node?.data.kind === 'llm' && node.data.wordCount).toBe(true);
   });
 
   it('拒绝两个开始节点', () => {
@@ -338,6 +341,7 @@ describe('executeWorkflow', () => {
             userPrompt: '{{start.input}}',
             useLocation: true,
             webSearch: true,
+            wordCount: true,
           },
         },
         {
@@ -416,6 +420,7 @@ describe('executeWorkflow', () => {
             userPrompt: 'should-not-run',
             useLocation: true,
             webSearch: true,
+            wordCount: true,
           },
         },
         {

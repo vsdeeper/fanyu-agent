@@ -22,6 +22,7 @@ const llm = {
   userPrompt: '你好',
   useLocation: true,
   webSearch: true,
+  wordCount: true,
 };
 
 const main = [{ source: 'start', target: 'llm' }];

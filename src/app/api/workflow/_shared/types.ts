@@ -36,6 +36,8 @@ export type LlmNodeData = {
   useLocation: boolean;
   /** 允许该节点联网搜索。 */
   webSearch: boolean;
+  /** 是否在查看节点内容时展示字数统计。 */
+  wordCount: boolean;
 };
 
 /** 条件的一条分支，对应一条出边的 sourceHandle。 */

@@ -9,6 +9,8 @@ type RunOutputModalProps = {
   title: string;
   markdown: boolean;
   text: string;
+  /** 有可展示正文且应显示字数时的字数。 */
+  wordCount?: number | null;
   outputs?: Record<string, string>;
   onClose: () => void;
 };
@@ -19,6 +21,7 @@ export default function RunOutputModal({
   title,
   markdown,
   text,
+  wordCount = null,
   outputs,
   onClose,
 }: RunOutputModalProps) {
@@ -31,9 +34,15 @@ export default function RunOutputModal({
       )
     : undefined;
   const hasFields = Boolean(fields && Object.keys(fields).length > 0);
+  const modalTitle = (
+    <span>
+      {title}
+      {wordCount != null ? <span className={styles.wordCount}>共 {wordCount} 字</span> : null}
+    </span>
+  );
   return (
     <Modal
-      title={title}
+      title={modalTitle}
       open={open}
       width={720}
       destroyOnHidden

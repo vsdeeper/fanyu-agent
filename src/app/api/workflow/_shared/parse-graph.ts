@@ -55,6 +55,7 @@ const llmSchema = z.object({
   userPrompt: z.string().max(20_000),
   useLocation: z.boolean().default(true),
   webSearch: z.boolean().default(true),
+  wordCount: z.boolean().default(true),
 });
 
 const conditionCaseSchema = z.object({

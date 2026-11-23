@@ -102,6 +102,7 @@ function confirmGraph(mode: ConfirmMode): WorkflowGraph {
           userPrompt: '{{start.input}}',
           useLocation: false,
           webSearch: false,
+          wordCount: false,
         },
       },
       {

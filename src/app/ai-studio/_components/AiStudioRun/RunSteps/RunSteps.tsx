@@ -36,7 +36,15 @@ export default function RunSteps({ detail, busy, onResume }: RunStepsProps) {
       current={current}
       status={processIndex >= 0 ? 'process' : finishIndex >= 0 ? 'finish' : 'wait'}
       items={steps.map((step) => ({
-        title: step.title,
+        title:
+          step.wordCount != null ? (
+            <span>
+              {step.title}
+              <span className={styles.wordCount}>共 {step.wordCount} 字</span>
+            </span>
+          ) : (
+            step.title
+          ),
         status: step.status,
         content: step.confirm ? (
           <ConfirmStep

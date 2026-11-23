@@ -7,6 +7,7 @@ import {
   type WorkflowChoice,
 } from '@/app/api/workflow/_shared/choices';
 import type { ConfirmMode, WorkflowNode } from '@/app/api/workflow/_shared/types';
+import { displayedWordCount, wordCountText } from '@/app/api/workflow/_shared/word-count';
 import type { AiStudioTaskDetail } from '@/app/api/ai-studio/_shared/types';
 
 export type RunStepModel = {
@@ -18,6 +19,8 @@ export type RunStepModel = {
   markdown: boolean;
   /** 正文还在增长，交给 XMarkdown 按流式排版。 */
   streaming: boolean;
+  /** 开启字数且有可展示正文时的字数。 */
+  wordCount: number | null;
   confirm: {
     mode: ConfirmMode;
     choices: WorkflowChoice[];
@@ -95,6 +98,50 @@ function stepText(detail: AiStudioTaskDetail, node: WorkflowNode, active: boolea
   return '';
 }
 
+/** 大模型节点是否开启字数。旧图缺字段时按默认开启。 */
+function llmWordCountFlags(detail: AiStudioTaskDetail): Record<string, boolean> {
+  const flags: Record<string, boolean> = {};
+  for (const node of detail.graph.nodes) {
+    if (node.data.kind === 'llm') flags[node.id] = node.data.wordCount !== false;
+  }
+  return flags;
+}
+
+/**
+ * 当前步骤要显示的字数。
+ * 大模型统计正在展示的正文；结束节点只统计已开启来源的字段正文。
+ */
+function stepWordCount(
+  detail: AiStudioTaskDetail,
+  node: WorkflowNode,
+  text: string,
+): number | null {
+  if (node.data.kind === 'llm') {
+    return displayedWordCount(
+      wordCountText({
+        kind: 'llm',
+        nodeId: node.id,
+        text,
+        flags: { [node.id]: node.data.wordCount !== false },
+      }),
+    );
+  }
+  if (node.data.kind !== 'end') return null;
+  return displayedWordCount(
+    wordCountText({
+      kind: 'end',
+      nodeId: node.id,
+      text: '',
+      outputs: detail.nodeOutputs[node.id],
+      flags: llmWordCountFlags(detail),
+      sources: node.data.outputs.map((item) => ({
+        name: item.name,
+        sourceNodeId: item.sourceNodeId,
+      })),
+    }),
+  );
+}
+
 function confirmOf(detail: AiStudioTaskDetail, node: WorkflowNode): RunStepModel['confirm'] {
   if (node.data.kind !== 'confirm') return null;
   const saved = detail.nodeOutputs[node.id]?.[LLM_OUTPUT_FIELD] ?? '';
@@ -125,14 +172,16 @@ export function buildRunSteps(detail: AiStudioTaskDetail): RunStepModel[] {
     const status = stepStatus(detail, nodeId);
     const reached = status !== 'wait';
     const active = detail.status === 'running' && detail.activeNodeId === nodeId;
+    const text = reached ? stepText(detail, node, active) : '';
     return [
       {
         nodeId,
         title: node.data.title,
         status,
-        text: reached ? stepText(detail, node, active) : '',
+        text,
         markdown: node.data.kind === 'llm' || node.data.kind === 'end',
         streaming: active && node.data.kind === 'llm' && Boolean(detail.activeText),
+        wordCount: reached ? stepWordCount(detail, node, text) : null,
         confirm: reached ? confirmOf(detail, node) : null,
       },
     ];

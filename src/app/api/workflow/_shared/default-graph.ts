@@ -33,6 +33,7 @@ export function createDefaultGraph(): WorkflowGraph {
           userPrompt: '{{start.input}}',
           useLocation: true,
           webSearch: true,
+          wordCount: true,
         },
       },
       {

@@ -25,6 +25,7 @@ const llm = node('llm', {
   userPrompt: '',
   useLocation: false,
   webSearch: false,
+  wordCount: false,
 });
 
 const confirm = node('confirm', { kind: 'confirm', title: '确认', mode: 'text' });
@@ -87,6 +88,7 @@ describe('listUpstreamFields', () => {
       userPrompt: '',
       useLocation: false,
       webSearch: false,
+      wordCount: false,
     });
     expect(
       listUpstreamFields(graph([llm], [{ id: 'e-missing', source: 'gone', target: 'llm' }]), 'llm'),

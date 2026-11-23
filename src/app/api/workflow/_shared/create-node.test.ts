@@ -17,6 +17,7 @@ describe('createLlmNode', () => {
         userPrompt: '',
         useLocation: true,
         webSearch: true,
+        wordCount: true,
       },
     });
   });

@@ -112,6 +112,7 @@ export function toLlmForm(data: LlmNodeData): LlmFormValues {
     userPrompt: data.userPrompt,
     useLocation: data.useLocation,
     webSearch: data.webSearch,
+    wordCount: data.wordCount,
   };
 }
 
@@ -126,6 +127,7 @@ export function fromLlmForm(values: Partial<LlmFormValues>, current: LlmNodeData
     userPrompt: values.userPrompt ?? current.userPrompt,
     useLocation: values.useLocation ?? current.useLocation,
     webSearch: values.webSearch ?? current.webSearch,
+    wordCount: values.wordCount ?? current.wordCount,
   };
 }
 
