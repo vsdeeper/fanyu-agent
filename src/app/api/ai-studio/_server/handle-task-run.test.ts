@@ -429,7 +429,21 @@ describe('继续确认', () => {
 
   it('选项确认必须点中当前列表里的一项', async () => {
     const { studio, task } = seed('choice');
-    pauseTask(task.id, { llm: { text: CHOICE_TEXT } }, { input: '草稿' });
+    pauseTask(
+      task.id,
+      {
+        llm: {
+          text: CHOICE_TEXT,
+          optionsJson: JSON.stringify({
+            options: [
+              { id: 'a', title: '甲', detail: '说明甲' },
+              { id: 'b', title: '乙', detail: '说明乙' },
+            ],
+          }),
+        },
+      },
+      { input: '草稿' },
+    );
     const missed = await handleResumeTaskRun(
       studio.id,
       task.id,

@@ -6,6 +6,7 @@ import {
   END_NOT_REACHED_MESSAGE,
   LLM_OUTPUT_FIELD,
   WORKFLOW_CHOICES_SOURCE_FIELD,
+  WORKFLOW_SOURCES_FIELD,
   RUN_STUCK_MESSAGE,
 } from './constants';
 import {
@@ -26,6 +27,7 @@ import type {
   WorkflowEdge,
   WorkflowGraph,
   WorkflowNode,
+  WorkflowSource,
 } from './types';
 
 export class WorkflowExecutionError extends Error {
@@ -50,7 +52,7 @@ export type RunLlm = (args: {
   user: string;
   useLocation: boolean;
   webSearch: boolean;
-}) => Promise<string>;
+}) => Promise<{ text: string; sources: WorkflowSource[]; choices?: WorkflowChoice[] }>;
 
 type NodeStatus = 'pending' | 'done' | 'skipped';
 
@@ -210,7 +212,11 @@ export async function executeWorkflow(options: {
         graph.nodes,
       ).trim();
       if (!user) throw new WorkflowExecutionError(EMPTY_USER_PROMPT_MESSAGE);
-      const text = await runLlm({
+      const {
+        text,
+        sources,
+        choices = [],
+      } = await runLlm({
         nodeId: node.id,
         provider: node.data.provider,
         modelId,
@@ -221,7 +227,10 @@ export async function executeWorkflow(options: {
       });
       const prose = stripWorkflowChoices(text);
       const fields: Record<string, string> = { [LLM_OUTPUT_FIELD]: prose };
-      if (prose !== text) fields[WORKFLOW_CHOICES_SOURCE_FIELD] = text;
+      if (choices.length > 0) {
+        fields[WORKFLOW_CHOICES_SOURCE_FIELD] = JSON.stringify({ options: choices });
+      }
+      if (sources.length > 0) fields[WORKFLOW_SOURCES_FIELD] = JSON.stringify(sources);
       finish(node, fields);
       return null;
     }

@@ -1,6 +1,7 @@
 import {
   LLM_OUTPUT_FIELD,
   WORKFLOW_CHOICES_SOURCE_FIELD,
+  WORKFLOW_SOURCES_FIELD,
 } from '@/app/api/workflow/_shared/constants';
 import {
   parseWorkflowChoices,
@@ -34,13 +35,20 @@ export function entriesFromOutputs(
     const kind = kinds[nodeId];
     if (!kind) continue;
     const text = kind === 'llm' || kind === 'confirm' ? (outputs[LLM_OUTPUT_FIELD] ?? '') : '';
-    const choicesSource = outputs[WORKFLOW_CHOICES_SOURCE_FIELD];
+    // 选项与参考来源 JSON 一并保留，供确认卡和查看弹窗解析；其余字段不进卡片
+    const restoredFields: Record<string, string> = {};
+    if (outputs[WORKFLOW_CHOICES_SOURCE_FIELD]) {
+      restoredFields[WORKFLOW_CHOICES_SOURCE_FIELD] = outputs[WORKFLOW_CHOICES_SOURCE_FIELD];
+    }
+    if (outputs[WORKFLOW_SOURCES_FIELD]) {
+      restoredFields[WORKFLOW_SOURCES_FIELD] = outputs[WORKFLOW_SOURCES_FIELD];
+    }
     entries.push({
       nodeId,
       status: 'done',
       text,
-      ...(choicesSource
-        ? { outputs: { [WORKFLOW_CHOICES_SOURCE_FIELD]: choicesSource } }
+      ...(Object.keys(restoredFields).length > 0
+        ? { outputs: restoredFields }
         : text
           ? {}
           : { outputs }),
@@ -110,7 +118,7 @@ function entryText(entry: { text: string; outputs?: Record<string, string> } | u
 
 /**
  * 按执行顺序列出确认卡。
- * 已经跑过的卡用上游正文重算选项；当前暂停还没落卡时补在最后。
+ * 已经跑过的卡用上游 optionsJson 重算选项；当前暂停还没落卡时补在最后。
  */
 export function buildConfirmCards(
   confirmNodes: ConfirmNodeRef[],

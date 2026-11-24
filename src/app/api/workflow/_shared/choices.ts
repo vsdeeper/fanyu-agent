@@ -1,3 +1,4 @@
+import { jsonrepair } from 'jsonrepair';
 import { LLM_OUTPUT_FIELD, WORKFLOW_CHOICES_SOURCE_FIELD } from './constants';
 import type { NodeOutputMap, WorkflowGraph } from './types';
 
@@ -12,46 +13,74 @@ export type WorkflowChoice = {
   detail: string;
 };
 
-function asChoice(value: unknown, seen: Set<string>): WorkflowChoice | null {
+/**
+ * 模型常把 id 写成数字。整组 schema 会因此失败，这里按条收下，有限数字收成字符串。
+ */
+function readId(value: unknown): string {
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return '';
+}
+
+function asChoice(value: unknown): WorkflowChoice | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
-  const id = typeof row.id === 'string' ? row.id.trim() : '';
+  const id = readId(row.id);
   const title = typeof row.title === 'string' ? row.title.trim() : '';
   const detail = typeof row.detail === 'string' ? row.detail.trim() : '';
   const summary = typeof row.summary === 'string' ? row.summary.trim() : '';
-  if (!id || !title || !detail || seen.has(id)) return null;
-  seen.add(id);
+  if (!id || !title || !detail) return null;
   return { id, title, summary, detail };
+}
+
+/** 收成确认卡选项：去掉空项和重复 id，缺 summary 记空串。 */
+export function normalizeWorkflowChoices(values: readonly unknown[]): WorkflowChoice[] {
+  const choices: WorkflowChoice[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    const choice = asChoice(value);
+    if (!choice || seen.has(choice.id)) continue;
+    seen.add(choice.id);
+    choices.push(choice);
+  }
+  return choices;
 }
 
 /**
  * 把一段 JSON 收成选项列表。
- * 没有 options 数组时返回 null，调用方可以继续尝试别的片段。
+ * 没有 options 数组或解析失败时返回 null，调用方可以继续尝试别的片段。
  * 原文能解析、但没有合法项时返回空数组，调用方应停在这一块。
- * 只有修掉未转义引号后才解析成功、且一项合法选项都没有时返回 null，
+ * 只有修好才解析成功、且一项合法选项都没有时返回 null，
  * 避免后面的坏块盖住前面已经能用的选项。
  */
 function parseOptionsJson(raw: string): WorkflowChoice[] | null {
   const direct = parseJsonObject(raw);
   if (direct) return readChoices(direct);
-  const repaired = parseJsonObject(repairEmbeddedQuotes(raw));
-  if (!repaired) return null;
-  const choices = readChoices(repaired);
-  if (!choices || choices.length === 0) return null;
-  return choices;
+  for (const candidate of repairCandidates(raw)) {
+    const repaired = parseJsonObject(candidate);
+    if (!repaired) continue;
+    const choices = readChoices(repaired);
+    if (choices && choices.length > 0) return choices;
+  }
+  return null;
+}
+
+/** jsonrepair 修不了引号后紧跟逗号或冒号，那种情况交给下一档扫描。 */
+function repairCandidates(raw: string): string[] {
+  const candidates: string[] = [];
+  try {
+    candidates.push(jsonrepair(raw));
+  } catch {
+    // 修失败就只靠未转义引号扫描。
+  }
+  candidates.push(repairEmbeddedQuotes(raw));
+  return candidates;
 }
 
 /** options 不是数组时返回 null；是数组时收下合法项，一项都没有则得到空数组。 */
 function readChoices(json: { options?: unknown }): WorkflowChoice[] | null {
-  const options = json.options;
-  if (!Array.isArray(options)) return null;
-  const seen = new Set<string>();
-  const choices: WorkflowChoice[] = [];
-  for (const item of options) {
-    const choice = asChoice(item, seen);
-    if (choice) choices.push(choice);
-  }
-  return choices;
+  if (!Array.isArray(json.options)) return null;
+  return normalizeWorkflowChoices(json.options);
 }
 
 /** 解析一段 JSON 对象；不是对象、是数组或解析失败时返回 null。 */
@@ -163,7 +192,8 @@ function skipWhitespaceBackward(input: string, index: number): number {
   return probe;
 }
 
-function lastParsed(chunks: string[]): WorkflowChoice[] | null {
+/** 从后往前找第一段能解析的选项；空数组也算找到，避免退回更早的示例。 */
+function lastParsed(chunks: readonly string[]): WorkflowChoice[] | null {
   for (let index = chunks.length - 1; index >= 0; index -= 1) {
     const parsed = parseOptionsJson(chunks[index] ?? '');
     if (parsed) return parsed;
@@ -172,9 +202,9 @@ function lastParsed(chunks: string[]): WorkflowChoice[] | null {
 }
 
 /**
- * 从大模型正文里取出 options。
+ * 从正文或提取失败后的原文里取出 options。
  * 优先用末尾的 json 代码块；没有围栏时，从最后一个含 options 的对象尝试解析。
- * 解析不到时返回空数组。
+ * 解析不到时返回空数组。坏 JSON 先用 jsonrepair，再扫描未转义引号。
  */
 export function parseWorkflowChoices(text: string): WorkflowChoice[] {
   const fenced = [...text.matchAll(/```json\s*([\s\S]*?)```/gi)].map((match) => match[1] ?? '');
@@ -209,57 +239,36 @@ export function parseWorkflowChoices(text: string): WorkflowChoice[] {
 }
 
 /**
- * 提示词要求给出可选项，但正文里还没有能点的项。
- * 大模型常把调研写完就停，确认卡会空着；调用方可以再要一次 JSON。
+ * 围栏要同时像选项块才删。只出现 "options" 的配置 JSON，或未闭合围栏后面的正文，留在查看弹窗里。
+ * 坏掉的选项 JSON 仍然删掉，不要求先解析成功。
  */
-export function workflowChoicesMissing(system: string, text: string): boolean {
-  if (!system.includes('options 给出')) return false;
-  return parseWorkflowChoices(text).length === 0;
+function isChoiceBlock(raw: string): boolean {
+  const body = raw.trim();
+  if (!body.startsWith('{')) return false;
+  return /"options"\s*:/.test(body) && /"(?:id|title|detail)"\s*:/.test(body);
 }
 
-/** 去掉只给确认卡用的选项 JSON，留下给用户看、也传给下游模型的正文。 */
+/**
+ * 去掉正文里的选项代码块，留下给读者看、也传给下游的正文。
+ */
 export function stripWorkflowChoices(text: string): string {
-  const span = optionsSpan(text);
-  if (!span) return text;
-  return `${text.slice(0, span.start)}${text.slice(span.end)}`.replace(/\n{3,}/g, '\n\n').trimEnd();
-}
-
-function optionsSpan(text: string): { start: number; end: number } | null {
-  const fenced = lastFence(text, /```json\s*([\s\S]*?)```/gi);
-  if (fenced) return fenced;
-  const bare = lastFence(text, /```\s*([\s\S]*?)```/g, (raw) => raw.trim().startsWith('{'));
-  if (bare) return bare;
-
-  const open = /```json\b/gi;
-  let lastOpen: RegExpExecArray | null = null;
-  for (const match of text.matchAll(open)) lastOpen = match;
-  if (lastOpen?.index != null && !text.slice(lastOpen.index + lastOpen[0].length).includes('```')) {
-    return { start: lastOpen.index, end: text.length };
-  }
-
-  const marker = text.lastIndexOf('"options"');
-  if (marker >= 0) {
-    const brace = text.lastIndexOf('{', marker);
-    if (brace >= 0 && parseOptionsJson(text.slice(brace).trim())) {
-      return { start: brace, end: text.length };
+  let next = text.replace(/```json\b\s*([\s\S]*?)```/gi, (block, raw: string) =>
+    isChoiceBlock(raw) ? '' : block,
+  );
+  next = next.replace(/```\s*([\s\S]*?)```/g, (block, raw: string) =>
+    isChoiceBlock(raw) ? '' : block,
+  );
+  const opener = /```json\b/gi;
+  let last: RegExpExecArray | null = null;
+  for (const match of next.matchAll(opener)) last = match;
+  if (last?.index != null) {
+    const tail = next.slice(last.index);
+    const body = tail.slice(last[0].length);
+    if (!tail.includes('```', last[0].length) && isChoiceBlock(body)) {
+      next = next.slice(0, last.index);
     }
   }
-  return null;
-}
-
-function lastFence(
-  text: string,
-  pattern: RegExp,
-  accept: (raw: string) => boolean = () => true,
-): { start: number; end: number } | null {
-  let found: { start: number; end: number } | null = null;
-  for (const match of text.matchAll(pattern)) {
-    const raw = match[1] ?? '';
-    if (!accept(raw) || !parseOptionsJson(raw)) continue;
-    const start = match.index ?? 0;
-    found = { start, end: start + match[0].length };
-  }
-  return found;
+  return next.replace(/\n{3,}/g, '\n\n').trimEnd();
 }
 
 /** 选中项写给下游的正文：标题、空行、完整说明。 */
@@ -279,7 +288,10 @@ export function readIncomingText(
   return readIncomingField(graph, nodeId, outputs, LLM_OUTPUT_FIELD);
 }
 
-/** 确认卡解析选项用的原文。新结果放在独立字段里，旧结果仍从正文里取。 */
+/**
+ * 确认卡优先读 optionsJson。
+ * 旧运行只把选项写在正文里、没有该字段时，再从正文解析。新结果的正文已经剥过选项块。
+ */
 export function readIncomingChoiceText(
   graph: WorkflowGraph,
   nodeId: string,

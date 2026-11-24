@@ -1,7 +1,12 @@
 import { Button, Modal } from 'antd';
-import { WORKFLOW_CHOICES_SOURCE_FIELD } from '@/app/api/workflow/_shared/constants';
+import {
+  WORKFLOW_CHOICES_SOURCE_FIELD,
+  WORKFLOW_SOURCES_FIELD,
+} from '@/app/api/workflow/_shared/constants';
 import { stripWorkflowChoices } from '@/app/api/workflow/_shared/choices';
 import RunMarkdown from '../RunMarkdown';
+import SourceList from './SourceList/SourceList';
+import { parseWorkflowSources } from './SourceList/utils';
 import styles from './RunOutputModal.module.css';
 
 type RunOutputModalProps = {
@@ -26,10 +31,13 @@ export default function RunOutputModal({
   onClose,
 }: RunOutputModalProps) {
   const shown = stripWorkflowChoices(text);
+  const sources = parseWorkflowSources(outputs?.[WORKFLOW_SOURCES_FIELD]);
   const fields = outputs
     ? Object.fromEntries(
         Object.entries(outputs)
-          .filter(([key]) => key !== WORKFLOW_CHOICES_SOURCE_FIELD)
+          .filter(
+            ([key]) => key !== WORKFLOW_CHOICES_SOURCE_FIELD && key !== WORKFLOW_SOURCES_FIELD,
+          )
           .map(([key, value]) => [key, markdown ? stripWorkflowChoices(value) : value]),
       )
     : undefined;
@@ -73,6 +81,7 @@ export default function RunOutputModal({
             </pre>
           )
         ) : null}
+        <SourceList sources={sources} />
       </div>
     </Modal>
   );

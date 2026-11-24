@@ -11,6 +11,12 @@ describe('expandPromptPresets', () => {
     expect(expanded.includes(presetToken('de-ai'))).toBe(false);
   });
 
+  it('输出可选项只要求正文，并保留提取开关', () => {
+    const text = expandPromptPresets(presetToken('workflow-options'));
+    expect(text).toContain('options 给出');
+    expect(text.includes('```')).toBe(false);
+  });
+
   it('不认识的占位保持原样，旧 id 仍能展开', () => {
     expect(expandPromptPresets('{{missing}}')).toBe('{{missing}}');
     expect(expandPromptPresets('{{de-ai}}').startsWith('【反模板 / 去 AI 味】')).toBe(true);

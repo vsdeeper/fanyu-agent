@@ -1,4 +1,5 @@
 import { DE_AI_FLAVOR_ARTICLE_INSTRUCTIONS } from '@/app/api/studio/_shared/de-ai-flavor';
+import { WORKFLOW_CHOICES_TRIGGER } from './constants';
 
 export type SystemPromptPreset = {
   id: string;
@@ -15,22 +16,8 @@ export const SYSTEM_PROMPT_PRESETS: SystemPromptPreset[] = [
   {
     id: 'workflow-options',
     label: '输出可选项',
-    body: `正文写完后，末尾只附一个 JSON 代码块，不要在 JSON 外面再解释格式。
-
-\`\`\`json
-{
-  "options": [
-    {
-      "id": "1",
-      "title": "一句话标题",
-      "summary": "供人工确认的摘要，120 字以内",
-      "detail": "该项的完整内容，选中后传给下游"
-    }
-  ]
-}
-\`\`\`
-
-options 给出 3～5 项，id 用短字符串且不重复。title 是一句可点选的标题。summary 只用于确认卡展示：提炼 2～3 条核心要点并保留关键数字，不超过 120 字，禁止照抄原文整句，也不要写“数据翔实”“逻辑清晰”这类空泛评价。detail 写该项的完整内容，结构按用户要求组织，不要套固定栏目；summary 再短也不能压缩 detail，detail 该写多长写多长。所有字段值里需要引号时，一律用全角中文引号「」或“”，禁止在字符串内写未转义的半角双引号。`,
+    body: `只写给读者看的正文，把结论直接讲完。不要附 JSON、代码块或选项清单。
+${WORKFLOW_CHOICES_TRIGGER}`,
   },
   {
     id: 'de-ai',

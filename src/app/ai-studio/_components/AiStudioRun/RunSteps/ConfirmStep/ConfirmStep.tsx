@@ -48,8 +48,9 @@ export default function ConfirmStep({
   }
 
   const missingChoices = mode === 'choice' && choices.length === 0;
+  const locked = busy || running;
   const canResume = Boolean(
-    !busy && !running && !missingChoices && (mode === 'text' ? confirmText.trim() : optionId),
+    !locked && !missingChoices && (mode === 'text' ? confirmText.trim() : optionId),
   );
 
   /** 选择模式提交选中项的标题加完整说明，文本模式提交用户输入。 */
@@ -70,6 +71,7 @@ export default function ConfirmStep({
               className={
                 optionId === choice.id ? `${styles.choice} ${styles.choiceOn}` : styles.choice
               }
+              disabled={locked}
               onClick={() => setOptionId(choice.id)}
             >
               <div className={styles.choiceTitle}>{choice.title}</div>
@@ -82,7 +84,8 @@ export default function ConfirmStep({
       {mode === 'text' ? (
         <Input.TextArea
           value={confirmText}
-          autoSize={{ minRows: 3, maxRows: 8 }}
+          rows={3}
+          disabled={locked}
           onChange={(event) => setConfirmText(event.target.value)}
         />
       ) : null}

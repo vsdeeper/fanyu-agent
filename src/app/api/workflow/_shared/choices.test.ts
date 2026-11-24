@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  composeChoiceText,
-  parseWorkflowChoices,
-  stripWorkflowChoices,
-  workflowChoicesMissing,
-} from './choices';
+import { composeChoiceText, parseWorkflowChoices, stripWorkflowChoices } from './choices';
 
 describe('parseWorkflowChoices', () => {
   it('解析 json 围栏里的选项', () => {
@@ -47,6 +42,14 @@ describe('parseWorkflowChoices', () => {
     expect(parseWorkflowChoices('只有正文')).toEqual([]);
   });
 
+  it('数字 id 收成字符串，缺 detail 的相邻项丢掉', () => {
+    const text =
+      '```json\n{"options":[{"id":1,"title":"甲","detail":"详"},{"id":"2","title":"乙"}]}\n```';
+    expect(parseWorkflowChoices(text)).toEqual([
+      { id: '1', title: '甲', summary: '', detail: '详' },
+    ]);
+  });
+
   it('容错字符串值里未转义的半角引号', () => {
     const text = [
       '```json',
@@ -81,14 +84,14 @@ describe('parseWorkflowChoices', () => {
     ]);
   });
 
-  it('后面修不出合法项时仍用前面的选项', () => {
+  it('后面修不出合法项时仍用前面的选项，坏围栏仍从正文去掉', () => {
     const first = '{"options":[{"id":"1","title":"好的","detail":"完整说明"}]}';
     const second = '{"options":[{"id":"2","title":"关于"情感"的表"}]}';
     const text = ['正文', '```json', first, '```', '```json', second, '```'].join('\n');
     expect(parseWorkflowChoices(text)).toEqual([
       { id: '1', title: '好的', summary: '', detail: '完整说明' },
     ]);
-    expect(stripWorkflowChoices(text)).toBe(['正文', '', '```json', second, '```'].join('\n'));
+    expect(stripWorkflowChoices(text)).toBe('正文');
   });
 
   it('末尾合法空列表不退回更早的示例', () => {
@@ -101,20 +104,6 @@ describe('parseWorkflowChoices', () => {
       '```',
     ].join('\n');
     expect(parseWorkflowChoices(text)).toEqual([]);
-  });
-});
-
-describe('workflowChoicesMissing', () => {
-  it('只有要求输出选项且正文里没有合法项时才补要', () => {
-    const system = 'options 给出 3～5 项';
-    expect(workflowChoicesMissing(system, '只有正文')).toBe(true);
-    expect(
-      workflowChoicesMissing(
-        system,
-        '```json\n{"options":[{"id":"1","title":"题","detail":"详"}]}\n```',
-      ),
-    ).toBe(false);
-    expect(workflowChoicesMissing('普通写作', '只有正文')).toBe(false);
   });
 });
 
@@ -136,24 +125,52 @@ describe('stripWorkflowChoices', () => {
     expect(stripWorkflowChoices('只有正文')).toBe('只有正文');
   });
 
-  it('未转义引号的 JSON 也能被剥离，只留正文', () => {
-    const text = [
-      '正文',
-      '```json',
-      '{"options":[{"id":"1","title":"关于"情感"的表","summary":"要点","detail":"详"}]}',
-      '```',
-    ].join('\n');
+  it('解析失败但围栏里有 options 时仍从展示正文删掉', () => {
+    const text = ['正文', '```json', '{"options":[{"id":"1","title":"关于"情感"', '```'].join('\n');
+    expect(parseWorkflowChoices(text)).toEqual([]);
     expect(stripWorkflowChoices(text)).toBe('正文');
   });
 
-  it('引号后紧跟逗号的选项 JSON 仍能剥离', () => {
+  it('未闭合到文末的选项围栏也删掉', () => {
+    const text = '正文\n```json\n{"options":[{"id":"1"';
+    expect(parseWorkflowChoices(text)).toEqual([]);
+    expect(stripWorkflowChoices(text)).toBe('正文');
+  });
+
+  it('不含选项的代码块保留', () => {
+    const text = '正文\n```js\nconst n = 1\n```';
+    expect(stripWorkflowChoices(text)).toBe(text);
+  });
+
+  it('不是选项块的 options 字段保留', () => {
+    const text = '正文\n```json\n{"options":{"enabled":true}}\n```';
+    expect(stripWorkflowChoices(text)).toBe(text);
+  });
+
+  it('未闭合围栏后的正文不因出现 options 被删掉', () => {
+    const text = '```json\n这是正文，后文提到 "options" 这个词';
+    expect(stripWorkflowChoices(text)).toBe(text);
+  });
+
+  it('多行排版的选项 JSON 从正文去掉', () => {
     const text = [
-      '正文',
+      '调研正文',
       '```json',
-      '{"options":[{"id":"1","title":"甲","summary":"他说"可以",再看","detail":"全文"}]}',
+      '{',
+      '  "options": [',
+      '    {',
+      '      "id": "a",',
+      '      "title": "题",',
+      '      "detail": "详"',
+      '    }',
+      '  ]',
+      '}',
       '```',
     ].join('\n');
-    expect(stripWorkflowChoices(text)).toBe('正文');
+    expect(stripWorkflowChoices(text)).toBe('调研正文');
+    expect(parseWorkflowChoices(text)).toEqual([
+      { id: 'a', title: '题', summary: '', detail: '详' },
+    ]);
   });
 });
 

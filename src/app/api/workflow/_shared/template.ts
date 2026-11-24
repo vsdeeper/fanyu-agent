@@ -1,4 +1,8 @@
-import { LLM_OUTPUT_FIELD, WORKFLOW_CHOICES_SOURCE_FIELD } from './constants';
+import {
+  LLM_OUTPUT_FIELD,
+  WORKFLOW_CHOICES_SOURCE_FIELD,
+  WORKFLOW_SOURCES_FIELD,
+} from './constants';
 import { stripWorkflowChoices } from './choices';
 import type { NodeOutputMap } from './types';
 
@@ -85,7 +89,7 @@ export function interpolateTemplate(
     const field = fieldKey === TEXT_FIELD_LABEL ? LLM_OUTPUT_FIELD : fieldKey;
     const nodeId = resolveNodeKey(nodeKey, nodes);
     const value = outputs[nodeId]?.[field] ?? '';
-    if (field === WORKFLOW_CHOICES_SOURCE_FIELD) return '';
+    if (field === WORKFLOW_CHOICES_SOURCE_FIELD || field === WORKFLOW_SOURCES_FIELD) return '';
     return field === LLM_OUTPUT_FIELD ? stripWorkflowChoices(value) : value;
   });
 }

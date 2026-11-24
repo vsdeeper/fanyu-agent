@@ -114,6 +114,15 @@ describe('interpolateTemplate', () => {
     );
     expect(text).toBe('调研正文');
   });
+
+  it('参考来源 JSON 不传给下游', () => {
+    const text = interpolateTemplate(
+      '{{选题调研.sourcesJson}}',
+      { llm_1: { sourcesJson: '[{"title":"甲","url":"https://a.test"}]' } },
+      [{ id: 'llm_1', data: { title: '选题调研' } }],
+    );
+    expect(text).toBe('');
+  });
 });
 
 describe('parseWorkflowGraph', () => {
@@ -292,7 +301,7 @@ describe('executeWorkflow', () => {
     const result = await executeWorkflow({
       graph,
       inputs: { input: '你好' },
-      runLlm: async () => 'unused',
+      runLlm: async () => ({ text: 'unused', sources: [] }),
     });
     expect(expectDone(result).outputs).toEqual({ result: '你好' });
   });
@@ -369,7 +378,7 @@ describe('executeWorkflow', () => {
       inputs: { input: 'go' },
       runLlm: async ({ user }) => {
         seen.push(user);
-        return `答:${user}`;
+        return { text: `答:${user}`, sources: [] };
       },
     });
     expect(seen).toEqual(['go']);
@@ -457,7 +466,7 @@ describe('executeWorkflow', () => {
       executeWorkflow({
         graph,
         inputs: { input: '  ' },
-        runLlm: async () => 'x',
+        runLlm: async () => ({ text: 'x', sources: [] }),
       }),
     ).rejects.toBeInstanceOf(WorkflowExecutionError);
   });
@@ -470,9 +479,23 @@ describe('executeWorkflow', () => {
     const result = await executeWorkflow({
       graph,
       inputs: { input: '你好' },
-      runLlm: async () => '答完',
+      runLlm: async () => ({ text: '答完', sources: [] }),
     });
     expect(expectDone(result).outputs.result).toBe('答完');
+  });
+
+  it('大模型节点有参考来源时写入 sourcesJson', async () => {
+    const graph = createDefaultGraph();
+    const llm = graph.nodes.find((node) => node.id === 'llm');
+    if (!llm || llm.data.kind !== 'llm') throw new Error('missing llm');
+    llm.data.modelId = 'm';
+    const sources = [{ title: '来源', url: 'https://s.test', blurb: '摘要' }];
+    const result = await executeWorkflow({
+      graph,
+      inputs: { input: '你好' },
+      runLlm: async () => ({ text: '答完', sources }),
+    });
+    expect(expectDone(result).nodeOutputs.llm?.sourcesJson).toBe(JSON.stringify(sources));
   });
 
   it('选择模式停在确认节点，不调用下游模型', async () => {
@@ -482,12 +505,11 @@ describe('executeWorkflow', () => {
       inputs: { input: '科普' },
       runLlm: async ({ nodeId, user }) => {
         calls.push(`${nodeId}:${user}`);
-        return [
-          '说明',
-          '```json',
-          '{"options":[{"id":"1","title":"讲法","detail":"先讲清楚"}]}',
-          '```',
-        ].join('\n');
+        return {
+          text: '说明\n```json\n{"options":[{"id":"1","title":"坏"\n```',
+          sources: [],
+          choices: [{ id: '1', title: '讲法', summary: '', detail: '先讲清楚' }],
+        };
       },
     });
     expect(calls).toEqual(['research:科普']);
@@ -495,6 +517,11 @@ describe('executeWorkflow', () => {
     if (result.status !== 'paused') return;
     expect(result.choices).toEqual([{ id: '1', title: '讲法', summary: '', detail: '先讲清楚' }]);
     expect(result.nodeOutputs.research?.text).toBe('说明');
+    expect(result.nodeOutputs.research?.optionsJson).toBe(
+      JSON.stringify({
+        options: [{ id: '1', title: '讲法', summary: '', detail: '先讲清楚' }],
+      }),
+    );
     expect(result.nodeOutputs.plan).toBeUndefined();
   });
 
@@ -502,10 +529,14 @@ describe('executeWorkflow', () => {
     const first = await executeWorkflow({
       graph: confirmGraph('choice'),
       inputs: { input: '科普' },
-      runLlm: async () =>
-        ['```json', '{"options":[{"id":"1","title":"讲法","detail":"先讲清楚"}]}', '```'].join(
-          '\n',
-        ),
+      runLlm: async () => ({
+        text: [
+          '```json',
+          '{"options":[{"id":"1","title":"讲法","detail":"先讲清楚"}]}',
+          '```',
+        ].join('\n'),
+        sources: [],
+      }),
     });
     if (first.status !== 'paused') throw new Error('expected paused');
 
@@ -517,7 +548,7 @@ describe('executeWorkflow', () => {
       decisions: { confirm: { text: '讲法\n\n改过的说明' } },
       runLlm: async ({ nodeId, user }) => {
         calls.push(`${nodeId}:${user}`);
-        return '成稿';
+        return { text: '成稿', sources: [] };
       },
     });
     expect(calls).toEqual(['plan:讲法\n\n改过的说明']);
@@ -528,7 +559,7 @@ describe('executeWorkflow', () => {
     const first = await executeWorkflow({
       graph: confirmGraph('text'),
       inputs: { input: '科普' },
-      runLlm: async () => '全文稿',
+      runLlm: async () => ({ text: '全文稿', sources: [] }),
     });
     expect(first.status).toBe('paused');
     if (first.status !== 'paused') return;
@@ -543,7 +574,7 @@ describe('executeWorkflow', () => {
       decisions: { confirm: { text: '全文稿' } },
       runLlm: async ({ nodeId, user }) => {
         calls.push(`${nodeId}:${user}`);
-        return '成稿';
+        return { text: '成稿', sources: [] };
       },
     });
     expect(calls).toEqual(['plan:全文稿']);

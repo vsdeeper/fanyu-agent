@@ -35,6 +35,28 @@ describe('entriesFromOutputs', () => {
     );
     expect(entries.map((entry) => entry.nodeId)).toEqual(['llm']);
   });
+
+  it('大模型节点保留选项与参考来源 JSON', () => {
+    const sourcesJson = JSON.stringify([{ title: '来源', url: 'https://s.test' }]);
+    const entries = entriesFromOutputs(
+      {
+        llm: {
+          text: '正文',
+          optionsJson: '{"options":[]}',
+          sourcesJson,
+        },
+      },
+      { llm: 'llm' },
+    );
+    expect(entries).toEqual([
+      {
+        nodeId: 'llm',
+        status: 'done',
+        text: '正文',
+        outputs: { optionsJson: '{"options":[]}', sourcesJson },
+      },
+    ]);
+  });
 });
 
 describe('runBodyMode', () => {
@@ -72,12 +94,7 @@ describe('runStatusSuffix', () => {
 });
 
 describe('buildConfirmCards', () => {
-  it('已完成的确认卡按上游正文重算选项，当前暂停补在最后', () => {
-    const upstream = [
-      '```json',
-      '{"options":[{"id":"a","title":"晨起","detail":"脖子"}]}',
-      '```',
-    ].join('\n');
+  it('已完成的确认卡按上游 optionsJson 重算选项，当前暂停补在最后', () => {
     const cards = buildConfirmCards(
       [
         { id: 'c1', mode: 'choice' },
@@ -88,7 +105,15 @@ describe('buildConfirmCards', () => {
         { source: 'llm2', target: 'c2' },
       ],
       [
-        { nodeId: 'llm1', text: upstream },
+        {
+          nodeId: 'llm1',
+          text: '说明',
+          outputs: {
+            optionsJson: JSON.stringify({
+              options: [{ id: 'a', title: '晨起', detail: '脖子' }],
+            }),
+          },
+        },
         { nodeId: 'c1', text: '晨起\n\n脖子' },
       ],
       {

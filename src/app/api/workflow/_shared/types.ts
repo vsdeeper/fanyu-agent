@@ -138,6 +138,19 @@ export type WorkflowDetail = {
   bound: boolean;
 };
 
+/**
+ * 大模型节点联网搜索的参考来源（查看弹窗展示用）。
+ * 检索数据不含事实/观点等分类，故不设 kind；摘要或日期缺失时对应片段不渲染。
+ */
+export type WorkflowSource = {
+  title: string;
+  url: string;
+  /** 内容摘要，来自搜索结果 snippet。 */
+  blurb?: string;
+  /** 来源发布日期。 */
+  publishedAt?: string;
+};
+
 /** 运行时每个节点的字符串输出。大模型固定用 text 字段。 */
 export type NodeOutputMap = Record<string, Record<string, string>>;
 

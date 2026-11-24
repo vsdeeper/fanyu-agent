@@ -109,6 +109,12 @@
   border-color: var(--fanyu-color-primary);
 }
 
+.choice:disabled {
+  cursor: default;
+  opacity: 1;
+  color: inherit;
+}
+
 .choiceTitle {
   font-weight: 600;
 }

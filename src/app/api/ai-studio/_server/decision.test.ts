@@ -180,7 +180,7 @@ describe('resolveStudioDecision', () => {
     const current = graph();
     const paused = task('paused', {
       pausedNodeId: 'confirm-choice',
-      nodeOutputs: { llm: { text: CHOICE_TEXT } },
+      nodeOutputs: { llm: { text: CHOICE_TEXT, optionsJson: CHOICE_JSON } },
     });
     expect(
       resolveStudioDecision(
@@ -213,7 +213,7 @@ describe('resolveStudioDecision', () => {
       graph(),
       task('paused', {
         pausedNodeId: 'confirm-choice',
-        nodeOutputs: { llm: { text: CHOICE_TEXT } },
+        nodeOutputs: { llm: { text: CHOICE_TEXT, optionsJson: CHOICE_JSON } },
       }),
       { nodeId: 'confirm-choice', text: '  用户改过  ', optionId: 'a' },
     );

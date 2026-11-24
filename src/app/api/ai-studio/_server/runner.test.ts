@@ -40,7 +40,6 @@ import { SERVICE_UNAVAILABLE_MESSAGE } from '@/app/api/workflow/_shared/constant
 import { createDefaultGraph } from '@/app/api/workflow/_shared/default-graph';
 import { WorkflowAbortedError, WorkflowExecutionError } from '@/app/api/workflow/_shared/execute';
 import type { NodeOutputMap } from '@/app/api/workflow/_shared/types';
-import { CHOICE_REPAIR_INSTRUCTIONS } from './constants';
 import { releaseTaskRun } from './live';
 import { runAiStudioTask } from './runner';
 import { createStudio } from './studios';
@@ -219,12 +218,7 @@ describe('runAiStudioTask 结算', () => {
   });
 });
 
-describe('选项补要', () => {
-  const system = '正文结束后用 options 给出可点选项';
-  const repair = ['```json', '{"options":[{"id":"1","title":"甲","detail":"细节"}]}', '```'].join(
-    '\n',
-  );
-
+describe('正文原样返回', () => {
   async function runLlm(taskId: string): Promise<void> {
     executeWorkflow.mockImplementation(
       async (options: {
@@ -236,63 +230,34 @@ describe('选项补要', () => {
           user: string;
           useLocation: boolean;
           webSearch: boolean;
-        }) => Promise<string>;
+        }) => Promise<{ text: string; sources: [] }>;
       }) => {
-        const text = await options.runLlm({
+        const result = await options.runLlm({
           nodeId: 'llm',
           provider: 'deepseek',
           modelId: 'm',
-          system,
+          system: '正文结束后用 options 给出可点选项',
           user: '问题',
           useLocation: true,
           webSearch: true,
         });
-        return { status: 'done', outputs: { result: text }, nodeOutputs: { llm: { text } } };
+        return {
+          status: 'done',
+          outputs: { result: result.text },
+          nodeOutputs: { llm: { text: result.text } },
+        };
       },
     );
     await run(taskId);
   }
 
-  it('正文里已经有选项时不再补要', async () => {
-    const taskId = seedRunning();
-    runWorkflowLlm.mockResolvedValue(repair);
-    await runLlm(taskId);
-    expect(runWorkflowLlm).toHaveBeenCalledTimes(1);
-    expect(getTask(taskId)?.nodeOutputs.llm?.text).toBe(repair);
-  });
-
-  it('缺少选项时再要一次 JSON，并接在原文后面', async () => {
+  it('只调用一次模型，不把补要结果接回正文', async () => {
     const taskId = seedRunning();
     const article = '这是调研正文';
-    runWorkflowLlm.mockResolvedValueOnce(article).mockResolvedValueOnce(repair);
+    runWorkflowLlm.mockResolvedValue({ text: article, sources: [], choices: [] });
     await runLlm(taskId);
-
-    expect(runWorkflowLlm).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({
-        system: CHOICE_REPAIR_INSTRUCTIONS,
-        user: article,
-        useLocation: false,
-        webSearch: false,
-      }),
-    );
-    expect(getTask(taskId)?.nodeOutputs.llm?.text).toBe(`${article}\n\n${repair}`);
+    expect(runWorkflowLlm).toHaveBeenCalledTimes(1);
+    expect(getTask(taskId)?.nodeOutputs.llm?.text).toBe(article);
     expect(getTask(taskId)?.status).toBe('done');
-  });
-
-  it('补要失败时保留原文', async () => {
-    const taskId = seedRunning();
-    runWorkflowLlm.mockResolvedValueOnce('仅正文').mockRejectedValueOnce(new Error('超时'));
-    await runLlm(taskId);
-    expect(getTask(taskId)?.nodeOutputs.llm?.text).toBe('仅正文');
-    expect(getTask(taskId)?.status).toBe('done');
-  });
-
-  it('补要结果仍然没有选项时保留原文', async () => {
-    const taskId = seedRunning();
-    runWorkflowLlm.mockResolvedValueOnce('仅正文').mockResolvedValueOnce('没有 json');
-    await runLlm(taskId);
-    expect(runWorkflowLlm).toHaveBeenCalledTimes(2);
-    expect(getTask(taskId)?.nodeOutputs.llm?.text).toBe('仅正文');
   });
 });

@@ -2,7 +2,6 @@ import 'server-only';
 
 import type { ProviderCredential } from '@/lib/model/types';
 import type { UserLocation } from '@/app/api/geo/_shared/types';
-import { parseWorkflowChoices, workflowChoicesMissing } from '@/app/api/workflow/_shared/choices';
 import { SERVICE_UNAVAILABLE_MESSAGE } from '@/app/api/workflow/_shared/constants';
 import {
   executeWorkflow,
@@ -11,7 +10,6 @@ import {
 } from '@/app/api/workflow/_shared/execute';
 import type { NodeOutputMap, WorkflowGraph } from '@/app/api/workflow/_shared/types';
 import { runWorkflowLlm } from '@/app/api/workflow/_server/run-llm';
-import { CHOICE_REPAIR_INSTRUCTIONS } from './constants';
 import {
   abortTaskRun,
   beginTaskRunNode,
@@ -20,30 +18,6 @@ import {
   releaseTaskRun,
 } from './live';
 import { settleTaskRun, writeTaskProgress } from './tasks';
-
-/**
- * 提示词要求可选项、正文里却没有时，再要一次 JSON。
- * 补要失败就保留原文，确认卡仍提示没有可选项，不把整次任务打成失败。
- */
-async function finishLlmText(llm: Parameters<typeof runWorkflowLlm>[0]): Promise<string> {
-  const text = await runWorkflowLlm(llm);
-  if (!workflowChoicesMissing(llm.system, text)) return text;
-  try {
-    const repair = await runWorkflowLlm({
-      ...llm,
-      system: CHOICE_REPAIR_INSTRUCTIONS,
-      user: text,
-      useLocation: false,
-      webSearch: false,
-      onDelta: () => undefined,
-    });
-    if (parseWorkflowChoices(repair).length === 0) return text;
-    return `${text.trimEnd()}\n\n${repair.trim()}`;
-  } catch (err) {
-    if (llm.signal?.aborted || err instanceof WorkflowAbortedError) throw err;
-    return text;
-  }
-}
 
 /**
  * 在请求返回之后把这条任务跑完。
@@ -98,7 +72,7 @@ export async function runAiStudioTask(input: {
         keepGoing(null);
       },
       runLlm: (llm) =>
-        finishLlmText({
+        runWorkflowLlm({
           ...llm,
           providerConfigs: input.providerConfigs,
           userLocation: input.userLocation,

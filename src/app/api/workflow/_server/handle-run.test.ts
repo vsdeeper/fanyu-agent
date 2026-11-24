@@ -5,15 +5,13 @@ vi.mock('server-only', () => ({}));
 
 const executeWorkflow = vi.hoisted(() => vi.fn());
 
-vi.mock('@/app/api/workflow/_shared/execute', async () => {
-  const actual = await vi.importActual<typeof import('@/app/api/workflow/_shared/execute')>(
-    '@/app/api/workflow/_shared/execute',
-  );
+vi.mock('../_shared/execute', async () => {
+  const actual = await vi.importActual<typeof import('../_shared/execute')>('../_shared/execute');
   return { ...actual, executeWorkflow };
 });
 
 vi.mock('./run-llm', () => ({
-  runWorkflowLlm: vi.fn(async () => '模型正文'),
+  runWorkflowLlm: vi.fn(async () => ({ text: '模型正文', sources: [], choices: [] })),
 }));
 
 const holders = vi.hoisted(() => ({
@@ -43,7 +41,7 @@ import {
   WORKFLOW_NAME_CONFLICT_MESSAGE,
   WORKFLOW_NOT_FOUND_MESSAGE,
 } from '@/app/api/workflow/_shared/constants';
-import { WorkflowExecutionError } from '@/app/api/workflow/_shared/execute';
+import { WorkflowExecutionError } from '../_shared/execute';
 import type { ConfirmMode, WorkflowGraph } from '@/app/api/workflow/_shared/types';
 import { handleGetLatestRun, handleRunWorkflow } from './handle-run';
 import { createWorkflowRun, getLatestWorkflowRun, getWorkflowRun } from './runs';
@@ -179,7 +177,14 @@ describe('最近一次运行', () => {
       workflowId: workflow.id,
       status: 'paused',
       inputs: { input: '你好' },
-      nodeOutputs: { llm: { text: CHOICE_TEXT } },
+      nodeOutputs: {
+        llm: {
+          text: CHOICE_TEXT,
+          optionsJson: JSON.stringify({
+            options: [{ id: 'a', title: '甲', detail: '说明甲' }],
+          }),
+        },
+      },
       pausedNodeId: 'confirm',
     });
     const view = await expectOk<{

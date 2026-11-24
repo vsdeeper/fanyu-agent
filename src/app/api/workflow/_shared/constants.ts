@@ -7,6 +7,12 @@ export const LLM_OUTPUT_FIELD = 'text';
 /** 选项 JSON 只留给确认卡解析，不进正文，也不传给下游模型。 */
 export const WORKFLOW_CHOICES_SOURCE_FIELD = 'optionsJson';
 
+/** 系统提示里出现这句话时，正文结束后另取结构化选项，不从正文里抢救 JSON。 */
+export const WORKFLOW_CHOICES_TRIGGER = 'options 给出';
+
+/** 参考来源 JSON 只供查看弹窗解析，不进正文，也不传给下游模型。 */
+export const WORKFLOW_SOURCES_FIELD = 'sourcesJson';
+
 /** 条件节点未命中任何分支时的出边。 */
 export const ELSE_HANDLE = 'else';
 
