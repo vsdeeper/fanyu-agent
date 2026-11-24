@@ -57,12 +57,12 @@ export function entriesFromOutputs(
   return entries;
 }
 
-/** 运行卡片正文放哪。模型正文不进右侧栏；确认卡单独展开后重选。 */
+/** 运行卡片正文放哪。模型正文不进右侧栏；确认卡单独展开后重置。 */
 export type RunBodyMode = 'modal' | 'confirm' | 'plain';
 
 /**
  * 大模型和结束节点只留状态，点标题看弹框。
- * 确认卡不进弹框，展开后可以重选并从这个节点继续。
+ * 确认卡不进弹框。已经跑过的卡先锁住，重置后才能改并从这个节点继续。
  */
 export function runBodyMode(kind: WorkflowNodeKind | undefined): RunBodyMode {
   if (kind === 'confirm') return 'confirm';

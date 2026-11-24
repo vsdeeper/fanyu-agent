@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Button, Input } from 'antd';
+import { Button, Input, Popconfirm } from 'antd';
 import { composeChoiceText, type WorkflowChoice } from '@/app/api/workflow/_shared/choices';
 import { CONFIRM_NO_CHOICES_MESSAGE } from '@/app/api/workflow/_shared/constants';
 import type { ConfirmMode } from '@/app/api/workflow/_shared/types';
 import type { WorkflowResume } from '../../hooks/useWorkflowRun';
+import { CANCEL_LABEL, CONFIRM_RERUN_TITLE, RESELECT_LABEL, RESUME_LABEL } from '../constants';
 import styles from '../RunPanel.module.css';
 
 type ConfirmCardProps = {
@@ -13,10 +14,12 @@ type ConfirmCardProps = {
   choices: WorkflowChoice[];
   savedText: string;
   open: boolean;
-  /** 这张卡正在继续，按钮上显示 loading。 */
+  /** 这张卡正在运行，按钮上显示 loading。 */
   busy: boolean;
-  /** 已有运行在进行，其他卡不能再点继续。 */
+  /** 已有运行在进行，其他卡不能再点运行或重置。 */
   running: boolean;
+  /** 已经从这张卡往下跑过，先锁住，重置后才能再改。 */
+  settled: boolean;
   onToggle: () => void;
   onResume: (confirm: WorkflowResume) => void | Promise<void>;
 };
@@ -28,8 +31,8 @@ function selectedOption(choices: WorkflowChoice[], savedText: string): string | 
 }
 
 /**
- * 确认卡只展开或收起。选择模式点选一项后直接继续，不提供编辑；
- * 文本模式保留可编辑的输入框。已经写过的选项按正文对上，对不上就等用户再点一次。
+ * 确认卡只展开或收起。选择模式点选一项后运行，不提供编辑；
+ * 文本模式保留可编辑的输入框。已经跑过的卡先锁住，重置后才能改并再次运行。
  */
 export default function ConfirmCard({
   nodeId,
@@ -40,6 +43,7 @@ export default function ConfirmCard({
   open,
   busy,
   running,
+  settled,
   onToggle,
   onResume,
 }: ConfirmCardProps) {
@@ -54,12 +58,21 @@ export default function ConfirmCard({
     setOptionId(mode === 'choice' ? selectedOption(choices, savedText) : undefined);
     setConfirmText(mode === 'text' ? savedText : '');
   }
+  const releaseKey = `${nodeId}:${String(settled)}:${savedText}`;
+  const [seenRelease, setSeenRelease] = useState(releaseKey);
+  const [released, setReleased] = useState(false);
+  // 产出或是否已跑过变了就重新锁上，避免上一轮放开留到新结果上。
+  if (releaseKey !== seenRelease) {
+    setSeenRelease(releaseKey);
+    setReleased(false);
+  }
 
   const missingChoices = mode === 'choice' && choices.length === 0;
-  const locked = busy || running;
+  const locked = busy || running || (settled && !released);
   const canResume = Boolean(
     !locked && !missingChoices && (mode === 'text' ? confirmText.trim() : optionId),
   );
+  const confirmRerun = settled && released;
 
   /** 选择模式提交选中项的标题加完整说明，文本模式提交用户输入。 */
   const resumeText = (): string => {
@@ -67,6 +80,24 @@ export default function ConfirmCard({
     const choice = choices.find((item) => item.id === optionId);
     return choice ? composeChoiceText(choice) : '';
   };
+
+  const resume = () =>
+    void onResume({
+      nodeId,
+      text: resumeText(),
+      ...(optionId ? { optionId } : {}),
+    });
+
+  const runButton = (
+    <Button
+      type="primary"
+      loading={busy}
+      disabled={!canResume}
+      onClick={confirmRerun ? undefined : resume}
+    >
+      {RESUME_LABEL}
+    </Button>
+  );
 
   return (
     <div className={styles.card}>
@@ -109,20 +140,23 @@ export default function ConfirmCard({
             />
           ) : null}
           <div className={styles.actions}>
-            <Button
-              type="primary"
-              loading={busy}
-              disabled={!canResume}
-              onClick={() =>
-                void onResume({
-                  nodeId,
-                  text: resumeText(),
-                  ...(optionId ? { optionId } : {}),
-                })
-              }
-            >
-              继续
-            </Button>
+            {confirmRerun ? (
+              <Popconfirm
+                title={CONFIRM_RERUN_TITLE}
+                okText={RESUME_LABEL}
+                cancelText={CANCEL_LABEL}
+                onConfirm={resume}
+              >
+                {runButton}
+              </Popconfirm>
+            ) : (
+              runButton
+            )}
+            {settled ? (
+              <Button disabled={busy || running} onClick={() => setReleased(true)}>
+                {RESELECT_LABEL}
+              </Button>
+            ) : null}
           </div>
         </>
       ) : null}

@@ -1,11 +1,18 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { App, Button, Form, Input, Layout, Spin, Typography } from 'antd';
+import { Button, Form, Input, Layout, Popconfirm, Spin, Typography } from 'antd';
 import ModeSwitch from '@/components/ModeSwitch';
 import { getStartVariableLabel } from '@/app/api/workflow/_shared/variable-label';
-import { BACK_LABEL, OVERWRITE_CONTENT, OVERWRITE_TITLE, RUN_LABEL, STOP_LABEL } from './constants';
+import {
+  BACK_LABEL,
+  CANCEL_LABEL,
+  OVERWRITE_TITLE,
+  RERUN_LABEL,
+  RUN_LABEL,
+  STOP_LABEL,
+} from './constants';
 import { useAiStudioRun } from './hooks/useAiStudioRun';
 import RunSteps from './RunSteps/RunSteps';
 import { startVariablesOf } from './utils';
@@ -18,13 +25,23 @@ type AiStudioRunProps = {
 
 /** 使用页：左栏只放这次任务的开始节点输入，右栏是工作流走到的节点。 */
 export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
-  const { modal } = App.useApp();
   const run = useAiStudioRun(studioId, taskId);
   const [form] = Form.useForm<Record<string, string>>();
   const filledTask = useRef<string | null>(null);
   const detail = run.detail;
   const variables = detail ? startVariablesOf(detail) : [];
   const running = detail?.status === 'running';
+  const produced = Boolean(detail && Object.keys(detail.nodeOutputs).length > 0);
+  const [rerun, setRerun] = useState(produced);
+  // 重新运行会先清空产出。运行中仍保持「重新运行」，避免按钮闪回「开始运行」。
+  if (produced && !rerun) setRerun(true);
+  if (!produced && !running && rerun) setRerun(false);
+  const [confirmRun, setConfirmRun] = useState(false);
+  const [sawConfirmRun, setSawConfirmRun] = useState(false);
+  if (confirmRun && running && !sawConfirmRun) setSawConfirmRun(true);
+  if (!confirmRun && sawConfirmRun) setSawConfirmRun(false);
+  // 确认节点发起的运行结束后放开；没进入运行中之前先保持禁用。
+  if (confirmRun && sawConfirmRun && !running) setConfirmRun(false);
 
   useEffect(() => {
     if (!detail || filledTask.current === detail.id) return;
@@ -40,18 +57,7 @@ export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
     if (!detail) return;
     const inputs: Record<string, string> = {};
     for (const variable of variables) inputs[variable.key] = values[variable.key] ?? '';
-    const go = () => void run.start(inputs);
-    if (Object.keys(detail.nodeOutputs).length > 0) {
-      modal.confirm({
-        title: OVERWRITE_TITLE,
-        content: OVERWRITE_CONTENT,
-        okText: '继续运行',
-        cancelText: '取消',
-        onOk: go,
-      });
-      return;
-    }
-    go();
+    void run.start(inputs);
   };
 
   return (
@@ -118,9 +124,32 @@ export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
                 </Form.Item>
               ))}
               <div className={styles.actions}>
-                <Button type="primary" htmlType="submit" loading={running} disabled={running}>
-                  {RUN_LABEL}
-                </Button>
+                {rerun ? (
+                  <Popconfirm
+                    title={OVERWRITE_TITLE}
+                    okText={RERUN_LABEL}
+                    cancelText={CANCEL_LABEL}
+                    onConfirm={() => form.submit()}
+                  >
+                    {/* 确认节点发起的运行只禁用这里，转圈留在该步骤的「运行」上 */}
+                    <Button
+                      type="primary"
+                      loading={running && !confirmRun}
+                      disabled={running || confirmRun}
+                    >
+                      {RERUN_LABEL}
+                    </Button>
+                  </Popconfirm>
+                ) : (
+                  <Button
+                    type="primary"
+                    htmlType="submit"
+                    loading={running && !confirmRun}
+                    disabled={running || confirmRun}
+                  >
+                    {RUN_LABEL}
+                  </Button>
+                )}
                 <Button disabled={!running} onClick={() => void run.stop()}>
                   {STOP_LABEL}
                 </Button>
@@ -132,7 +161,10 @@ export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
             <RunSteps
               detail={detail}
               busy={run.acting}
-              onResume={(confirm) => void run.resume(confirm)}
+              onResume={(confirm) => {
+                setConfirmRun(true);
+                void run.resume(confirm).catch(() => setConfirmRun(false));
+              }}
             />
           </div>
         </Layout.Content>

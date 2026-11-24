@@ -52,6 +52,7 @@ export default function RunSteps({ detail, busy, onResume }: RunStepsProps) {
             mode={step.confirm.mode}
             choices={step.confirm.choices}
             savedText={step.confirm.savedText}
+            settled={step.confirm.settled}
             busy={busy}
             running={running || busy}
             onResume={onResume}

@@ -25,6 +25,8 @@ export type RunStepModel = {
     mode: ConfirmMode;
     choices: WorkflowChoice[];
     savedText: string;
+    /** 已经从该确认节点往下跑过，卡片先锁住。 */
+    settled: boolean;
   } | null;
 };
 
@@ -142,14 +144,24 @@ function stepWordCount(
   );
 }
 
+/**
+ * 确认节点是否已经往下跑过。
+ * 当前正停在这个节点时仍可直接操作，不算已经跑过。
+ */
+function confirmSettled(detail: AiStudioTaskDetail, nodeId: string): boolean {
+  return Boolean(detail.nodeOutputs[nodeId]) && detail.paused?.nodeId !== nodeId;
+}
+
 function confirmOf(detail: AiStudioTaskDetail, node: WorkflowNode): RunStepModel['confirm'] {
   if (node.data.kind !== 'confirm') return null;
   const saved = detail.nodeOutputs[node.id]?.[LLM_OUTPUT_FIELD] ?? '';
+  const settled = confirmSettled(detail, node.id);
   if (detail.paused?.nodeId === node.id) {
     return {
       mode: detail.paused.mode,
       choices: detail.paused.choices,
       savedText: saved || (detail.paused.mode === 'text' ? detail.paused.preview : ''),
+      settled,
     };
   }
   const incoming = readIncomingChoiceText(detail.graph, node.id, detail.nodeOutputs);
@@ -157,6 +169,7 @@ function confirmOf(detail: AiStudioTaskDetail, node: WorkflowNode): RunStepModel
     mode: node.data.mode,
     choices: node.data.mode === 'choice' ? parseWorkflowChoices(incoming) : [],
     savedText: saved,
+    settled,
   };
 }
 

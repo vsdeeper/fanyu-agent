@@ -119,3 +119,41 @@ describe('buildRunSteps 字数', () => {
     expect(steps.find((step) => step.nodeId === 'llm')?.wordCount).toBe(4);
   });
 });
+
+describe('buildRunSteps 确认节点', () => {
+  function confirmDetail(patch: Partial<AiStudioTaskDetail> = {}): AiStudioTaskDetail {
+    const base = detail();
+    return detail({
+      graph: {
+        nodes: [
+          ...base.graph.nodes,
+          {
+            id: 'confirm',
+            type: 'workflow',
+            position: { x: 0, y: 200 },
+            data: { kind: 'confirm', title: '确认', mode: 'text' },
+          },
+        ],
+        edges: [...base.graph.edges, { id: 'e3', source: 'llm', target: 'confirm' }],
+      },
+      status: 'done',
+      nodeOutputs: { ...base.nodeOutputs, confirm: { text: '定稿' } },
+      ...patch,
+    });
+  }
+
+  it('已经跑过的确认节点锁住，正停在该节点时不锁', () => {
+    expect(
+      buildRunSteps(confirmDetail()).find((step) => step.nodeId === 'confirm')?.confirm?.settled,
+    ).toBe(true);
+    const paused = buildRunSteps(
+      confirmDetail({
+        status: 'paused',
+        pausedNodeId: 'confirm',
+        nodeOutputs: { llm: { text: '你好，世界' }, confirm: { text: '旧决定' } },
+        paused: { nodeId: 'confirm', mode: 'text', preview: '预览', choices: [] },
+      }),
+    );
+    expect(paused.find((step) => step.nodeId === 'confirm')?.confirm?.settled).toBe(false);
+  });
+});

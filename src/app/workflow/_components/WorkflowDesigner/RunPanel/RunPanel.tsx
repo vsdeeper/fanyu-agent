@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Button, Form, Input } from 'antd';
+import { Button, Form, Input, Popconfirm } from 'antd';
 import type { StartVariable, WorkflowNodeKind } from '@/app/api/workflow/_shared/types';
 import {
   displayedWordCount,
@@ -9,6 +9,7 @@ import {
 import { getStartVariableLabel } from '@/app/api/workflow/_shared/variable-label';
 import type { WorkflowPause, WorkflowResume } from '../hooks/useWorkflowRun';
 import ConfirmCard from './ConfirmCard/ConfirmCard';
+import { CANCEL_LABEL, OVERWRITE_TITLE, RERUN_LABEL, RUN_LABEL, STOP_LABEL } from './constants';
 import RunOutputModal from './RunOutputModal/RunOutputModal';
 import { buildConfirmCards, runBodyMode, runStatusSuffix, type ConfirmNodeRef } from './utils';
 import styles from './RunPanel.module.css';
@@ -41,7 +42,7 @@ type RunPanelProps = {
   onResume: (confirm: WorkflowResume) => void | Promise<void>;
 };
 
-/** 右侧运行区：先填开始节点输入，再按执行过程追加各节点状态。模型正文点标题看弹框；确认卡展开后可重选并继续。 */
+/** 右侧运行区：先填开始节点输入，再按执行过程追加各节点状态。模型正文点标题看弹框；已经跑过的确认卡先锁住，重置后才能再改并继续。 */
 export default function RunPanel({
   variables,
   inputs,
@@ -61,6 +62,11 @@ export default function RunPanel({
   onResume,
 }: RunPanelProps) {
   const [form] = Form.useForm<Record<string, string>>();
+  const produced = entries.length > 0;
+  const [rerun, setRerun] = useState(produced);
+  // 重新运行会先清空产出。运行中仍保持「重新运行」，避免按钮闪回「开始运行」。
+  if (produced && !rerun) setRerun(true);
+  if (!produced && !running && rerun) setRerun(false);
   const [openNodeId, setOpenNodeId] = useState<string | null>(null);
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
   const [pendingNodeId, setPendingNodeId] = useState<string | null>(null);
@@ -163,11 +169,34 @@ export default function RunPanel({
           </Form.Item>
         ))}
         <div className={styles.actions}>
-          <Button type="primary" htmlType="submit" loading={running} disabled={running}>
-            开始运行
-          </Button>
+          {rerun ? (
+            <Popconfirm
+              title={OVERWRITE_TITLE}
+              okText={RERUN_LABEL}
+              cancelText={CANCEL_LABEL}
+              onConfirm={() => form.submit()}
+            >
+              {/* 确认节点发起的运行只禁用这里，转圈留在那张卡的「运行」上 */}
+              <Button
+                type="primary"
+                loading={running && pendingNodeId === null}
+                disabled={running || pendingNodeId !== null}
+              >
+                {RERUN_LABEL}
+              </Button>
+            </Popconfirm>
+          ) : (
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={running && pendingNodeId === null}
+              disabled={running || pendingNodeId !== null}
+            >
+              {RUN_LABEL}
+            </Button>
+          )}
           <Button disabled={!running} onClick={onStop}>
-            停止
+            {STOP_LABEL}
           </Button>
         </div>
       </Form>
@@ -189,6 +218,7 @@ export default function RunPanel({
                 open={openIds.has(card.nodeId)}
                 busy={pendingNodeId === card.nodeId}
                 running={running || pendingNodeId !== null}
+                settled={!card.active}
                 onToggle={() => toggleConfirm(card.nodeId)}
                 onResume={resumeFrom}
               />
