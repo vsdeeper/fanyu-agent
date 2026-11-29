@@ -1,3 +1,9 @@
+import {
+  DEFAULT_SPEECH_MODEL_ID,
+  DEFAULT_SPEECH_PROVIDER,
+  DEFAULT_SPEECH_RATE,
+  DEFAULT_SPEECH_VOLUME,
+} from '@/app/api/voices/_shared/constants';
 import type { ChatProviderId } from '@/lib/model/types';
 import type { WorkflowNode } from './types';
 
@@ -39,6 +45,25 @@ export function createConfirmNode(position: { x: number; y: number }): WorkflowN
       kind: 'confirm',
       title: '确认',
       mode: 'choice',
+    },
+  };
+}
+
+/** 在画布上新增一个声音朗读节点。音色留空，运行前必须选一条。 */
+export function createVoiceReadNode(position: { x: number; y: number }): WorkflowNode {
+  return {
+    id: newId('voice'),
+    type: 'workflow',
+    position,
+    data: {
+      kind: 'voiceRead',
+      title: '声音朗读',
+      provider: DEFAULT_SPEECH_PROVIDER,
+      modelId: DEFAULT_SPEECH_MODEL_ID,
+      voiceId: '',
+      userPrompt: '',
+      rate: DEFAULT_SPEECH_RATE,
+      volume: DEFAULT_SPEECH_VOLUME,
     },
   };
 }

@@ -29,6 +29,7 @@ const KIND_LABEL = {
   llm: '大模型',
   condition: '条件',
   confirm: '确认',
+  voiceRead: '声音朗读',
   end: '结束',
 } as const;
 
@@ -39,7 +40,11 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
   const direction = useWorkflowDirection();
   const phase = useRunCanvas().phases[id];
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const removable = data.kind === 'llm' || data.kind === 'condition' || data.kind === 'confirm';
+  const removable =
+    data.kind === 'llm' ||
+    data.kind === 'condition' ||
+    data.kind === 'confirm' ||
+    data.kind === 'voiceRead';
   const targetPosition = direction === 'vertical' ? Position.Top : Position.Left;
   const sourcePosition = direction === 'vertical' ? Position.Bottom : Position.Right;
   const branchCount = data.kind === 'condition' ? data.cases.length + 1 : 0;
@@ -125,7 +130,10 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
           </div>
         </div>
       ) : null}
-      {data.kind === 'start' || data.kind === 'llm' || data.kind === 'confirm' ? (
+      {data.kind === 'start' ||
+      data.kind === 'llm' ||
+      data.kind === 'confirm' ||
+      data.kind === 'voiceRead' ? (
         <Handle type="source" position={sourcePosition} />
       ) : null}
     </div>

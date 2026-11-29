@@ -1,5 +1,9 @@
 import {
   LLM_OUTPUT_FIELD,
+  VOICE_READ_AUDIO_FIELD,
+  VOICE_READ_AUDIO_LABEL,
+  VOICE_READ_VOICE_FIELD,
+  VOICE_READ_VOICE_LABEL,
   WORKFLOW_CHOICES_SOURCE_FIELD,
   WORKFLOW_SOURCES_FIELD,
 } from './constants';
@@ -86,7 +90,14 @@ export function interpolateTemplate(
     const nodeKey = inner.slice(0, dot).trim();
     const fieldKey = inner.slice(dot + 1).trim();
     if (!nodeKey || !fieldKey) return match;
-    const field = fieldKey === TEXT_FIELD_LABEL ? LLM_OUTPUT_FIELD : fieldKey;
+    const field =
+      fieldKey === TEXT_FIELD_LABEL
+        ? LLM_OUTPUT_FIELD
+        : fieldKey === VOICE_READ_AUDIO_LABEL
+          ? VOICE_READ_AUDIO_FIELD
+          : fieldKey === VOICE_READ_VOICE_LABEL
+            ? VOICE_READ_VOICE_FIELD
+            : fieldKey;
     const nodeId = resolveNodeKey(nodeKey, nodes);
     const value = outputs[nodeId]?.[field] ?? '';
     if (field === WORKFLOW_CHOICES_SOURCE_FIELD || field === WORKFLOW_SOURCES_FIELD) return '';

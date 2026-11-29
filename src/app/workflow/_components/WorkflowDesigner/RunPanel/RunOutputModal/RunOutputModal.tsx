@@ -1,8 +1,10 @@
 import { Button, Modal } from 'antd';
+import { isWorkflowAudioUrl } from '@/app/api/workflow/_shared/audio-url';
 import {
   WORKFLOW_CHOICES_SOURCE_FIELD,
   WORKFLOW_SOURCES_FIELD,
 } from '@/app/api/workflow/_shared/constants';
+import { outputFieldLabel } from './utils';
 import { stripWorkflowChoices } from '@/app/api/workflow/_shared/choices';
 import RunMarkdown from '../RunMarkdown';
 import SourceList from './SourceList/SourceList';
@@ -20,7 +22,7 @@ type RunOutputModalProps = {
   onClose: () => void;
 };
 
-/** 已完成节点的长正文。卡片里只留标题，点开后再看全文。 */
+/** 已完成节点的长正文。卡片里只留标题，点开后再看全文。朗读结果用播放器。 */
 export default function RunOutputModal({
   open,
   title,
@@ -65,22 +67,20 @@ export default function RunOutputModal({
             <pre className={styles.pre}>{shown}</pre>
           )
         ) : null}
-        {!shown && hasFields && fields ? (
-          markdown ? (
-            Object.entries(fields).map(([key, value]) => (
+        {!shown && hasFields && fields
+          ? Object.entries(fields).map(([key, value]) => (
               <div key={key} className={styles.output}>
-                <div className={styles.field}>{key}</div>
-                <RunMarkdown content={value} streaming={false} />
+                <div className={styles.field}>{outputFieldLabel(key)}</div>
+                {isWorkflowAudioUrl(value) ? (
+                  <audio className={styles.audio} controls preload="none" src={value} />
+                ) : markdown ? (
+                  <RunMarkdown content={value} streaming={false} />
+                ) : (
+                  <pre className={styles.pre}>{value}</pre>
+                )}
               </div>
             ))
-          ) : (
-            <pre className={styles.pre}>
-              {Object.entries(fields)
-                .map(([key, value]) => `${key}: ${value}`)
-                .join('\n')}
-            </pre>
-          )
-        ) : null}
+          : null}
         <SourceList sources={sources} />
       </div>
     </Modal>

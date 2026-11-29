@@ -29,6 +29,7 @@ import { sameWorkflowContent } from '../_shared/content-snapshot';
 import { parseWorkflowGraph, parseWorkflowName } from '../_shared/parse-graph';
 import { outputsBeforeNode } from '../_shared/rewind';
 import { runWorkflowLlm } from './run-llm';
+import { createWorkflowSpeechRunner } from './run-speech';
 import {
   abandonPausedRuns,
   createWorkflowRun,
@@ -362,6 +363,7 @@ async function streamExecution(args: {
           signal: req.signal,
           onDelta: (delta) => send('text-delta', { nodeId: llm.nodeId, delta }),
         }),
+      runSpeech: createWorkflowSpeechRunner(args.providerConfigs),
     });
     const savedId = rememberRun(args.workflowId, args.inputs, args.runId, result);
     if (result.status === 'paused') {

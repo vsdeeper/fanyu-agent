@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 手动镜像同步数据目录（本地 data ↔ 云盘 data）。
- * 目录里有 chats、studio、knowledge 附件、应用库与知识库快照、local-config.json。
+ * 目录里有 chats、studio、knowledge 附件、voices、workflow、应用库与知识库快照、local-config.json。
  * push：本地 → 云盘。app.db 写成新的 app-YYYYMMDD-HHmm.db，knowledge.db 写成
  *   knowledge/knowledge-YYYYMMDD-HHmm.db（目录与本地一致），不覆盖已有文件；之后每类只留最近 3 份。
  * pull：云盘上各自最新一份快照 → 本地 app.db、knowledge/knowledge.db。
@@ -179,6 +179,14 @@ function studioDir(dataDir) {
 /** 知识库目录：knowledge.db 与附件副本，由 knowledge-engine 读写 */
 function knowledgeDir(dataDir) {
   return join(dataDir, 'knowledge');
+}
+
+function voicesDir(dataDir) {
+  return join(dataDir, 'voices');
+}
+
+function workflowDir(dataDir) {
+  return join(dataDir, 'workflow');
 }
 
 /** 知识库：数据目录下的 knowledge/knowledge.db */
@@ -527,10 +535,12 @@ function mirrorDir(src, dest, { required, label, exclude = [] }) {
   }
 }
 
-/** 同步 chats、studio 与 knowledge 附件。应用库、知识库和本机配置另外复制。 */
+/** 同步 chats、studio、knowledge 附件、音色试听和工作流朗读。应用库、知识库和本机配置另外复制。 */
 function mirrorAssetDirs(srcData, destData) {
   mirrorDir(chatsDir(srcData), chatsDir(destData), { required: true, label: 'chats' });
   mirrorDir(studioDir(srcData), studioDir(destData), { required: false, label: 'studio' });
+  mirrorDir(voicesDir(srcData), voicesDir(destData), { required: false, label: 'voices' });
+  mirrorDir(workflowDir(srcData), workflowDir(destData), { required: false, label: 'workflow' });
   mirrorDir(knowledgeDir(srcData), knowledgeDir(destData), {
     required: false,
     label: 'knowledge',

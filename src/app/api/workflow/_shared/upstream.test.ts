@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LLM_OUTPUT_FIELD } from './constants';
+import { BAILIAN_SPEECH_MODEL_ID } from '@/app/api/voices/_shared/constants';
+import { LLM_OUTPUT_FIELD, VOICE_READ_AUDIO_FIELD, VOICE_READ_VOICE_FIELD } from './constants';
 import type { WorkflowGraph, WorkflowNode } from './types';
 import { listUpstreamFields } from './upstream';
 
@@ -51,6 +52,42 @@ describe('listUpstreamFields', () => {
 
     expect(listUpstreamFields(current, 'confirm')).toEqual([
       { nodeId: 'llm', nodeTitle: '大模型', field: LLM_OUTPUT_FIELD, fieldLabel: '文本' },
+      { nodeId: 'start', nodeTitle: '开始', field: 'topic', fieldLabel: '主题' },
+      { nodeId: 'start', nodeTitle: '开始', field: 'tone', fieldLabel: '语气' },
+    ]);
+  });
+
+  it('声音朗读带出音频和音色', () => {
+    const voice = node('read', {
+      kind: 'voiceRead',
+      title: '声音朗读',
+      provider: 'bailian',
+      modelId: BAILIAN_SPEECH_MODEL_ID,
+      voiceId: 'v1',
+      userPrompt: '',
+      rate: 1,
+      volume: 50,
+    });
+    const current = graph([start, voice], [{ id: 'e1', source: 'start', target: 'read' }]);
+    expect(listUpstreamFields(current, 'read')).toEqual([
+      { nodeId: 'start', nodeTitle: '开始', field: 'topic', fieldLabel: '主题' },
+      { nodeId: 'start', nodeTitle: '开始', field: 'tone', fieldLabel: '语气' },
+    ]);
+    const end = node('end', { kind: 'end', title: '结束', outputs: [] });
+    expect(
+      listUpstreamFields(
+        graph(
+          [start, voice, end],
+          [
+            { id: 'e1', source: 'start', target: 'read' },
+            { id: 'e2', source: 'read', target: 'end' },
+          ],
+        ),
+        'end',
+      ),
+    ).toEqual([
+      { nodeId: 'read', nodeTitle: '声音朗读', field: VOICE_READ_AUDIO_FIELD, fieldLabel: '音频' },
+      { nodeId: 'read', nodeTitle: '声音朗读', field: VOICE_READ_VOICE_FIELD, fieldLabel: '音色' },
       { nodeId: 'start', nodeTitle: '开始', field: 'topic', fieldLabel: '主题' },
       { nodeId: 'start', nodeTitle: '开始', field: 'tone', fieldLabel: '语气' },
     ]);

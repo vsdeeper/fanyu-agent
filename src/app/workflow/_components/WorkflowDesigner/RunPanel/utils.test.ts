@@ -63,6 +63,7 @@ describe('runBodyMode', () => {
   it('模型节点和结束节点只留状态，正文看弹框', () => {
     expect(runBodyMode('llm')).toBe('modal');
     expect(runBodyMode('end')).toBe('modal');
+    expect(runBodyMode('voiceRead')).toBe('modal');
   });
 
   it('确认卡不进查看弹框', () => {
@@ -77,11 +78,13 @@ describe('runBodyMode', () => {
 });
 
 describe('runStatusSuffix', () => {
-  it('只有大模型带运行中、已完成或失败', () => {
+  it('大模型和声音朗读带运行中、已完成或失败', () => {
     expect(runStatusSuffix('llm', 'running')).toBe(' · 运行中');
     expect(runStatusSuffix('llm', 'done')).toBe(' · 已完成');
     expect(runStatusSuffix('llm', 'failed')).toBe(' · 运行失败');
     expect(runStatusSuffix('llm', undefined)).toBe('');
+    expect(runStatusSuffix('voiceRead', 'running')).toBe(' · 运行中');
+    expect(runStatusSuffix('voiceRead', 'done')).toBe(' · 已完成');
   });
 
   it('开始、确认、条件和结束不标状态', () => {

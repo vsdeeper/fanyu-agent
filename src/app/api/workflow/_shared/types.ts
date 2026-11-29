@@ -1,7 +1,8 @@
+import type { SpeechProviderId } from '@/app/api/voices/_shared/types';
 import type { ChatProviderId } from '@/lib/model/types';
 
-/** 节点种类：开始、大模型、条件、确认、结束。 */
-export type WorkflowNodeKind = 'start' | 'llm' | 'condition' | 'confirm' | 'end';
+/** 节点种类：开始、大模型、条件、确认、声音朗读、结束。 */
+export type WorkflowNodeKind = 'start' | 'llm' | 'condition' | 'confirm' | 'voiceRead' | 'end';
 
 /** 确认方式：从列表里选一项，或确认整段正文。 */
 export type ConfirmMode = 'choice' | 'text';
@@ -78,8 +79,28 @@ export type EndNodeData = {
   outputs: EndOutput[];
 };
 
+/** 声音朗读。复刻在配置弹框里完成，节点只记下选中的音色。 */
+export type VoiceReadNodeData = {
+  kind: 'voiceRead';
+  title: string;
+  provider: SpeechProviderId;
+  modelId: string;
+  /** 全局音色库里的供应商音色 ID。空字符串表示还没选。 */
+  voiceId: string;
+  userPrompt: string;
+  /** 语速，0.5 到 2。 */
+  rate: number;
+  /** 音量，0 到 100。 */
+  volume: number;
+};
+
 export type WorkflowNodeData =
-  StartNodeData | LlmNodeData | ConditionNodeData | ConfirmNodeData | EndNodeData;
+  | StartNodeData
+  | LlmNodeData
+  | ConditionNodeData
+  | ConfirmNodeData
+  | VoiceReadNodeData
+  | EndNodeData;
 
 export type WorkflowNode = {
   id: string;

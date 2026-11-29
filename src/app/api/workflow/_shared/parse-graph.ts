@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { SPEECH_MODELS } from '@/app/api/voices/_shared/constants';
+import { SPEECH_PROVIDER_IDS } from '@/app/api/voices/_shared/types';
 import {
   ELSE_HANDLE,
   DUPLICATE_VARIABLE_KEY_MESSAGE,
@@ -90,6 +92,23 @@ const endSchema = z.object({
   outputs: z.array(endOutputSchema).max(20),
 });
 
+const voiceReadSchema = z
+  .object({
+    kind: z.literal('voiceRead'),
+    title: z.string().trim().min(1).max(40),
+    provider: z.enum(SPEECH_PROVIDER_IDS),
+    modelId: z.string().trim().min(1).max(200),
+    voiceId: z.string().trim().max(200),
+    userPrompt: z.string().max(20_000),
+    rate: z.number().min(0.5).max(2),
+    volume: z.number().int().min(0).max(100),
+  })
+  .superRefine((data, ctx) => {
+    const known = SPEECH_MODELS[data.provider].some((model) => model.id === data.modelId);
+    if (known) return;
+    ctx.addIssue({ code: 'custom', path: ['modelId'], message: '模型不在该供应商的清单里' });
+  });
+
 const nodeSchema = z.object({
   id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
   type: z.literal('workflow'),
@@ -102,6 +121,7 @@ const nodeSchema = z.object({
     llmSchema,
     conditionSchema,
     confirmSchema,
+    voiceReadSchema,
     endSchema,
   ]),
   selected: z.boolean().optional(),

@@ -1,0 +1,14 @@
+.voiceRow {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.clone {
+  margin-bottom: 24px;
+}

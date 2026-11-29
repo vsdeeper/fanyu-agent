@@ -170,7 +170,7 @@ export default function WorkflowList() {
             label={NAME_LABEL}
             rules={[{ required: true, whitespace: true, message: '请填写名称' }]}
           >
-            <Input maxLength={40} placeholder="未命名工作流" />
+            <Input maxLength={40} placeholder="请输入" />
           </Form.Item>
         </Form>
       </Modal>

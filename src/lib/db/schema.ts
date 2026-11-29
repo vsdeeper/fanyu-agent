@@ -1,4 +1,11 @@
-import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 
 export const chats = sqliteTable('chats', {
   id: text('id').primaryKey(),
@@ -288,6 +295,27 @@ export const longArticleTaskAssets = sqliteTable('long_article_task_assets', {
  * 工作室后台生图作业。多个产品共用一张表，故 task_id 是跨产品任务表的多态引用，
  * 外键表达不了这种指向，故不建 FK —— 删除任务时由各产品 task-runtime 显式删作业行。
  */
+/**
+ * 全局音色。不挂工作流，删工作流不会删这里。
+ * voice_id 是供应商侧的音色，preview 只是本地试听文件。
+ */
+export const speechVoices = sqliteTable(
+  'speech_voices',
+  {
+    id: text('id').primaryKey(),
+    provider: text('provider').notNull(),
+    modelId: text('model_id').notNull(),
+    name: text('name').notNull(),
+    voiceId: text('voice_id').notNull(),
+    previewAssetId: text('preview_asset_id'),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('speech_voices_provider_name_unique').on(table.provider, table.name),
+    uniqueIndex('speech_voices_voice_id_unique').on(table.voiceId),
+  ],
+);
+
 /** AI 工作流定义。graph 为节点与连线 JSON，不含供应商密钥。 */
 export const workflows = sqliteTable('workflows', {
   id: text('id').primaryKey(),

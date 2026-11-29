@@ -1,0 +1,55 @@
+import type { SpeechModelOption, SpeechProviderId } from './types';
+
+/** 百炼 Qwen-Audio 3.0 TTS Plus。复刻音色绑死这个模型。 */
+export const BAILIAN_SPEECH_MODEL_ID = 'qwen-audio-3.0-tts-plus';
+
+export const SPEECH_MODELS: Record<SpeechProviderId, readonly SpeechModelOption[]> = {
+  bailian: [{ id: BAILIAN_SPEECH_MODEL_ID, label: 'Qwen-Audio 3.0 TTS Plus' }],
+};
+
+export const DEFAULT_SPEECH_PROVIDER: SpeechProviderId = 'bailian';
+
+export const DEFAULT_SPEECH_MODEL_ID = BAILIAN_SPEECH_MODEL_ID;
+
+/** 克隆时对着读的固定文稿，大约十几秒。 */
+export const CLONE_SCRIPT =
+  '你好，我现在用平时说话的声音读这一段。请保持自然语速，把每个字说清楚。周围尽量安静，不要播放音乐，也不要有别人说话。读完这段，就可以用这个声音来说新的内容。';
+
+/** 试听时合成的短句。 */
+export const PREVIEW_TEXT = '今天天气很好，适合用这个声音读一段话。';
+
+export const VOICE_NAME_PREFIX = '音色';
+
+export const SAMPLE_MAX_BYTES = 10 * 1024 * 1024;
+
+export const SAMPLE_MAX_SECONDS = 60;
+
+export const DEFAULT_SPEECH_RATE = 1;
+
+export const DEFAULT_SPEECH_VOLUME = 50;
+
+export const VOICE_IN_USE_MESSAGE = '该音色已被工作流使用，不能修改';
+
+export const VOICE_NAME_CONFLICT_MESSAGE = '名称已存在';
+
+export const VOICE_NAME_REQUIRED_MESSAGE = '请填写名称';
+
+export const VOICE_NOT_FOUND_MESSAGE = '音色不存在';
+
+export const SAMPLE_TOO_LARGE_MESSAGE = '音频不能超过 10MB';
+
+export const SAMPLE_TOO_LONG_MESSAGE = '音频请控制在 60 秒以内';
+
+export const SAMPLE_UNREADABLE_MESSAGE = '无法读取这段音频';
+
+export const SAMPLE_RATE_MESSAGE = '采样率不能低于 16 kHz';
+
+export const SPEECH_UPSTREAM_MESSAGE = '语音服务暂不可用，请稍后重试';
+
+export const VOICE_MISSING_MESSAGE = '音色已删除，请重新选择';
+
+export const SAMPLE_TYPE_MESSAGE = '请上传 WAV、MP3 或 M4A';
+
+export const SAMPLE_REQUIRED_MESSAGE = '请先录音或上传音频';
+
+export const CLONE_HINT = '请使用本人或已授权的录音。音色保存在供应商账号上，并绑定当前模型。';

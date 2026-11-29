@@ -17,7 +17,7 @@ const [form] = Form.useForm<FormValues>();
     tooltip="用于列表和检索展示"
     rules={[{ required: true, whitespace: true, message: '请填写标题' }]}
   >
-    <Input />
+    <Input placeholder="请输入" />
   </Form.Item>
   <Button type="primary" htmlType="submit">
     保存
@@ -39,6 +39,16 @@ const [form] = Form.useForm<FormValues>();
 多个带标签的输入塞进一个自定义控件、内部再自己排版，同样不行；拆成 `Form.Item` 或 `Form.List`。`value` / `onChange` 只留给真正的单个自定义控件。
 
 参照 `KnowledgeEntryEditDrawer`、`ProviderSettings`。对话输入、工具栏上的单个搜索框不是表单，不必套 `Form`。
+
+# 占位提示
+
+`Input`、`Input.TextArea` 没有更具体的提示时，`placeholder` 写「请输入」。`Select` 没有更具体的提示时，`placeholder` 写「请选择」。
+
+```tsx
+<Select placeholder="请选择" options={options} />
+```
+
+搜索框、带格式示例或需要点明选项范围的字段写自己的提示，例如「请选择音色」「例如 deepseek-v4-flash」。
 
 # 多行输入
 

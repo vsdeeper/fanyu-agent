@@ -21,6 +21,7 @@ import {
   createConditionNode,
   createConfirmNode,
   createLlmNode,
+  createVoiceReadNode,
 } from '@/app/api/workflow/_shared/create-node';
 import { parseWorkflowGraph, parseWorkflowName } from '@/app/api/workflow/_shared/parse-graph';
 import { workflowContentSnapshot } from '@/app/api/workflow/_shared/content-snapshot';
@@ -294,7 +295,9 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           ? createLlmNode(position)
           : kind === 'condition'
             ? createConditionNode(position)
-            : createConfirmNode(position);
+            : kind === 'voiceRead'
+              ? createVoiceReadNode(position)
+              : createConfirmNode(position);
       setNodes((current) => [...current, toFlowNode(created)]);
     },
     [nodes.length, setNodes],
@@ -566,7 +569,14 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
             event.preventDefault();
             const kind = event.dataTransfer.getData(PALETTE_MIME);
             if (boundRef.current) return;
-            if (kind !== 'llm' && kind !== 'condition' && kind !== 'confirm') return;
+            if (
+              kind !== 'llm' &&
+              kind !== 'condition' &&
+              kind !== 'confirm' &&
+              kind !== 'voiceRead'
+            ) {
+              return;
+            }
             addNode(kind, screenToFlowPosition({ x: event.clientX, y: event.clientY }));
           }}
         >
@@ -636,6 +646,11 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           onChange={updateSelected}
           errorToken={configError && configError.nodeId === selected?.id ? configError.token : 0}
           locked={bound}
+          draftVoiceIds={nodes.flatMap((node) =>
+            node.data.kind === 'voiceRead' && node.data.voiceId.trim()
+              ? [node.data.voiceId.trim()]
+              : [],
+          )}
           run={
             <RunPanel
               variables={variables}
