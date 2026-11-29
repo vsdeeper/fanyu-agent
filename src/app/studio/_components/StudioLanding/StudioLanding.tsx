@@ -1,7 +1,7 @@
 'use client';
 
 import { Flex, Layout, Typography } from 'antd';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import StudioCard from './StudioCard';
 import { STUDIO_ENTRIES, STUDIO_TITLE } from './constants';
 import styles from './StudioLanding.module.css';
@@ -15,7 +15,7 @@ export default function StudioLanding() {
           {STUDIO_TITLE}
         </Typography.Title>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <Layout.Content className={styles.content}>
         <Flex wrap gap={16} align="flex-start">

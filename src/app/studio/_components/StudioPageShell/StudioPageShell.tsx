@@ -3,7 +3,7 @@ import { ArrowLeftOutlined } from '@ant-design/icons';
 import { Button, Layout, Typography } from 'antd';
 import { useRouter } from 'next/navigation';
 import { STUDIO_PATH } from '@/components/AppLayout/constants';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import styles from './StudioPageShell.module.css';
 
 type StudioPageShellProps = {
@@ -11,7 +11,7 @@ type StudioPageShellProps = {
   children: ReactNode;
 };
 
-/** 工作室列表页壳：返回工作室、标题与主题切换。 */
+/** 工作室列表页壳：返回工作室、标题、主题切换与应用配置。 */
 export default function StudioPageShell({ title, children }: StudioPageShellProps) {
   const router = useRouter();
   return (
@@ -28,7 +28,7 @@ export default function StudioPageShell({ title, children }: StudioPageShellProp
           {title}
         </Typography.Title>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <Layout.Content className={styles.content}>{children}</Layout.Content>
     </Layout>

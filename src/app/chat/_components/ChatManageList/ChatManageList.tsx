@@ -4,7 +4,7 @@ import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Button, Card, DatePicker, Form, Input, Layout, Table, Typography } from 'antd';
 import { useRouter } from 'next/navigation';
 import { CHAT_DRAFT_PATH } from '@/components/AppLayout/constants';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import {
   BATCH_DELETE_BUTTON,
   PAGE_TITLE,
@@ -39,7 +39,7 @@ export default function ChatManageList() {
           {PAGE_TITLE}
         </Typography.Title>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <Layout.Content className={styles.content}>
         <Card className={styles.searchCard} variant="borderless">

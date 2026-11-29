@@ -5,7 +5,7 @@ import { Button, Layout, Steps, Typography } from 'antd';
 import { useRouter } from 'next/navigation';
 import type { ProductRetouchTaskDetail } from '@/app/api/studio/product-retouch/_shared/task-types';
 import { PRODUCT_RETOUCH_PATH } from '@/components/AppLayout/constants';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import { STUDIO_STEP_INDEX, STUDIO_STEPS } from './constants';
 import CompletionPanel from './CompletionPanel';
 import ControlPanel from './ControlPanel';
@@ -39,7 +39,7 @@ export default function ProductRetouchStudio({ task }: ProductRetouchStudioProps
           </Typography.Title>
         </div>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <div className={styles.stepsRow}>
         <Steps

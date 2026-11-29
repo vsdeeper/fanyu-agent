@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Empty, Flex, Input, Layout, Pagination, Result, Spin, Typography } from 'antd';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import KnowledgeEntryDrawer from './KnowledgeEntryDrawer';
 import KnowledgeEntryEditDrawer from './KnowledgeEntryEditDrawer';
 import KnowledgeEntryItem from './KnowledgeEntryItem';
@@ -94,7 +94,7 @@ export default function KnowledgeLanding() {
           {KNOWLEDGE_TITLE}
         </Typography.Title>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <Layout.Content className={styles.content}>
         <div className={styles.inner}>

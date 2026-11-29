@@ -8,7 +8,7 @@ import type { ChatListItem, ChatRecord } from '@/app/api/chats/_shared/types';
 import { useWorkspace } from '@/components/AppLayout/context';
 import { apiGet } from '@/lib/client/api-client';
 import { resolveChatRouteId } from '@/app/chat/_utils/chat-id';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import AuxiliaryPanel from '../AuxiliaryPanel';
 import Chat from '../Chat';
 import { peekChat, resolveRouteChat } from './chat-registry';
@@ -108,7 +108,7 @@ export default function ChatShell({ chats, children }: ChatShellProps) {
             </Typography.Title>
           ) : null}
           <div className={styles.headerSpacer} />
-          <ModeSwitch />
+          <HeaderActions />
         </Layout.Header>
         <Layout.Content className={styles.content}>
           {!chat ? (

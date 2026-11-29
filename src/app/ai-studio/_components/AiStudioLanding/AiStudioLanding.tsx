@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { PlusOutlined } from '@ant-design/icons';
 import { App, Card, Flex, Form, Input, Layout, Modal, Select, Spin, Typography } from 'antd';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import AiStudioCard from './AiStudioCard/AiStudioCard';
 import {
   AI_STUDIO_TITLE,
@@ -61,7 +61,7 @@ export default function AiStudioLanding() {
           {AI_STUDIO_TITLE}
         </Typography.Title>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <Layout.Content className={styles.content}>
         {landing.loading ? (

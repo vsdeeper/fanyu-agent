@@ -23,15 +23,16 @@ export default function WorkspaceShell({ chats, children }: AppLayoutProps) {
     <Layout hasSider className={styles.shell}>
       <Sidebar chats={chats} />
       <Layout className={styles.main}>
-        {collapsed ? (
-          <CollapsedBar
-            busy={busy}
-            onExpand={() => setCollapsed(false)}
-            onCreateChat={createChat}
-          />
-        ) : null}
-        <div className={styles.mainBody}>{children}</div>
-        <ProviderSettings />
+        <ProviderSettings>
+          {collapsed ? (
+            <CollapsedBar
+              busy={busy}
+              onExpand={() => setCollapsed(false)}
+              onCreateChat={createChat}
+            />
+          ) : null}
+          <div className={styles.mainBody}>{children}</div>
+        </ProviderSettings>
       </Layout>
     </Layout>
   );

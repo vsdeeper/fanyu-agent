@@ -21,7 +21,7 @@ import {
   revokeLocalUploadItemUrls,
   revokeReplacedLocalUploadItemUrls,
 } from '@/lib/client/upload-items';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import CompletionPanel from './CompletionPanel';
 import {
   getSelectableExportIds,
@@ -1036,7 +1036,7 @@ export default function EcommerceStudio({ task, initialJob = null }: EcommerceSt
           <Tag className={styles.typeTag}>{task.taskType}</Tag>
         </div>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <div className={styles.stepsRow}>
         <Steps

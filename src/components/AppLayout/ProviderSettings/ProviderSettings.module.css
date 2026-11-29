@@ -1,9 +1,3 @@
-/* 默认底边距大于右边距。改成同一档后按钮下移，右边距和下边距一致。 */
-.trigger:global(.ant-float-btn):global(.ant-float-btn-individual) {
-  inset-inline-end: var(--fanyu-margin, 24px);
-  bottom: var(--fanyu-margin-xl, 24px);
-}
-
 .providerDivider {
   margin: 4px 0 16px;
 }

@@ -5,7 +5,7 @@ import { Button, Layout, Steps, Typography } from 'antd';
 import { useRouter } from 'next/navigation';
 import type { ImageTextTaskDetail } from '@/app/api/studio/image-text/_shared/task-types';
 import { IMAGE_TEXT_PATH } from '@/components/AppLayout/constants';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import ControlPanel from './ControlPanel/ControlPanel';
 import { STUDIO_STEP_INDEX, STUDIO_STEPS } from './constants';
 import { useImageTextStudio } from './hooks/useImageTextStudio';
@@ -39,7 +39,7 @@ export default function ImageTextStudio({ task }: ImageTextStudioProps) {
           </Typography.Title>
         </div>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <div className={styles.stepsRow}>
         <Steps

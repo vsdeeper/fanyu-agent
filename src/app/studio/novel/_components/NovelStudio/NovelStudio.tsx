@@ -5,7 +5,7 @@ import { Button, Layout, Steps, Typography } from 'antd';
 import { useRouter } from 'next/navigation';
 import type { NovelTaskDetail } from '@/app/api/studio/novel/_shared/task-types';
 import { NOVEL_PATH } from '@/components/AppLayout/constants';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import ControlPanel from './ControlPanel';
 import ResultPanel from './ResultPanel';
 import { STUDIO_STEP_INDEX, STUDIO_STEPS } from './constants';
@@ -37,7 +37,7 @@ export default function NovelStudio({ task }: NovelStudioProps) {
           </Typography.Title>
         </div>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <div className={styles.stepsRow}>
         <Steps

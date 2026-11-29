@@ -36,7 +36,7 @@ import type {
   WorkflowViewport,
 } from '@/app/api/workflow/_shared/types';
 import { WORKFLOW_PATH } from '@/components/AppLayout/constants';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import { useThemeMode } from '@/components/theme/theme-context';
 import { apiGet, apiPut } from '@/lib/client/api-client';
 import { getUserLocation } from '@/lib/client/user-location';
@@ -552,7 +552,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         <Button type="primary" onClick={() => chooseSide('run')}>
           运行
         </Button>
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <div className={styles.body}>
         <NodePalette disabled={bound} onAdd={(kind) => addNode(kind)} />

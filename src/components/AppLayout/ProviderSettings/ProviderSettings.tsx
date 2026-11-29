@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react';
-import { DeleteOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import {
   App,
   Button,
   Col,
   Divider,
-  FloatButton,
   Form,
   Input,
   Modal,
@@ -45,6 +44,7 @@ import {
   SECTION_LOCAL_HINT,
   SECTION_PROVIDERS,
 } from './constants';
+import { AppSettingsContextProvider } from './context';
 import styles from './ProviderSettings.module.css';
 
 type FormValues = {
@@ -69,8 +69,12 @@ const PROVIDER_OPTIONS = PROVIDER_KINDS.map((kind) => ({
   label: providerSelectLabel(kind),
 }));
 
+type ProviderSettingsProps = {
+  children: ReactNode;
+};
+
 /** 全局应用配置：供应商和高德 Key 写入浏览器，本机目录写入 data/local-config.json。 */
-export default function ProviderSettings() {
+export default function ProviderSettings({ children }: ProviderSettingsProps) {
   const { message } = App.useApp();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -81,6 +85,10 @@ export default function ProviderSettings() {
   const setProviderConfigs = useChatSettingsStore((state) => state.setProviderConfigs);
   const setAmapWebKey = useChatSettingsStore((state) => state.setAmapWebKey);
   const watched = Form.useWatch('providerConfigs', form) ?? providerConfigs;
+  const openSettings = useCallback(() => {
+    setLoading(true);
+    setOpen(true);
+  }, []);
 
   useEffect(() => {
     hydrate();
@@ -112,17 +120,8 @@ export default function ProviderSettings() {
   }, [open, form]);
 
   return (
-    <>
-      <FloatButton
-        className={styles.trigger}
-        icon={<SettingOutlined />}
-        tooltip={PROVIDER_SETTINGS_TITLE}
-        aria-label={PROVIDER_SETTINGS_TITLE}
-        onClick={() => {
-          setLoading(true);
-          setOpen(true);
-        }}
-      />
+    <AppSettingsContextProvider value={openSettings}>
+      {children}
       <Modal
         title={PROVIDER_SETTINGS_TITLE}
         open={open}
@@ -310,6 +309,6 @@ export default function ProviderSettings() {
           </Form>
         </Spin>
       </Modal>
-    </>
+    </AppSettingsContextProvider>
   );
 }

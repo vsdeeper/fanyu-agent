@@ -15,7 +15,7 @@ paths:
   - `preference`：用户选择 `'light' | 'dark' | 'system'`
   - `setMode` / `toggle`：三态循环 light → dark → system → light
 - 主题 token：`src/lib/theme/` — `appTheme` / `darkTheme`（`cssVar.prefix: 'fanyu'`）
-- 切换按钮：`src/components/ModeSwitch/`（ChatShell 顶栏右侧）
+- 切换按钮：`src/components/ModeSwitch/`，由 `HeaderActions` 放在各页顶栏右侧，后面是应用配置
 
 ## 持久化与 SSR
 

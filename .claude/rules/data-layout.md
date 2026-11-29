@@ -20,7 +20,7 @@ paths:
 | 知识库          | 数据目录下 `knowledge/knowledge.db`（日志模式 DELETE）、`knowledge/assets/{entryId}/` | `./data/knowledge/`        |
 | 云盘同步对端    | `data/local-config.json` 的 `remoteDataDir`                                           | 这台电脑的云盘 `data` 目录 |
 
-- 数据目录、云盘备份只在右下角「应用配置 → 本机」，写入 `data/local-config.json`。数据目录被当前进程读过后要重启才换；知识库引擎同样在首次读取后锁定，改了要重启引擎
+- 数据目录、云盘备份只在顶栏模式按钮后面的「应用配置 → 本机」，写入 `data/local-config.json`。数据目录被当前进程读过后要重启才换；知识库引擎同样在首次读取后锁定，改了要重启引擎
 - `dataDir` 用相对路径（`./data`）。`remoteDataDir` 指向云盘里的 data 目录，推到云盘的 `local-config.json` 与这里相同
 - 供应商凭据和高德 Key 在「应用配置」，存在浏览器 `fanyu-app-settings`。对话设置在 `fanyu-chat-settings`。旧版若把凭据和高德 Key 写在对话键里，读取时拆到应用键。逆地理请求带上高德 Key，未填写则失败
 - `pnpm sync:data:push` 本地→云盘。应用库写成新的 `app-YYYYMMDD-HHmm.db`，知识库写成 `knowledge/knowledge-YYYYMMDD-HHmm.db`，目录与本地一致，不覆盖已有的库；推完每类只留最近 3 份，更早的自动删除。`pnpm sync:data:pull` 各取最新一份快照覆盖本地 `app.db`、`knowledge/knowledge.db`；没有快照时仍用云盘上的 `app.db`、`knowledge/knowledge.db`。chats / studio / knowledge 附件仍是目录镜像（镜像不碰 `knowledge.db` 和知识库快照），同步前也要关掉知识库引擎。pull 覆盖本地数据，云盘路径与推上去的配置一致

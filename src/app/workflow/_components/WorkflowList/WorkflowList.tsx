@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ReloadOutlined } from '@ant-design/icons';
 import { App, Button, Card, Empty, Form, Input, Layout, Modal, Table, Typography } from 'antd';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import type { WorkflowListItem } from '@/app/api/workflow/_shared/types';
 import { createWorkflowColumns } from './columns';
 import {
@@ -80,7 +80,7 @@ export default function WorkflowList() {
           {LIST_TITLE}
         </Typography.Title>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <Layout.Content className={styles.content}>
         <Card className={styles.searchCard} variant="borderless">

@@ -5,7 +5,7 @@ import { Button, Layout, Steps, Typography } from 'antd';
 import { useRouter } from 'next/navigation';
 import type { LongArticleTaskDetail } from '@/app/api/studio/long-article/_shared/task-types';
 import { LONG_ARTICLE_PATH } from '@/components/AppLayout/constants';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import CompletionPanel from './CompletionPanel';
 import ControlPanel from './ControlPanel';
 import ResultPanel from './ResultPanel';
@@ -38,7 +38,7 @@ export default function LongArticleStudio({ task }: LongArticleStudioProps) {
           </Typography.Title>
         </div>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <div className={styles.stepsRow}>
         <Steps

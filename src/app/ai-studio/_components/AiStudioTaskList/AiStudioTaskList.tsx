@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
 import { App, Button, Card, Empty, Form, Input, Layout, Modal, Table, Typography } from 'antd';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import { createTaskColumns } from './columns';
 import { BACK_LABEL, CREATE_LABEL, DELETE_TITLE, NAME_LABEL, NAME_PLACEHOLDER } from './constants';
 import { useAiStudioTaskList } from './hooks/useAiStudioTaskList';
@@ -75,7 +75,7 @@ export default function AiStudioTaskList({ studioId }: { studioId: string }) {
           {list.missing ? 'AI 工作室' : list.studioName || '任务'}
         </Typography.Title>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <Layout.Content className={styles.content}>
         {list.missing ? (

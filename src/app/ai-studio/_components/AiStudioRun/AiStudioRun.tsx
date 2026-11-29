@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Layout, Popconfirm, Spin, Typography } from 'antd';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import { getStartVariableLabel } from '@/app/api/workflow/_shared/variable-label';
 import {
   BACK_LABEL,
@@ -74,7 +74,7 @@ export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
           {detail?.name || '任务'}
         </Typography.Title>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       {run.loading ? (
         <div className={styles.loading}>

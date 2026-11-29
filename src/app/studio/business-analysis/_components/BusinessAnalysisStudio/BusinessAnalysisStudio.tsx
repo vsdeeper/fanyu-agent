@@ -6,7 +6,7 @@ import { App, Button, Form, Layout, Steps, Typography } from 'antd';
 import { useRouter } from 'next/navigation';
 import type { BusinessAnalysisTaskDetail } from '@/app/api/studio/business-analysis/_shared/task-types';
 import { BUSINESS_ANALYSIS_PATH } from '@/components/AppLayout/constants';
-import ModeSwitch from '@/components/ModeSwitch';
+import HeaderActions from '@/components/AppLayout/HeaderActions';
 import {
   revokeLocalUploadItemUrls,
   revokeReplacedLocalUploadItemUrls,
@@ -190,7 +190,7 @@ export default function BusinessAnalysisStudio({ task }: BusinessAnalysisStudioP
           </Typography.Title>
         </div>
         <div className={styles.headerSpacer} />
-        <ModeSwitch />
+        <HeaderActions />
       </Layout.Header>
       <div className={styles.stepsRow}>
         <Steps
