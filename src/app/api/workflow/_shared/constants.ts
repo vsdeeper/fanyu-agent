@@ -36,6 +36,9 @@ export const VARIABLE_KEY_INVALID_MESSAGE = '字母或下划线开头';
 
 export const VARIABLE_NAME_REQUIRED_MESSAGE = '请填写变量名';
 
+/** 新建开始变量的展示名。key 仍是技术标识，节点摘要和提示词占位用这个名字。 */
+export const DEFAULT_START_VARIABLE_NAME = '提示词';
+
 export const DUPLICATE_VARIABLE_KEY_MESSAGE = '变量 Key 不能重复';
 
 export const CONDITION_OPERATORS: readonly ConditionOperator[] = [
@@ -55,7 +58,7 @@ export const GRAPH_NAME_TOO_LONG_MESSAGE = '名称不能超过 40 个字';
 export const END_NOT_REACHED_MESSAGE = '流程没有到达结束节点';
 export const RUN_STUCK_MESSAGE = '流程无法继续执行';
 export const EMPTY_USER_PROMPT_MESSAGE = '请填写用户提示词';
-export const EMPTY_SPEECH_TEXT_MESSAGE = '请填写待合成文本';
+export const EMPTY_SPEECH_TEXT_MESSAGE = '请填写朗读文字';
 export const EMPTY_VOICE_MESSAGE = '请选择音色';
 export const EMPTY_MODEL_MESSAGE = '请填写模型';
 export const EMPTY_OUTPUT_NAME_MESSAGE = '请填写输出名';

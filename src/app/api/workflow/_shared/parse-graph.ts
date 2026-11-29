@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { SPEECH_MODELS } from '@/app/api/voices/_shared/constants';
+import {
+  SPEECH_MODELS,
+  SPEECH_RATE_MAX,
+  SPEECH_RATE_MIN,
+  SPEECH_VOLUME_MAX,
+  SPEECH_VOLUME_MIN,
+} from '@/app/api/voices/_shared/constants';
 import { SPEECH_PROVIDER_IDS } from '@/app/api/voices/_shared/types';
 import {
   ELSE_HANDLE,
@@ -100,8 +106,8 @@ const voiceReadSchema = z
     modelId: z.string().trim().min(1).max(200),
     voiceId: z.string().trim().max(200),
     userPrompt: z.string().max(20_000),
-    rate: z.number().min(0.5).max(2),
-    volume: z.number().int().min(0).max(100),
+    rate: z.number().min(SPEECH_RATE_MIN).max(SPEECH_RATE_MAX),
+    volume: z.number().int().min(SPEECH_VOLUME_MIN).max(SPEECH_VOLUME_MAX),
   })
   .superRefine((data, ctx) => {
     const known = SPEECH_MODELS[data.provider].some((model) => model.id === data.modelId);

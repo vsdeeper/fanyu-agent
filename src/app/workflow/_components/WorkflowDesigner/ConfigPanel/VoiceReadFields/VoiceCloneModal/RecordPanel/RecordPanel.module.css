@@ -1,0 +1,95 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.device {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--fanyu-color-primary, #1677ff);
+  font-size: 13px;
+}
+
+.card,
+.recordCard {
+  border: 1px solid var(--fanyu-color-border-secondary, #f0f0f0);
+  border-radius: 12px;
+  background: var(--fanyu-color-fill-quaternary, rgba(0, 0, 0, 0.02));
+}
+
+.card {
+  padding: 16px;
+}
+
+.cardHeader {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--fanyu-color-border-secondary, #f0f0f0);
+}
+
+.cardTitle {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+}
+
+.nextScript {
+  height: auto;
+  padding: 0;
+}
+
+.script {
+  margin: 0;
+  line-height: 1.8;
+}
+
+.recordCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  padding: 28px 16px;
+}
+
+.recordButton,
+.recordButtonActive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border: none;
+  border-radius: 50%;
+  background: var(--fanyu-color-primary, #1677ff);
+  color: #fff;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px var(--fanyu-color-primary-bg, rgba(22, 119, 255, 0.35));
+}
+
+.recordButton:disabled,
+.recordButtonActive:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.recordButtonActive {
+  box-shadow: 0 0 0 8px var(--fanyu-color-primary-bg, rgba(22, 119, 255, 0.2));
+}
+
+.recordTitle {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.recordHint {
+  color: var(--fanyu-color-text-tertiary, #bfbfbf);
+  font-size: 12px;
+}

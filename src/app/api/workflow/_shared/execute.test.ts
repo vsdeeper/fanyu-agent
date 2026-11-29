@@ -138,6 +138,10 @@ describe('parseWorkflowGraph', () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.graph.direction).toBeUndefined();
+    const start = parsed.graph.nodes.find((node) => node.data.kind === 'start');
+    expect(start?.data.kind === 'start' ? start.data.variables : []).toEqual([
+      { key: 'input', name: '提示词', required: true },
+    ]);
   });
 
   it('接受排布方向，缺省保持横向', () => {

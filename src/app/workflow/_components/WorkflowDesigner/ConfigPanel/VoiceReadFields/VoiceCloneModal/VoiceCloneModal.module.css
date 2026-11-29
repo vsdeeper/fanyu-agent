@@ -1,38 +1,49 @@
-.script {
-  margin: 0 0 12px;
-  line-height: 1.7;
+.header {
+  padding-bottom: 0;
+}
+
+.title {
+  width: 100%;
+}
+
+.tabs {
+  display: flex;
+  padding-right: 24px;
+}
+
+.tab,
+.tabActive {
+  display: inline-flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 12px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--fanyu-color-text, #141414);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.tabActive {
+  border-bottom-color: var(--fanyu-color-primary, #1677ff);
+  color: var(--fanyu-color-primary, #1677ff);
+}
+
+.body {
+  padding-top: 16px;
+}
+
+.audio {
+  width: 100%;
+  margin-top: 16px;
 }
 
 .hint {
-  margin: 12px 0;
+  margin: 12px 0 0;
   color: var(--fanyu-color-text-secondary, #8c8c8c);
   font-size: 12px;
   line-height: 1.6;
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.empty {
-  margin: 0;
-  color: var(--fanyu-color-text-secondary, #8c8c8c);
-}
-
-.row {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-}
-
-.name,
-.lockedName {
-  flex: 1;
-  min-width: 0;
-}
-
-.lockedName :global(input) {
-  pointer-events: none;
 }

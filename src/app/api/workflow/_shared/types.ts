@@ -88,9 +88,9 @@ export type VoiceReadNodeData = {
   /** 全局音色库里的供应商音色 ID。空字符串表示还没选。 */
   voiceId: string;
   userPrompt: string;
-  /** 语速，0.5 到 2。 */
+  /** 语速。范围见 SPEECH_RATE_MIN、SPEECH_RATE_MAX。 */
   rate: number;
-  /** 音量，0 到 100。 */
+  /** 音量。范围见 SPEECH_VOLUME_MIN、SPEECH_VOLUME_MAX。 */
   volume: number;
 };
 

@@ -1,5 +1,5 @@
 ---
-description: 页面表单用 antd Form；输入框占位默认请输入；选择框占位默认请选择；多行输入默认可拖动高度；字段说明用标签旁的问号
+description: 页面表单用 antd Form；输入框占位默认请输入；选择框占位默认请选择；多行输入默认可拖动高度；数字输入撑满一行；字段说明用标签旁的问号
 alwaysApply: false
 paths:
   - 'src/**/*.tsx'
@@ -67,6 +67,16 @@ const [form] = Form.useForm<FormValues>();
 ```
 
 外层已经撑满高度时，仍保留 `resize: vertical`。参照 `AiStudioRun`。
+
+# 数字输入
+
+表单里的 `InputNumber` 撑满所在列。antd 默认宽度是 90px，运行时写在组件 class 上，行内宽度才能压过它。
+
+```tsx
+<InputNumber style={{ width: '100%' }} min={0} max={100} />
+```
+
+不要只在 CSS Module 里写 `width: 100%`，注入样式会盖掉它。一行里并排多个数字框时，撑满各自分到的那一列，不要缩回 90px。
 
 # 字段说明
 

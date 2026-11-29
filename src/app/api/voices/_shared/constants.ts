@@ -11,9 +11,12 @@ export const DEFAULT_SPEECH_PROVIDER: SpeechProviderId = 'bailian';
 
 export const DEFAULT_SPEECH_MODEL_ID = BAILIAN_SPEECH_MODEL_ID;
 
-/** 克隆时对着读的固定文稿，大约十几秒。 */
-export const CLONE_SCRIPT =
-  '你好，我现在用平时说话的声音读这一段。请保持自然语速，把每个字说清楚。周围尽量安静，不要播放音乐，也不要有别人说话。读完这段，就可以用这个声音来说新的内容。';
+/** 克隆时对着读的示范文稿，大约十几秒。录制页可以换下一段。 */
+export const CLONE_SCRIPTS = [
+  '你好，我现在用平时说话的声音读这一段。请保持自然语速，把每个字说清楚。周围尽量安静，不要播放音乐，也不要有别人说话。读完这段，就可以用这个声音来说新的内容。',
+  '欢迎体验声音克隆。请用平稳的语气把这句话读完，吐字清楚，不要刻意压低或抬高声音。读的时候看着文稿，中间可以自然换气，保持和日常说话一样的语调。',
+  '这段话用来采集你的声音。请在安静的房间里朗读，语速和日常聊天一样。每个字都说完整，不要漏字，也不要加口头语。读完就可以用这个声音来说新的内容。',
+] as const;
 
 /** 试听时合成的短句。 */
 export const PREVIEW_TEXT = '今天天气很好，适合用这个声音读一段话。';
@@ -27,6 +30,16 @@ export const SAMPLE_MAX_SECONDS = 60;
 export const DEFAULT_SPEECH_RATE = 1;
 
 export const DEFAULT_SPEECH_VOLUME = 50;
+
+/** 语速下限、上限。表单、写回节点和保存校验共用。 */
+export const SPEECH_RATE_MIN = 0.5;
+
+export const SPEECH_RATE_MAX = 2;
+
+/** 音量下限、上限。表单、写回节点和保存校验共用。 */
+export const SPEECH_VOLUME_MIN = 0;
+
+export const SPEECH_VOLUME_MAX = 100;
 
 export const VOICE_IN_USE_MESSAGE = '该音色已被工作流使用，不能修改';
 

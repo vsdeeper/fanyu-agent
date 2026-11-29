@@ -1,5 +1,6 @@
 import { DeleteOutlined } from '@ant-design/icons';
 import { Button, Card, Input, Popconfirm, Switch } from 'antd';
+import { DEFAULT_START_VARIABLE_NAME } from '@/app/api/workflow/_shared/constants';
 import type { StartVariable } from '@/app/api/workflow/_shared/types';
 import {
   ADD_VARIABLE_LABEL,
@@ -103,7 +104,7 @@ export default function StartVariableList({ id, value, onChange }: StartVariable
         disabled={items.length >= START_VARIABLE_MAX}
         onClick={() => {
           const key = nextVariableKey(items);
-          onChange?.([...items, { key, name: key, required: false }]);
+          onChange?.([...items, { key, name: DEFAULT_START_VARIABLE_NAME, required: false }]);
         }}
       >
         {ADD_VARIABLE_LABEL}

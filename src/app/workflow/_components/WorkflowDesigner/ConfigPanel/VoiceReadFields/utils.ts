@@ -1,4 +1,10 @@
-import { SPEECH_MODELS } from '@/app/api/voices/_shared/constants';
+import {
+  SPEECH_MODELS,
+  SPEECH_RATE_MAX,
+  SPEECH_RATE_MIN,
+  SPEECH_VOLUME_MAX,
+  SPEECH_VOLUME_MIN,
+} from '@/app/api/voices/_shared/constants';
 import type { SpeechProviderId } from '@/app/api/voices/_shared/types';
 import type { VoiceReadNodeData } from '@/app/api/workflow/_shared/types';
 
@@ -41,8 +47,8 @@ export function fromVoiceReadForm(
     modelId,
     voiceId: values.voiceId,
     userPrompt: values.userPrompt,
-    rate: clamp(values.rate, 0.5, 2, current.rate),
-    volume: clamp(Math.round(values.volume), 0, 100, current.volume),
+    rate: clamp(values.rate, SPEECH_RATE_MIN, SPEECH_RATE_MAX, current.rate),
+    volume: clamp(Math.round(values.volume), SPEECH_VOLUME_MIN, SPEECH_VOLUME_MAX, current.volume),
   };
 }
 

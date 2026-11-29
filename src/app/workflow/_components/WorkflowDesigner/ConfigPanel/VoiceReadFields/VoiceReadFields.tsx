@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Form, Input, InputNumber, Select } from 'antd';
+import { Form, Input, Select } from 'antd';
 import { SPEECH_MODELS } from '@/app/api/voices/_shared/constants';
 import { SPEECH_PROVIDER_IDS, type SpeechVoice } from '@/app/api/voices/_shared/types';
 import {
@@ -12,9 +12,11 @@ import { useChatSettingsStore } from '@/stores/chat-settings';
 import type { UpstreamOption } from '../../utils';
 import PromptEditor from '../PromptEditor/PromptEditor';
 import { useVoices } from './hooks/useVoices';
+import ReadSettings from './ReadSettings/ReadSettings';
 import { fromVoiceReadForm, toVoiceReadForm, type VoiceReadFormValues } from './utils';
 import VoiceCloneModal from './VoiceCloneModal/VoiceCloneModal';
-import styles from './VoiceReadFields.module.css';
+import VoiceManageModal from './VoiceManageModal/VoiceManageModal';
+import VoiceSelect from './VoiceSelect/VoiceSelect';
 
 type VoiceReadFieldsProps = {
   data: VoiceReadNodeData;
@@ -26,7 +28,7 @@ type VoiceReadFieldsProps = {
   draftVoiceIds: readonly string[];
 };
 
-/** 声音朗读：选供应商、音色和待合成文本。克隆从音色框后面打开。 */
+/** 声音朗读：选供应商、音色和朗读文字。克隆和管理都在音色框后面。 */
 export default function VoiceReadFields({
   data,
   upstream,
@@ -35,7 +37,8 @@ export default function VoiceReadFields({
   draftVoiceIds,
 }: VoiceReadFieldsProps) {
   const [form] = Form.useForm<VoiceReadFormValues>();
-  const [open, setOpen] = useState(false);
+  const [cloneOpen, setCloneOpen] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
   const providerConfigs = useChatSettingsStore((state) => state.providerConfigs);
   const hydrate = useChatSettingsStore((state) => state.hydrate);
   const voices = useVoices({ providerConfigs, draftVoiceIds });
@@ -63,7 +66,7 @@ export default function VoiceReadFields({
     onChange(fromVoiceReadForm(values, data));
   };
 
-  const selectVoice = (voice: SpeechVoice) => {
+  const applyVoice = (voice: SpeechVoice) => {
     const next = fromVoiceReadForm(
       {
         ...toVoiceReadForm(data),
@@ -75,7 +78,6 @@ export default function VoiceReadFields({
     );
     form.setFieldsValue(toVoiceReadForm(next));
     onChange(next);
-    setOpen(false);
   };
 
   return (
@@ -109,46 +111,47 @@ export default function VoiceReadFields({
             options={models.map((model) => ({ value: model.id, label: model.label }))}
           />
         </Form.Item>
-        <div className={styles.voiceRow}>
-          <Form.Item
-            className={styles.grow}
-            name="voiceId"
-            label="音色"
-            rules={[{ required: true, whitespace: true, message: EMPTY_VOICE_MESSAGE }]}
-          >
-            <Select
-              options={selectOptions}
-              placeholder="请选择音色"
-              popupMatchSelectWidth={false}
-            />
-          </Form.Item>
-          <Button className={styles.clone} onClick={() => setOpen(true)}>
-            声音克隆
-          </Button>
-        </div>
+        <Form.Item
+          name="voiceId"
+          label="音色"
+          rules={[{ required: true, whitespace: true, message: EMPTY_VOICE_MESSAGE }]}
+        >
+          <VoiceSelect
+            options={selectOptions}
+            onClone={() => setCloneOpen(true)}
+            onManage={() => setManageOpen(true)}
+          />
+        </Form.Item>
         <Form.Item
           name="userPrompt"
-          label="待合成文本"
+          label="朗读文字"
           rules={[{ required: true, whitespace: true, message: EMPTY_SPEECH_TEXT_MESSAGE }]}
         >
           <PromptEditor options={upstream} insertVariable minRows={4} maxRows={10} />
         </Form.Item>
-        <Form.Item name="rate" label="语速">
-          <InputNumber min={0.5} max={2} step={0.1} />
-        </Form.Item>
-        <Form.Item name="volume" label="音量">
-          <InputNumber min={0} max={100} step={1} precision={0} />
-        </Form.Item>
+        <ReadSettings
+          rate={data.rate}
+          volume={data.volume}
+          onChange={({ rate, volume }) => {
+            onChange(fromVoiceReadForm({ ...toVoiceReadForm(data), rate, volume }, data));
+          }}
+        />
       </Form>
       <VoiceCloneModal
-        open={open}
+        open={cloneOpen}
+        onClose={() => setCloneOpen(false)}
+        onCreate={async (audio) => {
+          const created = await voices.create(data.provider, data.modelId, audio);
+          applyVoice(created);
+          return created;
+        }}
+      />
+      <VoiceManageModal
+        open={manageOpen}
         provider={data.provider}
         modelId={data.modelId}
         voices={voices.voices}
-        onClose={() => setOpen(false)}
-        onCreate={async (audio) => {
-          await voices.create(data.provider, data.modelId, audio);
-        }}
+        onClose={() => setManageOpen(false)}
         onRename={async (id, name) => {
           await voices.rename(id, name);
         }}
@@ -158,7 +161,10 @@ export default function VoiceReadFields({
           const updated = await voices.preview(voice.id);
           return updated.previewUrl;
         }}
-        onSelect={selectVoice}
+        onSelect={(voice) => {
+          applyVoice(voice);
+          setManageOpen(false);
+        }}
       />
     </>
   );

@@ -15,7 +15,7 @@ import { armNodeDelete, subscribeNodeDeleteConfirm } from '../node-delete';
 import { useRunCanvas } from '../run-canvas-context';
 import type { FlowNode } from '../utils';
 import styles from './WorkflowNode.module.css';
-import { branchHandleStyle, endOutputNames } from './utils';
+import { branchHandleStyle, endOutputNames, voiceReadModelName } from './utils';
 
 const PHASE_CLASS = {
   running: styles.running,
@@ -88,6 +88,9 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
       <div className={styles.title}>{data.title}</div>
       {data.kind === 'llm' ? (
         <div className={styles.meta}>{data.modelId.trim() || '未填写模型'}</div>
+      ) : null}
+      {data.kind === 'voiceRead' ? (
+        <div className={styles.meta}>{voiceReadModelName(data.provider, data.modelId)}</div>
       ) : null}
       {data.kind === 'confirm' ? (
         <div className={styles.meta}>{data.mode === 'choice' ? '选择' : '全文'}</div>

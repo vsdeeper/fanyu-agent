@@ -1,0 +1,26 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--fanyu-color-text-secondary, #8c8c8c);
+}
+
+.row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.name,
+.lockedName {
+  flex: 1;
+  min-width: 0;
+}
+
+.lockedName :global(input) {
+  pointer-events: none;
+}
