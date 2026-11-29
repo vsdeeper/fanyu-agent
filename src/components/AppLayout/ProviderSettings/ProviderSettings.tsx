@@ -26,6 +26,8 @@ import {
   AMAP_WEB_KEY_FIELD,
   API_KEY_FIELD,
   BASE_URL_FIELD,
+  BAILIAN_BASE_URL_HINT,
+  BAILIAN_BASE_URL_PLACEHOLDER,
   CAPABILITY_TAG_LABEL,
   DATA_DIR_EXTRA,
   DATA_DIR_FIELD,
@@ -217,13 +219,20 @@ export default function ProviderSettings({ children }: ProviderSettingsProps) {
                                     {...restField}
                                     name={[name, 'baseUrl']}
                                     label={BASE_URL_FIELD}
+                                    tooltip={
+                                      currentProvider === 'bailian'
+                                        ? BAILIAN_BASE_URL_HINT
+                                        : undefined
+                                    }
                                     rules={[{ required: true, message: '请填写 Base URL' }]}
                                   >
                                     <Input
                                       placeholder={
-                                        currentProvider === 'apiyi'
-                                          ? 'https://api.apiyi.com/v1'
-                                          : undefined
+                                        currentProvider === 'bailian'
+                                          ? BAILIAN_BASE_URL_PLACEHOLDER
+                                          : currentProvider === 'apiyi'
+                                            ? 'https://api.apiyi.com/v1'
+                                            : undefined
                                       }
                                     />
                                   </Form.Item>

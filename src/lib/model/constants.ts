@@ -13,7 +13,14 @@ import type {
 
 export { DEFAULT_IMAGE_QUALITY, DEFAULT_IMAGE_SIZE, IMAGE_QUALITY_VALUES, IMAGE_SIZE_VALUES };
 
-export const PROVIDER_KINDS: ProviderKind[] = ['deepseek', 'ark', 'zhipu', 'laozhang', 'apiyi'];
+export const PROVIDER_KINDS: ProviderKind[] = [
+  'deepseek',
+  'ark',
+  'zhipu',
+  'laozhang',
+  'apiyi',
+  'bailian',
+];
 
 export const PROVIDER_LABELS: Record<ProviderKind, string> = {
   deepseek: 'DeepSeek',
@@ -21,6 +28,7 @@ export const PROVIDER_LABELS: Record<ProviderKind, string> = {
   zhipu: '智谱',
   laozhang: '老张',
   apiyi: 'API易',
+  bailian: '阿里百炼',
 };
 
 /** 各供应商已接入能力（非用户勾选） */
@@ -30,6 +38,7 @@ export const PROVIDER_CAPABILITIES: Record<ProviderKind, readonly ProviderCapabi
   zhipu: ['chat'],
   laozhang: ['generate', 'edit'],
   apiyi: ['generate', 'edit'],
+  bailian: ['speech'],
 };
 
 export const CHAT_PROVIDER_IDS = ['deepseek', 'ark', 'zhipu'] as const;

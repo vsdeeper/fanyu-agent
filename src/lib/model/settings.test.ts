@@ -44,6 +44,14 @@ describe('filterProvidersByCapability', () => {
     ]);
   });
 
+  it('百炼只有语音能力，不进入对话和生图', () => {
+    const bailian = credential('bailian', 'k', 'https://ws.cn-beijing.maas.aliyuncs.com');
+    const deepseek = credential('deepseek', 'a', 'https://a.example');
+    expect(filterProvidersByCapability([bailian, deepseek], 'chat')).toEqual([deepseek]);
+    expect(filterProvidersByCapability([bailian], 'generate')).toEqual([]);
+    expect(filterProvidersByCapability([bailian], 'speech')).toEqual([bailian]);
+  });
+
   it('空列表得到空列表', () => {
     expect(filterProvidersByCapability([], 'edit')).toEqual([]);
   });
@@ -71,6 +79,27 @@ describe('parseProviderConfigs', () => {
     expect(
       parseProviderConfigs([{ provider: 'openai', apiKey: 'k', baseUrl: 'https://x.example' }]),
     ).toEqual({ ok: false, message: '未知供应商' });
+  });
+
+  it('接受百炼凭据', () => {
+    expect(
+      parseProviderConfigs([
+        {
+          provider: 'bailian',
+          apiKey: ' sk-bailian ',
+          baseUrl: ' https://ws.cn-beijing.maas.aliyuncs.com ',
+        },
+      ]),
+    ).toEqual({
+      ok: true,
+      providerConfigs: [
+        {
+          provider: 'bailian',
+          apiKey: 'sk-bailian',
+          baseUrl: 'https://ws.cn-beijing.maas.aliyuncs.com',
+        },
+      ],
+    });
   });
 
   it('密钥或 Base URL 为空时失败', () => {

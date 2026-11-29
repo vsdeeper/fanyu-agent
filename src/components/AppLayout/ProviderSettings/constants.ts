@@ -1,3 +1,5 @@
+import type { ProviderCapability } from '@/lib/model/types';
+
 export const PROVIDER_SETTINGS_TITLE = '应用配置';
 export const SECTION_PROVIDERS = '供应商';
 export const SECTION_AMAP = '高德';
@@ -17,11 +19,16 @@ export const REMOTE_DATA_DIR_EXTRA =
 export const AMAP_WEB_KEY_FIELD = '高德 Web 服务 Key';
 export const AMAP_WEB_KEY_EXTRA = '控制台创建应用时，服务平台选「Web服务」';
 
-export const CAPABILITY_TAG_LABEL: Record<'chat' | 'generate' | 'edit', string> = {
+export const CAPABILITY_TAG_LABEL: Record<ProviderCapability, string> = {
   chat: '对话',
   generate: '生图',
   edit: '改图',
+  speech: '语音',
 };
+
+/** 百炼凭据只存业务空间域名，不拼语音合成路径。 */
+export const BAILIAN_BASE_URL_PLACEHOLDER = 'https://{WorkspaceId}.cn-beijing.maas.aliyuncs.com';
+export const BAILIAN_BASE_URL_HINT = '换成自己的业务空间 ID。API Key 须与该地域一致。';
 
 export const SAVE_OK = '应用配置已保存';
 export const SAVE_RESTART = '已保存。数据目录要重启应用后才会换过去';

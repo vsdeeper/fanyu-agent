@@ -2,8 +2,8 @@ import type { ImageQualityValue, ImageSizeValue } from '@/lib/model/image-values
 
 export type { ImageQualityValue, ImageSizeValue };
 
-export type ProviderKind = 'deepseek' | 'ark' | 'zhipu' | 'laozhang' | 'apiyi';
-export type ProviderCapability = 'chat' | 'generate' | 'edit';
+export type ProviderKind = 'deepseek' | 'ark' | 'zhipu' | 'laozhang' | 'apiyi' | 'bailian';
+export type ProviderCapability = 'chat' | 'generate' | 'edit' | 'speech';
 export type ChatProviderId = 'deepseek' | 'ark' | 'zhipu';
 /** 可出现在生图/改图设置里的供应商 */
 export type ImageSettingsProvider = 'laozhang' | 'ark' | 'apiyi';
