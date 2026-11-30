@@ -357,6 +357,9 @@ Button/
 - [theme.md](agent-rules/theme.md)
 - [api-response.md](agent-rules/api-response.md)
 - [modal-actions.md](agent-rules/modal-actions.md)
+- [antd-modal.md](agent-rules/antd-modal.md)
+- [antd-table.md](agent-rules/antd-table.md)
+- [antd-select.md](agent-rules/antd-select.md)
 - [antd-form.md](agent-rules/antd-form.md)
 - [antd-app-hooks.md](agent-rules/antd-app-hooks.md)
 
