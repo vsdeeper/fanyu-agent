@@ -93,7 +93,7 @@ export default function VoiceCloneModal({ open, onClose, onCreate }: VoiceCloneM
       width={640}
       destroyOnHidden
       closable={!creating}
-      maskClosable={!creating}
+      mask={{ closable: !creating }}
       keyboard={!creating}
       onCancel={close}
       footer={

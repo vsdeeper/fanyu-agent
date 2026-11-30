@@ -6,29 +6,45 @@ import type { ProviderCredential } from '@/lib/model/types';
 type UseVoicesArgs = {
   providerConfigs: readonly ProviderCredential[];
   draftVoiceIds: readonly string[];
+  /** 当前正在编辑的工作流。草稿里的音色算进它的名称。 */
+  workflowId: string;
+  /** 工作流保存成功后递增。草稿 id 不变时也要重算引用了哪些工作流。 */
+  usageRevision?: number;
 };
+
+/** 列表要同时带上未保存的选择和当前工作流，工作流列才能对上画布。 */
+function voiceListQuery(draft: string, workflowId: string): string {
+  const params = new URLSearchParams();
+  if (draft) params.set('draft', draft);
+  if (workflowId) params.set('workflow', workflowId);
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
 
 /**
  * 全局音色库。列表、复刻、改名、删除和试听都走这里。
- * draftVoiceIds 让当前画布上还没保存的选择也显示为使用中。
+ * draftVoiceIds 让当前画布上还没保存的选择也出现在工作流列。
  */
-export function useVoices({ providerConfigs, draftVoiceIds }: UseVoicesArgs) {
+export function useVoices({
+  providerConfigs,
+  draftVoiceIds,
+  workflowId,
+  usageRevision = 0,
+}: UseVoicesArgs) {
   const [voices, setVoices] = useState<SpeechVoice[]>([]);
   const draft = draftVoiceIds.join(',');
 
   const reload = useCallback(async () => {
-    const query = draft ? `?draft=${encodeURIComponent(draft)}` : '';
-    const rows = await apiGet<SpeechVoice[]>(`/api/voices${query}`);
+    const rows = await apiGet<SpeechVoice[]>(`/api/voices${voiceListQuery(draft, workflowId)}`);
     setVoices(rows);
     return rows;
-  }, [draft]);
+  }, [draft, workflowId]);
 
   useEffect(() => {
     let cancelled = false;
     const run = async () => {
       try {
-        const query = draft ? `?draft=${encodeURIComponent(draft)}` : '';
-        const rows = await apiGet<SpeechVoice[]>(`/api/voices${query}`);
+        const rows = await apiGet<SpeechVoice[]>(`/api/voices${voiceListQuery(draft, workflowId)}`);
         if (!cancelled) setVoices(rows);
       } catch {
         // 请求层已经提示
@@ -38,7 +54,7 @@ export function useVoices({ providerConfigs, draftVoiceIds }: UseVoicesArgs) {
     return () => {
       cancelled = true;
     };
-  }, [draft]);
+  }, [draft, usageRevision, workflowId]);
 
   const create = useCallback(
     async (provider: SpeechProviderId, modelId: string, audio: string) => {
@@ -54,28 +70,22 @@ export function useVoices({ providerConfigs, draftVoiceIds }: UseVoicesArgs) {
     [providerConfigs, reload],
   );
 
-  const rename = useCallback(
-    async (id: string, name: string) => {
-      const updated = await apiPatch<SpeechVoice>(`/api/voices/${id}`, {
-        name,
-        draftVoiceIds,
-      });
-      setVoices((current) => current.map((voice) => (voice.id === id ? updated : voice)));
-      return updated;
-    },
-    [draftVoiceIds],
-  );
+  const rename = useCallback(async (id: string, name: string) => {
+    const updated = await apiPatch<SpeechVoice>(`/api/voices/${id}`, { name });
+    setVoices((current) => current.map((voice) => (voice.id === id ? updated : voice)));
+    return updated;
+  }, []);
 
   const remove = useCallback(
     async (id: string) => {
       await apiRequest<{ id: string }>(`/api/voices/${id}`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ providerConfigs, draftVoiceIds }),
+        body: JSON.stringify({ providerConfigs }),
       });
       setVoices((current) => current.filter((voice) => voice.id !== id));
     },
-    [draftVoiceIds, providerConfigs],
+    [providerConfigs],
   );
 
   const preview = useCallback(

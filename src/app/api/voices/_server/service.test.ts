@@ -36,7 +36,6 @@ import {
   previewSpeechVoice,
   removeSpeechVoice,
   renameSpeechVoice,
-  VoiceInUseError,
   VoiceNameConflictError,
   VoiceRequestError,
   type SpeechGateway,
@@ -80,17 +79,17 @@ function gateway(): SpeechGateway & { create: number; delete: number; synth: num
   };
 }
 
-function saveWorkflow(voiceId: string): void {
+function saveWorkflow(id: string, name: string, voiceIds: readonly string[]): void {
   sqlite()
     .prepare(
       `INSERT INTO workflows (id, name, graph, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?)`,
     )
     .run(
-      `wf-${voiceId}`,
-      `流程-${voiceId}`,
+      id,
+      name,
       JSON.stringify({
-        nodes: [{ data: { kind: 'voiceRead', voiceId } }],
+        nodes: voiceIds.map((voiceId) => ({ data: { kind: 'voiceRead', voiceId } })),
       }),
       '2020-01-01T00:00:00.000Z',
       '2020-01-01T00:00:00.000Z',
@@ -158,7 +157,7 @@ describe('speech voices', () => {
     expect(() => renameSpeechVoice(other.id, '音色1')).toThrow(VoiceNameConflictError);
   });
 
-  it('被工作流使用时不能改名也不能删除，且不请求供应商', async () => {
+  it('被工作流引用时仍可改名和删除，列表带上工作流名称', async () => {
     const speech = gateway();
     const created = await createSpeechVoice(
       {
@@ -169,17 +168,19 @@ describe('speech voices', () => {
       },
       speech,
     );
-    saveWorkflow(created.voiceId);
-    expect(listVoices().find((voice) => voice.id === created.id)?.used).toBe(true);
-    expect(() => renameSpeechVoice(created.id, '新名字')).toThrow(VoiceInUseError);
-    await expect(removeSpeechVoice(created.id, configs, [], speech)).rejects.toThrow(
-      VoiceInUseError,
-    );
-    expect(speech.delete).toBe(0);
-    expect(listVoices()).toHaveLength(1);
+    saveWorkflow('wf-a', '声音克隆', [created.voiceId, created.voiceId]);
+    saveWorkflow('wf-b', '另一条', [created.voiceId]);
+    expect(listVoices().find((voice) => voice.id === created.id)?.workflows).toEqual([
+      { id: 'wf-a', name: '声音克隆' },
+      { id: 'wf-b', name: '另一条' },
+    ]);
+    expect(renameSpeechVoice(created.id, '新名字').name).toBe('新名字');
+    await removeSpeechVoice(created.id, configs, speech);
+    expect(speech.delete).toBe(1);
+    expect(listVoices()).toEqual([]);
   });
 
-  it('当前画布选中但未保存时同样算使用中', async () => {
+  it('当前画布选中但未保存时，算进当前工作流', async () => {
     const speech = gateway();
     const created = await createSpeechVoice(
       {
@@ -190,10 +191,14 @@ describe('speech voices', () => {
       },
       speech,
     );
-    expect(listVoices([created.voiceId])[0]?.used).toBe(true);
-    expect(() => renameSpeechVoice(created.id, '新名字', [created.voiceId])).toThrow(
-      VoiceInUseError,
-    );
+    saveWorkflow('wf-current', '声音克隆', []);
+    expect(listVoices([created.voiceId], 'wf-current')[0]?.workflows).toEqual([
+      { id: 'wf-current', name: '声音克隆' },
+    ]);
+    saveWorkflow('wf-saved', '已保存', [created.voiceId]);
+    expect(listVoices([created.voiceId], 'wf-saved')[0]?.workflows).toEqual([
+      { id: 'wf-saved', name: '已保存' },
+    ]);
   });
 
   it('未使用可以删除，并会请求供应商', async () => {
@@ -207,7 +212,7 @@ describe('speech voices', () => {
       },
       speech,
     );
-    await removeSpeechVoice(created.id, configs, [], speech);
+    await removeSpeechVoice(created.id, configs, speech);
     expect(speech.delete).toBe(1);
     expect(listVoices()).toEqual([]);
   });

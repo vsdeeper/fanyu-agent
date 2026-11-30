@@ -1,0 +1,19 @@
+.row {
+  position: relative;
+}
+
+.value {
+  padding: var(--fanyu-padding-xxs, 4px) var(--fanyu-padding-sm, 12px);
+  padding-inline-end: 24px;
+  border-width: var(--fanyu-line-width, 1px);
+  border-style: var(--fanyu-line-type, solid);
+  border-color: transparent;
+  border-radius: var(--fanyu-border-radius-sm, 4px);
+  cursor: pointer;
+  transition: all var(--fanyu-motion-duration-fast, 0.1s)
+    var(--fanyu-motion-ease-in-out, cubic-bezier(0.645, 0.045, 0.355, 1));
+}
+
+.row:hover .value {
+  border-color: var(--fanyu-color-border, #d9d9d9);
+}

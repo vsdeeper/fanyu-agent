@@ -3,13 +3,15 @@ import 'server-only';
 import { parseProviderConfigs } from '@/lib/model/settings';
 import { ApiErrorCode, jsonFail, jsonOk } from '@/lib/server/api-response';
 import { voiceErrorResponse } from './http';
-import { createVoiceSchema, parseDraftQuery } from './parse-request';
+import { createVoiceSchema, parseDraftQuery, parseWorkflowQuery } from './parse-request';
 import { createSpeechVoice, listVoices } from './service';
 
-/** 音色列表。不接收工作流 id。 */
+/** 音色列表。workflow 是当前正在编辑的工作流，它画布上还没保存的选择也算进去。 */
 export function handleListVoices(req: Request): Response {
-  const draft = parseDraftQuery(new URL(req.url).searchParams.get('draft'));
-  return jsonOk(listVoices(draft));
+  const url = new URL(req.url);
+  const draft = parseDraftQuery(url.searchParams.get('draft'));
+  const workflowId = parseWorkflowQuery(url.searchParams.get('workflow'));
+  return jsonOk(listVoices(draft, workflowId));
 }
 
 /** 用参考音频复刻一条音色，名称由服务端分配。 */

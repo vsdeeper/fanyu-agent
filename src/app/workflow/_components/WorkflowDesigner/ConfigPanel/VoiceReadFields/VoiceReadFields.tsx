@@ -26,6 +26,10 @@ type VoiceReadFieldsProps = {
   errorToken: number;
   /** 当前画布上已选中、可能还没保存的音色。 */
   draftVoiceIds: readonly string[];
+  /** 当前正在编辑的工作流。 */
+  workflowId: string;
+  /** 工作流保存成功后递增，用来重算音色被哪些工作流引用。 */
+  voiceUsageRevision: number;
 };
 
 /** 声音朗读：选供应商、音色和朗读文字。克隆和管理都在音色框后面。 */
@@ -35,13 +39,20 @@ export default function VoiceReadFields({
   onChange,
   errorToken,
   draftVoiceIds,
+  workflowId,
+  voiceUsageRevision,
 }: VoiceReadFieldsProps) {
   const [form] = Form.useForm<VoiceReadFormValues>();
   const [cloneOpen, setCloneOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const providerConfigs = useChatSettingsStore((state) => state.providerConfigs);
   const hydrate = useChatSettingsStore((state) => state.hydrate);
-  const voices = useVoices({ providerConfigs, draftVoiceIds });
+  const voices = useVoices({
+    providerConfigs,
+    draftVoiceIds,
+    workflowId,
+    usageRevision: voiceUsageRevision,
+  });
 
   useEffect(() => {
     hydrate();
@@ -51,6 +62,12 @@ export default function VoiceReadFields({
     if (errorToken === 0) return;
     void form.validateFields().catch(() => undefined);
   }, [errorToken, form]);
+
+  // 打开管理弹窗时按当前草稿重拉。保存前后草稿 id 一样时，列表里的使用中会停在旧结果。
+  useEffect(() => {
+    if (!manageOpen) return;
+    void voices.reload();
+  }, [manageOpen, voices.reload]);
 
   const models = SPEECH_MODELS[data.provider];
   const voiceOptions = voices.voices

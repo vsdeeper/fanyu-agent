@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { SPEECH_PROVIDER_IDS } from '@/app/api/voices/_shared/types';
 
-const draftSchema = z.array(z.string().max(200)).max(40).optional();
-
 export const createVoiceSchema = z.object({
   provider: z.enum(SPEECH_PROVIDER_IDS),
   modelId: z.string().trim().min(1).max(200),
@@ -12,17 +10,22 @@ export const createVoiceSchema = z.object({
 
 export const renameVoiceSchema = z.object({
   name: z.string(),
-  draftVoiceIds: draftSchema,
 });
 
 export const deleteVoiceSchema = z.object({
   providerConfigs: z.unknown(),
-  draftVoiceIds: draftSchema,
 });
 
 export const previewVoiceSchema = z.object({
   providerConfigs: z.unknown(),
 });
+
+/** 列表查询里的当前工作流。空着就只按已保存的图统计。 */
+export function parseWorkflowQuery(raw: string | null): string | undefined {
+  const trimmed = raw?.trim() ?? '';
+  if (!trimmed || trimmed.length > 80) return undefined;
+  return trimmed;
+}
 
 /** 列表查询里的未保存音色。逗号分隔，空着就只看已保存的工作流。 */
 export function parseDraftQuery(raw: string | null): string[] {

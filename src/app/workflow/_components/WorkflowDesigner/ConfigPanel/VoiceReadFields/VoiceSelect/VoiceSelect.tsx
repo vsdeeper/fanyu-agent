@@ -30,12 +30,14 @@ export default function VoiceSelect({
     <div className={styles.row}>
       <Select
         id={id}
+        allowClear
         className={styles.grow}
-        value={value}
+        // 空字符串在 Select 里仍算已选，占位和清空图标都不会出现
+        value={value || undefined}
         options={options}
         placeholder="请选择音色"
         popupMatchSelectWidth={false}
-        onChange={onChange}
+        onChange={(next) => onChange?.(next ?? '')}
       />
       <Flex align="center" gap={0}>
         <Tooltip title={VOICE_CLONE_LABEL}>

@@ -41,8 +41,6 @@ export const SPEECH_VOLUME_MIN = 0;
 
 export const SPEECH_VOLUME_MAX = 100;
 
-export const VOICE_IN_USE_MESSAGE = '该音色已被工作流使用，不能修改';
-
 export const VOICE_NAME_CONFLICT_MESSAGE = '名称已存在';
 
 export const VOICE_NAME_REQUIRED_MESSAGE = '请填写名称';

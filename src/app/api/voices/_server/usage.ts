@@ -1,5 +1,6 @@
 import 'server-only';
 
+import type { SpeechVoiceWorkflow } from '@/app/api/voices/_shared/types';
 import { getDb } from '@/lib/db/client';
 import { workflows } from '@/lib/db/schema';
 
@@ -26,19 +27,41 @@ function voiceIdsInGraph(raw: string): string[] {
   return ids;
 }
 
+function addWorkflow(
+  map: Map<string, SpeechVoiceWorkflow[]>,
+  voiceId: string,
+  workflow: SpeechVoiceWorkflow,
+): void {
+  const list = map.get(voiceId) ?? [];
+  if (list.some((item) => item.id === workflow.id)) return;
+  list.push(workflow);
+  map.set(voiceId, list);
+}
+
 /**
- * 被声音朗读选中的供应商音色 id。
- * 已保存的工作流都算；draftVoiceIds 是当前画布上还没保存的选择。
+ * 每个供应商音色 id 对应哪些工作流。
+ * 已保存的图都算。currentWorkflowId 上还没保存的选择也算进当前工作流。
  */
-export function usedVoiceIds(draftVoiceIds: readonly string[] = []): Set<string> {
-  const used = new Set<string>();
-  for (const id of draftVoiceIds) {
-    const trimmed = id.trim();
-    if (trimmed) used.add(trimmed);
-  }
-  const rows = getDb().select({ graph: workflows.graph }).from(workflows).all();
+export function voiceWorkflows(
+  draftVoiceIds: readonly string[] = [],
+  currentWorkflowId?: string,
+): Map<string, SpeechVoiceWorkflow[]> {
+  const map = new Map<string, SpeechVoiceWorkflow[]>();
+  const rows = getDb()
+    .select({ id: workflows.id, name: workflows.name, graph: workflows.graph })
+    .from(workflows)
+    .all();
+  let current: SpeechVoiceWorkflow | undefined;
   for (const row of rows) {
-    for (const voiceId of voiceIdsInGraph(row.graph)) used.add(voiceId);
+    const workflow = { id: row.id, name: row.name };
+    if (currentWorkflowId && row.id === currentWorkflowId) current = workflow;
+    for (const voiceId of voiceIdsInGraph(row.graph)) addWorkflow(map, voiceId, workflow);
   }
-  return used;
+  if (current) {
+    for (const id of draftVoiceIds) {
+      const trimmed = id.trim();
+      if (trimmed) addWorkflow(map, trimmed, current);
+    }
+  }
+  return map;
 }

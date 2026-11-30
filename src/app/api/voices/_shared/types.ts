@@ -13,6 +13,12 @@ export type SpeechModelOption = {
   label: string;
 };
 
+/** 选中了某个音色的工作流。 */
+export type SpeechVoiceWorkflow = {
+  id: string;
+  name: string;
+};
+
 export type SpeechVoice = {
   id: string;
   provider: SpeechProviderId;
@@ -22,6 +28,6 @@ export type SpeechVoice = {
   /** 已生成过试听时的本地音频地址。 */
   previewUrl: string | null;
   createdAt: string;
-  /** 已被任意工作流的声音朗读节点选中。 */
-  used: boolean;
+  /** 声音朗读选中了这个音色的工作流。同一条只出现一次。 */
+  workflows: SpeechVoiceWorkflow[];
 };

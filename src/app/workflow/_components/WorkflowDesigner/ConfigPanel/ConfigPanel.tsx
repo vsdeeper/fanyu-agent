@@ -23,6 +23,10 @@ type ConfigPanelProps = {
   locked?: boolean;
   /** 当前画布上声音朗读已经选中的音色，含还没保存的。 */
   draftVoiceIds?: readonly string[];
+  /** 当前正在编辑的工作流。 */
+  workflowId: string;
+  /** 工作流保存成功后递增，用来重算音色被哪些工作流引用。 */
+  voiceUsageRevision?: number;
   run: ReactNode;
 };
 
@@ -37,6 +41,8 @@ export default function ConfigPanel({
   errorToken,
   locked = false,
   draftVoiceIds = [],
+  workflowId,
+  voiceUsageRevision = 0,
   run,
 }: ConfigPanelProps) {
   return (
@@ -80,6 +86,8 @@ export default function ConfigPanel({
               onChange={onChange}
               errorToken={errorToken}
               draftVoiceIds={draftVoiceIds}
+              workflowId={workflowId}
+              voiceUsageRevision={voiceUsageRevision}
             />
           ) : (
             <EndFields key={nodeId} data={data} upstream={upstream} onChange={onChange} />

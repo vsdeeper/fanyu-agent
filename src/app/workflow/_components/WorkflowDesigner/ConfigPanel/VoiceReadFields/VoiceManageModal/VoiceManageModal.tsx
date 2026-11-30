@@ -1,16 +1,10 @@
-import { useRef, useState } from 'react';
-import { App, Button, Input, Modal, Popconfirm } from 'antd';
-import { VOICE_IN_USE_MESSAGE } from '@/app/api/voices/_shared/constants';
+import { useState } from 'react';
+import { Empty, Modal, Table } from 'antd';
 import type { SpeechProviderId, SpeechVoice } from '@/app/api/voices/_shared/types';
-import {
-  DELETE_CONFIRM,
-  DELETE_LABEL,
-  PREVIEW_LABEL,
-  SELECT_LABEL,
-  VOICE_EMPTY_LABEL,
-  VOICE_MANAGE_TITLE,
-} from './constants';
-import styles from './VoiceManageModal.module.css';
+import { createVoiceColumns } from './columns';
+import { VOICE_EMPTY_LABEL, VOICE_MANAGE_TITLE } from './constants';
+import { nameCellRowClass } from './NameCell';
+import { playVoicePreview } from './utils';
 
 type VoiceManageModalProps = {
   open: boolean;
@@ -36,91 +30,56 @@ export default function VoiceManageModal({
   onPreview,
   onSelect,
 }: VoiceManageModalProps) {
-  const { message } = App.useApp();
-  const [draftNames, setDraftNames] = useState<Record<string, string>>({});
-  const previewAudio = useRef<HTMLAudioElement | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    setEditingId(null);
+  }
   const listed = voices.filter((voice) => voice.provider === provider && voice.modelId === modelId);
 
-  const listen = async (voice: SpeechVoice) => {
-    try {
-      const url = voice.previewUrl ?? (await onPreview(voice));
-      const audio = previewAudio.current ?? new Audio();
-      previewAudio.current = audio;
-      if (!url) return;
-      audio.src = url;
-      await audio.play();
-    } catch {
-      // 请求层已经提示；播放被浏览器拦住时不再另报
-    }
+  /** 进入名称单元格的编辑。已经在编辑的同一格不再重开。 */
+  const startEdit = (voice: SpeechVoice) => {
+    setEditingId((current) => (current === voice.id ? current : voice.id));
   };
+
+  /** 提交当前单元格的名称。失败时拒绝，单元格留在编辑态。 */
+  const saveEdit = async (voice: SpeechVoice, name: string) => {
+    await onRename(voice.id, name);
+    setEditingId(null);
+  };
+
+  const columns = createVoiceColumns({
+    editingId,
+    onStartEdit: startEdit,
+    onSave: saveEdit,
+    onCancel: () => setEditingId(null),
+    onPreview: (voice) => void playVoicePreview(voice, onPreview),
+    onSelect,
+    onRemove: (id) => void onRemove(id).catch(() => undefined),
+  });
 
   return (
     <Modal
       title={VOICE_MANAGE_TITLE}
       open={open}
-      width={560}
+      width={720}
       destroyOnHidden
       footer={null}
       onCancel={onClose}
     >
-      <div className={styles.list}>
-        {listed.length === 0 ? <p className={styles.empty}>{VOICE_EMPTY_LABEL}</p> : null}
-        {listed.map((voice) => (
-          <div key={voice.id} className={styles.row}>
-            <div
-              className={voice.used ? styles.lockedName : styles.name}
-              onClick={() => {
-                if (voice.used) message.error(VOICE_IN_USE_MESSAGE);
-              }}
-            >
-              <Input
-                value={draftNames[voice.id] ?? voice.name}
-                maxLength={40}
-                disabled={voice.used}
-                onChange={(event) =>
-                  setDraftNames((current) => ({ ...current, [voice.id]: event.target.value }))
-                }
-                onBlur={() => {
-                  const next = (draftNames[voice.id] ?? voice.name).trim();
-                  const clearDraft = () =>
-                    setDraftNames((current) => {
-                      const copy = { ...current };
-                      delete copy[voice.id];
-                      return copy;
-                    });
-                  if (!next || next === voice.name) {
-                    clearDraft();
-                    return;
-                  }
-                  void onRename(voice.id, next).then(clearDraft).catch(clearDraft);
-                }}
-              />
-            </div>
-            <Button type="link" onClick={() => void listen(voice)}>
-              {PREVIEW_LABEL}
-            </Button>
-            <Button type="link" onClick={() => onSelect(voice)}>
-              {SELECT_LABEL}
-            </Button>
-            {voice.used ? (
-              <Button type="link" danger onClick={() => message.error(VOICE_IN_USE_MESSAGE)}>
-                {DELETE_LABEL}
-              </Button>
-            ) : (
-              <Popconfirm
-                title={DELETE_CONFIRM}
-                okText={DELETE_LABEL}
-                cancelText="取消"
-                onConfirm={() => void onRemove(voice.id).catch(() => undefined)}
-              >
-                <Button type="link" danger>
-                  {DELETE_LABEL}
-                </Button>
-              </Popconfirm>
-            )}
-          </div>
-        ))}
-      </div>
+      <Table
+        rowKey="id"
+        size="middle"
+        tableLayout="fixed"
+        rowClassName={nameCellRowClass}
+        pagination={false}
+        columns={columns}
+        dataSource={listed}
+        locale={{
+          emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={VOICE_EMPTY_LABEL} />,
+        }}
+      />
     </Modal>
   );
 }

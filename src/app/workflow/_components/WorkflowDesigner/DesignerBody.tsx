@@ -92,6 +92,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [configError, setConfigError] = useState<{ nodeId: string; token: number } | null>(null);
   const [starting, setStarting] = useState(false);
+  const [voiceUsageRevision, setVoiceUsageRevision] = useState(0);
   const startingRef = useRef(false);
   const saveLockRef = useRef(false);
   const boundRef = useRef(false);
@@ -374,6 +375,8 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         if (saved.graph.panel) setSide(saved.graph.panel);
       }
       rememberRef.current(stored);
+      // 草稿里的音色 id 保存前后经常一样，工作流列要按刚写入的图重算。
+      setVoiceUsageRevision((current) => current + 1);
       if (mode === 'manual') message.success(SAVE_OK);
       return stored;
     } catch {
@@ -651,6 +654,8 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
               ? [node.data.voiceId.trim()]
               : [],
           )}
+          workflowId={workflowId}
+          voiceUsageRevision={voiceUsageRevision}
           run={
             <RunPanel
               variables={variables}

@@ -7,7 +7,6 @@ import {
   SAMPLE_TOO_LARGE_MESSAGE,
   SPEECH_MODELS,
   SPEECH_UPSTREAM_MESSAGE,
-  VOICE_IN_USE_MESSAGE,
   VOICE_NAME_CONFLICT_MESSAGE,
   VOICE_NAME_REQUIRED_MESSAGE,
   VOICE_NOT_FOUND_MESSAGE,
@@ -16,6 +15,7 @@ import {
   isSpeechProviderId,
   type SpeechProviderId,
   type SpeechVoice,
+  type SpeechVoiceWorkflow,
 } from '@/app/api/voices/_shared/types';
 import { nextVoiceName } from '@/app/api/voices/_shared/voice-name';
 import { MISSING_CREDENTIAL_MESSAGE } from '@/app/api/workflow/_shared/constants';
@@ -36,19 +36,12 @@ import {
   updateSpeechVoicePreview,
   type SpeechVoiceRow,
 } from './store';
-import { usedVoiceIds } from './usage';
+import { voiceWorkflows } from './usage';
 
 export class VoiceRequestError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'VoiceRequestError';
-  }
-}
-
-export class VoiceInUseError extends Error {
-  constructor() {
-    super(VOICE_IN_USE_MESSAGE);
-    this.name = 'VoiceInUseError';
   }
 }
 
@@ -119,7 +112,7 @@ function assertModel(provider: SpeechProviderId, modelId: string): void {
   if (!known) throw new VoiceRequestError('模型不在该供应商的清单里');
 }
 
-function toVoice(row: SpeechVoiceRow, used: Set<string>): SpeechVoice {
+function toVoice(row: SpeechVoiceRow, workflows: Map<string, SpeechVoiceWorkflow[]>): SpeechVoice {
   const provider = isSpeechProviderId(row.provider) ? row.provider : 'bailian';
   return {
     id: row.id,
@@ -129,7 +122,7 @@ function toVoice(row: SpeechVoiceRow, used: Set<string>): SpeechVoice {
     voiceId: row.voiceId,
     previewUrl: row.previewAssetId ? voiceAudioUrl(row.previewAssetId) : null,
     createdAt: row.createdAt,
-    used: used.has(row.voiceId),
+    workflows: workflows.get(row.voiceId) ?? [],
   };
 }
 
@@ -141,10 +134,16 @@ function isVoiceIdConflict(err: unknown): boolean {
   return err instanceof Error && err.message.includes('speech_voices.voice_id');
 }
 
-/** 列表。used 含已保存工作流，也可并入当前画布还没保存的音色。 */
-export function listVoices(draftVoiceIds: readonly string[] = []): SpeechVoice[] {
-  const used = usedVoiceIds(draftVoiceIds);
-  return listSpeechVoiceRows().map((row) => toVoice(row, used));
+/**
+ * 列表。workflows 含已保存工作流。
+ * currentWorkflowId 把当前画布还没保存的选择也算进这条工作流。
+ */
+export function listVoices(
+  draftVoiceIds: readonly string[] = [],
+  currentWorkflowId?: string,
+): SpeechVoice[] {
+  const workflows = voiceWorkflows(draftVoiceIds, currentWorkflowId);
+  return listSpeechVoiceRows().map((row) => toVoice(row, workflows));
 }
 
 /**
@@ -202,22 +201,16 @@ export async function createSpeechVoice(
       .catch((err: unknown) => console.error('[voices] 回滚复刻失败', err));
     throw new Error(SPEECH_UPSTREAM_MESSAGE);
   }
-  return toVoice(stored, usedVoiceIds());
+  return toVoice(stored, voiceWorkflows());
 }
 
-/** 只改全局名称。使用中的音色直接拒绝，也不会请求供应商。 */
-export function renameSpeechVoice(
-  id: string,
-  name: string,
-  draftVoiceIds: readonly string[] = [],
-): SpeechVoice {
+/** 只改全局名称。不请求供应商。 */
+export function renameSpeechVoice(id: string, name: string): SpeechVoice {
   const row = getSpeechVoice(id);
   if (!row) throw new VoiceNotFoundError();
   const next = name.trim();
   if (!next) throw new VoiceRequestError(VOICE_NAME_REQUIRED_MESSAGE);
   if (next.length > 40) throw new VoiceRequestError('名称不能超过 40 个字');
-  const used = usedVoiceIds(draftVoiceIds);
-  if (used.has(row.voiceId)) throw new VoiceInUseError();
   if (next !== row.name) {
     try {
       updateSpeechVoiceName(id, next);
@@ -228,23 +221,20 @@ export function renameSpeechVoice(
   }
   const updated = getSpeechVoice(id);
   if (!updated) throw new VoiceNotFoundError();
-  return toVoice(updated, used);
+  return toVoice(updated, voiceWorkflows());
 }
 
 /**
- * 未使用时先删供应商音色，成功再删本地记录和试听文件。
- * 使用中不调用供应商。
+ * 先删供应商音色，成功再删本地记录和试听文件。
  */
 export async function removeSpeechVoice(
   id: string,
   providerConfigs: readonly ProviderCredential[],
-  draftVoiceIds: readonly string[] = [],
   gateway: SpeechGateway = defaultGateway,
 ): Promise<void> {
   const row = getSpeechVoice(id);
   if (!row) throw new VoiceNotFoundError();
   if (!isSpeechProviderId(row.provider)) throw new VoiceRequestError(SPEECH_UPSTREAM_MESSAGE);
-  if (usedVoiceIds(draftVoiceIds).has(row.voiceId)) throw new VoiceInUseError();
   const credential = requireCredential(providerConfigs, row.provider);
   await gateway.deleteVoice({ provider: row.provider, credential, voiceId: row.voiceId });
   deleteSpeechVoiceRow(id);
@@ -263,7 +253,7 @@ export async function previewSpeechVoice(
   if (!row) throw new VoiceNotFoundError();
   if (!isSpeechProviderId(row.provider)) throw new VoiceRequestError(SPEECH_UPSTREAM_MESSAGE);
   if (row.previewAssetId && readVoicePreview(row.previewAssetId)) {
-    return toVoice(row, usedVoiceIds());
+    return toVoice(row, voiceWorkflows());
   }
   const credential = requireCredential(providerConfigs, row.provider);
   const bytes = await gateway.synthesize({
@@ -280,7 +270,7 @@ export async function previewSpeechVoice(
   updateSpeechVoicePreview(id, assetId);
   const updated = getSpeechVoice(id);
   if (!updated) throw new VoiceNotFoundError();
-  return toVoice(updated, usedVoiceIds());
+  return toVoice(updated, voiceWorkflows());
 }
 
 /** 按供应商音色 id 取记录，供朗读运行使用。 */
