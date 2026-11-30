@@ -1,4 +1,9 @@
-import type { SpeechProviderId } from '@/app/api/voices/_shared/types';
+import type {
+  SpeechAudioFormat,
+  SpeechProviderId,
+  SpeechSampleRate,
+  SpeechStyleId,
+} from '@/app/api/voices/_shared/types';
 import type { ChatProviderId } from '@/lib/model/types';
 
 /** 节点种类：开始、大模型、条件、确认、声音朗读、结束。 */
@@ -92,6 +97,16 @@ export type VoiceReadNodeData = {
   rate: number;
   /** 音量。范围见 SPEECH_VOLUME_MIN、SPEECH_VOLUME_MAX。 */
   volume: number;
+  /** 音调，半音。范围见 SPEECH_PITCH_MIN、SPEECH_PITCH_MAX。0 是原调。 */
+  pitch: number;
+  /** 风格。default 不传合成指令。 */
+  style: SpeechStyleId;
+  /** 合成后是否对 WAV 做低架提升。输出不是 WAV 时忽略。 */
+  bassBoost: boolean;
+  /** 输出文件格式。 */
+  format: SpeechAudioFormat;
+  /** 输出采样率。 */
+  sampleRate: SpeechSampleRate;
 };
 
 export type WorkflowNodeData =

@@ -2,6 +2,11 @@ import 'server-only';
 
 import { isSpeechProviderId } from '@/app/api/voices/_shared/types';
 import { VOICE_MISSING_MESSAGE, SPEECH_UPSTREAM_MESSAGE } from '@/app/api/voices/_shared/constants';
+import {
+  semitonesToSpeechPitch,
+  speechStyleInstruction,
+} from '@/app/api/voices/_shared/speech-settings';
+import { boostWavBass } from '@/app/api/voices/_server/bass-boost';
 import { saveWorkflowAudio } from '@/app/api/voices/_server/files';
 import { getSpeechProvider } from '@/app/api/voices/_server/providers/registry';
 import { findSpeechVoiceByProviderId } from '@/app/api/voices/_server/service';
@@ -26,16 +31,21 @@ export function createWorkflowSpeechRunner(
     const credential = findCredential(providerConfigs, row.provider);
     if (!credential) throw new WorkflowExecutionError(MISSING_CREDENTIAL_MESSAGE);
     try {
-      const bytes = await getSpeechProvider(row.provider).synthesize({
+      let bytes = await getSpeechProvider(row.provider).synthesize({
         credential,
         modelId: row.modelId,
         voiceId: row.voiceId,
         text: args.text,
         rate: args.rate,
         volume: args.volume,
+        pitch: semitonesToSpeechPitch(args.pitch),
+        instruction: speechStyleInstruction(args.style),
+        format: args.format,
+        sampleRate: args.sampleRate,
       });
+      if (args.bassBoost && args.format === 'wav') bytes = boostWavBass(bytes);
       const assetId = crypto.randomUUID();
-      saveWorkflowAudio(assetId, bytes);
+      saveWorkflowAudio(assetId, bytes, args.format);
       return { url: workflowAudioUrl(assetId), voiceId: row.voiceId };
     } catch (err) {
       if (err instanceof WorkflowExecutionError) throw err;

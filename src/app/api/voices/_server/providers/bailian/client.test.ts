@@ -68,15 +68,17 @@ describe('bailian speech', () => {
     expect(action).toBe('delete_voice');
   });
 
-  it('合成后立刻下载音频，不带头 X-DashScope-SSE', async () => {
+  it('合成请求使用 wav，下载后不带头 X-DashScope-SSE', async () => {
     const headers: Array<string | null> = [];
+    const bodies: Array<Record<string, unknown>> = [];
     const queue = [
-      jsonResponse({ output: { audio: { url: 'https://cdn.example/a.mp3' } } }),
-      new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'audio/mpeg' } }),
+      jsonResponse({ output: { audio: { url: 'https://cdn.example/a.wav' } } }),
+      new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'audio/wav' } }),
     ];
     const speech = createBailianSpeech({
       fetch: async (_input, init) => {
         headers.push(new Headers(init?.headers).get('X-DashScope-SSE'));
+        if (init?.body) bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
         const next = queue.shift();
         if (!next) throw new Error('没有更多响应');
         return next;
@@ -89,9 +91,60 @@ describe('bailian speech', () => {
       text: '你好',
       rate: 1,
       volume: 50,
+      pitch: 1,
+      format: 'wav',
+      sampleRate: 24000,
     });
     expect(Array.from(bytes)).toEqual([1, 2, 3]);
     expect(headers[0]).toBeNull();
+    expect(bodies[0]?.input).toEqual({ text: '你好', voice: 'voice-a' });
+    expect(bodies[0]?.parameters).toEqual({
+      format: 'wav',
+      sample_rate: 24000,
+      rate: 1,
+      volume: 50,
+      pitch: 1,
+    });
+  });
+
+  it('按传入的格式、采样率和指令合成', async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const queue = [
+      jsonResponse({ output: { audio: { url: 'https://cdn.example/a.mp3' } } }),
+      new Response(new Uint8Array([4]), { headers: { 'content-type': 'audio/mpeg' } }),
+    ];
+    const speech = createBailianSpeech({
+      fetch: async (_input, init) => {
+        if (init?.body) bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+        const next = queue.shift();
+        if (!next) throw new Error('没有更多响应');
+        return next;
+      },
+    });
+    await speech.synthesize({
+      credential,
+      modelId: BAILIAN_SPEECH_MODEL_ID,
+      voiceId: 'voice-a',
+      text: '你好',
+      rate: 1.2,
+      volume: 60,
+      pitch: 2,
+      instruction: '用播报的语气朗读',
+      format: 'mp3',
+      sampleRate: 16000,
+    });
+    expect(bodies[0]?.input).toEqual({
+      text: '你好',
+      voice: 'voice-a',
+      instruction: '用播报的语气朗读',
+    });
+    expect(bodies[0]?.parameters).toEqual({
+      format: 'mp3',
+      sample_rate: 16000,
+      rate: 1.2,
+      volume: 60,
+      pitch: 2,
+    });
   });
 
   it('部署失败或一直未就绪时失败', async () => {

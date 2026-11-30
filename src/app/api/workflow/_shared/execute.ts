@@ -1,4 +1,9 @@
-import type { SpeechProviderId } from '@/app/api/voices/_shared/types';
+import type {
+  SpeechAudioFormat,
+  SpeechProviderId,
+  SpeechSampleRate,
+  SpeechStyleId,
+} from '@/app/api/voices/_shared/types';
 import type { ChatProviderId } from '@/lib/model/types';
 import {
   ELSE_HANDLE,
@@ -69,6 +74,12 @@ export type RunSpeech = (args: {
   text: string;
   rate: number;
   volume: number;
+  /** 半音。发出请求前再换成接口的 pitch。 */
+  pitch: number;
+  style: SpeechStyleId;
+  bassBoost: boolean;
+  format: SpeechAudioFormat;
+  sampleRate: SpeechSampleRate;
 }) => Promise<{ url: string; voiceId: string }>;
 
 type NodeStatus = 'pending' | 'done' | 'skipped';
@@ -288,6 +299,11 @@ export async function executeWorkflow(options: {
         text,
         rate: node.data.rate,
         volume: node.data.volume,
+        pitch: node.data.pitch,
+        style: node.data.style,
+        bassBoost: node.data.bassBoost,
+        format: node.data.format,
+        sampleRate: node.data.sampleRate,
       });
       finish(node, {
         [VOICE_READ_AUDIO_FIELD]: spoken.url,

@@ -3,6 +3,15 @@ export const SPEECH_PROVIDER_IDS = ['bailian'] as const;
 
 export type SpeechProviderId = (typeof SPEECH_PROVIDER_IDS)[number];
 
+/** 朗读风格。default 表示不向合成接口传 instruction。 */
+export type SpeechStyleId = 'default' | 'gentle' | 'steady' | 'lively' | 'announce';
+
+/** 合成文件格式。接口还有 pcm、opus，产品只开放这两种。 */
+export type SpeechAudioFormat = 'mp3' | 'wav';
+
+/** 合成采样率。接口另有 12000 和 48000，产品不开放；32000 不在允许列表里。 */
+export type SpeechSampleRate = 8000 | 16000 | 22050 | 24000 | 44100;
+
 /** 字符串是否是已登记的声音供应商。 */
 export function isSpeechProviderId(value: string): value is SpeechProviderId {
   return (SPEECH_PROVIDER_IDS as readonly string[]).includes(value);

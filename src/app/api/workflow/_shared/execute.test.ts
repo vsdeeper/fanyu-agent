@@ -620,6 +620,11 @@ describe('executeWorkflow 声音朗读', () => {
             userPrompt,
             rate: 1.2,
             volume: 60,
+            pitch: 3,
+            style: 'gentle',
+            bassBoost: true,
+            format: 'mp3',
+            sampleRate: 16000,
           },
         },
         {
@@ -641,17 +646,26 @@ describe('executeWorkflow 声音朗读', () => {
   }
 
   it('用上游文本合成，并写出本地音频地址', async () => {
-    const calls: { text: string; voiceId: string }[] = [];
+    const calls: { text: string; voiceId: string; pitch: number; style: string; format: string }[] =
+      [];
     const result = await executeWorkflow({
       graph: voiceGraph(),
       inputs: { topic: '早上好' },
       runLlm: async () => ({ text: '', sources: [] }),
       runSpeech: async (args) => {
-        calls.push({ text: args.text, voiceId: args.voiceId });
+        calls.push({
+          text: args.text,
+          voiceId: args.voiceId,
+          pitch: args.pitch,
+          style: args.style,
+          format: args.format,
+        });
         return { url: '/api/workflow/audio/asset-1', voiceId: args.voiceId };
       },
     });
-    expect(calls).toEqual([{ text: '早上好', voiceId: 'voice-1' }]);
+    expect(calls).toEqual([
+      { text: '早上好', voiceId: 'voice-1', pitch: 3, style: 'gentle', format: 'mp3' },
+    ]);
     const done = expectDone(result);
     expect(done.nodeOutputs.read).toEqual({
       [VOICE_READ_AUDIO_FIELD]: '/api/workflow/audio/asset-1',

@@ -7,7 +7,7 @@ import {
   EMPTY_VOICE_MESSAGE,
 } from './constants';
 import { findRunConfigIssue } from './run-config';
-import type { WorkflowNodeData } from './types';
+import type { VoiceReadNodeData, WorkflowNodeData } from './types';
 
 function node(id: string, data: WorkflowNodeData) {
   return { id, data };
@@ -84,7 +84,7 @@ describe('findRunConfigIssue', () => {
   });
 
   it('声音朗读没选音色或没写文本时拦截', () => {
-    const voice = {
+    const voice: VoiceReadNodeData = {
       kind: 'voiceRead' as const,
       title: '声音朗读',
       provider: 'bailian' as const,
@@ -93,6 +93,11 @@ describe('findRunConfigIssue', () => {
       userPrompt: '',
       rate: 1,
       volume: 50,
+      pitch: 0,
+      style: 'default',
+      bassBoost: false,
+      format: 'wav',
+      sampleRate: 24000,
     };
     const edges = [{ source: 'start', target: 'read' }];
     expect(findRunConfigIssue([start, node('read', voice)], edges)).toEqual({

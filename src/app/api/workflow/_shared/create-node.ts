@@ -1,7 +1,12 @@
 import {
+  DEFAULT_SPEECH_AUDIO_FORMAT,
+  DEFAULT_SPEECH_BASS_BOOST,
   DEFAULT_SPEECH_MODEL_ID,
+  DEFAULT_SPEECH_PITCH,
   DEFAULT_SPEECH_PROVIDER,
   DEFAULT_SPEECH_RATE,
+  DEFAULT_SPEECH_SAMPLE_RATE,
+  DEFAULT_SPEECH_STYLE,
   DEFAULT_SPEECH_VOLUME,
 } from '@/app/api/voices/_shared/constants';
 import type { ChatProviderId } from '@/lib/model/types';
@@ -64,6 +69,11 @@ export function createVoiceReadNode(position: { x: number; y: number }): Workflo
       userPrompt: '',
       rate: DEFAULT_SPEECH_RATE,
       volume: DEFAULT_SPEECH_VOLUME,
+      pitch: DEFAULT_SPEECH_PITCH,
+      style: DEFAULT_SPEECH_STYLE,
+      bassBoost: DEFAULT_SPEECH_BASS_BOOST,
+      format: DEFAULT_SPEECH_AUDIO_FORMAT,
+      sampleRate: DEFAULT_SPEECH_SAMPLE_RATE,
     },
   };
 }

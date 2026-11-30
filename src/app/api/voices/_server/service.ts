@@ -2,6 +2,11 @@ import 'server-only';
 
 import { voiceAudioUrl } from '@/app/api/voices/_shared/audio-url';
 import {
+  DEFAULT_SPEECH_AUDIO_FORMAT,
+  DEFAULT_SPEECH_PITCH,
+  DEFAULT_SPEECH_RATE,
+  DEFAULT_SPEECH_SAMPLE_RATE,
+  DEFAULT_SPEECH_VOLUME,
   PREVIEW_TEXT,
   SAMPLE_MAX_BYTES,
   SAMPLE_TOO_LARGE_MESSAGE,
@@ -11,8 +16,10 @@ import {
   VOICE_NAME_REQUIRED_MESSAGE,
   VOICE_NOT_FOUND_MESSAGE,
 } from '@/app/api/voices/_shared/constants';
+import { semitonesToSpeechPitch } from '@/app/api/voices/_shared/speech-settings';
 import {
   isSpeechProviderId,
+  type SpeechAudioFormat,
   type SpeechProviderId,
   type SpeechVoice,
   type SpeechVoiceWorkflow,
@@ -79,6 +86,10 @@ export type SpeechGateway = {
     text: string;
     rate: number;
     volume: number;
+    pitch: number;
+    instruction?: string;
+    format: SpeechAudioFormat;
+    sampleRate: number;
   }): Promise<Uint8Array>;
 };
 
@@ -262,8 +273,11 @@ export async function previewSpeechVoice(
     modelId: row.modelId,
     voiceId: row.voiceId,
     text: PREVIEW_TEXT,
-    rate: 1,
-    volume: 50,
+    rate: DEFAULT_SPEECH_RATE,
+    volume: DEFAULT_SPEECH_VOLUME,
+    pitch: semitonesToSpeechPitch(DEFAULT_SPEECH_PITCH),
+    format: DEFAULT_SPEECH_AUDIO_FORMAT,
+    sampleRate: DEFAULT_SPEECH_SAMPLE_RATE,
   });
   const assetId = crypto.randomUUID();
   saveVoicePreview(assetId, bytes);

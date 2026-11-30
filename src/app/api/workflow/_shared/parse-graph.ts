@@ -1,11 +1,21 @@
 import { z } from 'zod';
 import {
+  DEFAULT_SPEECH_AUDIO_FORMAT,
+  DEFAULT_SPEECH_BASS_BOOST,
+  DEFAULT_SPEECH_PITCH,
+  DEFAULT_SPEECH_SAMPLE_RATE,
+  DEFAULT_SPEECH_STYLE,
+  SPEECH_AUDIO_FORMATS,
   SPEECH_MODELS,
+  SPEECH_PITCH_MAX,
+  SPEECH_PITCH_MIN,
   SPEECH_RATE_MAX,
   SPEECH_RATE_MIN,
+  SPEECH_STYLE_IDS,
   SPEECH_VOLUME_MAX,
   SPEECH_VOLUME_MIN,
 } from '@/app/api/voices/_shared/constants';
+import { isSpeechSampleRate } from '@/app/api/voices/_shared/speech-settings';
 import { SPEECH_PROVIDER_IDS } from '@/app/api/voices/_shared/types';
 import {
   ELSE_HANDLE,
@@ -108,6 +118,16 @@ const voiceReadSchema = z
     userPrompt: z.string().max(20_000),
     rate: z.number().min(SPEECH_RATE_MIN).max(SPEECH_RATE_MAX),
     volume: z.number().int().min(SPEECH_VOLUME_MIN).max(SPEECH_VOLUME_MAX),
+    pitch: z
+      .number()
+      .int()
+      .min(SPEECH_PITCH_MIN)
+      .max(SPEECH_PITCH_MAX)
+      .default(DEFAULT_SPEECH_PITCH),
+    style: z.enum(SPEECH_STYLE_IDS).default(DEFAULT_SPEECH_STYLE),
+    bassBoost: z.boolean().default(DEFAULT_SPEECH_BASS_BOOST),
+    format: z.enum(SPEECH_AUDIO_FORMATS).default(DEFAULT_SPEECH_AUDIO_FORMAT),
+    sampleRate: z.number().refine(isSpeechSampleRate).default(DEFAULT_SPEECH_SAMPLE_RATE),
   })
   .superRefine((data, ctx) => {
     const known = SPEECH_MODELS[data.provider].some((model) => model.id === data.modelId);

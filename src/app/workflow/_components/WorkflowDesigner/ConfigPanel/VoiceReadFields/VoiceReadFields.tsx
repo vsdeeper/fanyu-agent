@@ -147,10 +147,9 @@ export default function VoiceReadFields({
           <PromptEditor options={upstream} insertVariable minRows={4} maxRows={10} />
         </Form.Item>
         <ReadSettings
-          rate={data.rate}
-          volume={data.volume}
-          onChange={({ rate, volume }) => {
-            onChange(fromVoiceReadForm({ ...toVoiceReadForm(data), rate, volume }, data));
+          value={toVoiceReadForm(data)}
+          onChange={(settings) => {
+            onChange(fromVoiceReadForm({ ...toVoiceReadForm(data), ...settings }, data));
           }}
         />
       </Form>

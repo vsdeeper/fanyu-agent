@@ -67,6 +67,11 @@ describe('listUpstreamFields', () => {
       userPrompt: '',
       rate: 1,
       volume: 50,
+      pitch: 0,
+      style: 'default',
+      bassBoost: false,
+      format: 'wav',
+      sampleRate: 24000,
     });
     const current = graph([start, voice], [{ id: 'e1', source: 'start', target: 'read' }]);
     expect(listUpstreamFields(current, 'read')).toEqual([

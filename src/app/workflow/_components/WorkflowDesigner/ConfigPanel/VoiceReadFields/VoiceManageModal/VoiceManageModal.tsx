@@ -1,10 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Empty, Modal, Table } from 'antd';
 import type { SpeechProviderId, SpeechVoice } from '@/app/api/voices/_shared/types';
 import { createVoiceColumns } from './columns';
 import { VOICE_EMPTY_LABEL, VOICE_MANAGE_TITLE } from './constants';
 import { nameCellRowClass } from './NameCell';
-import { playVoicePreview } from './utils';
+import {
+  beginVoicePreview,
+  cancelVoicePreview,
+  finishVoicePreview,
+  isVoicePreviewCurrent,
+  playVoicePreview,
+} from './utils';
 
 type VoiceManageModalProps = {
   open: boolean;
@@ -31,11 +37,19 @@ export default function VoiceManageModal({
   onSelect,
 }: VoiceManageModalProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [previewingId, setPreviewingId] = useState<string | null>(null);
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
     setPrevOpen(open);
     setEditingId(null);
+    if (!open) setPreviewingId(null);
   }
+
+  useEffect(() => {
+    if (open) return;
+    cancelVoicePreview();
+  }, [open]);
+
   const listed = voices.filter((voice) => voice.provider === provider && voice.modelId === modelId);
 
   /** 进入名称单元格的编辑。已经在编辑的同一格不再重开。 */
@@ -49,12 +63,24 @@ export default function VoiceManageModal({
     setEditingId(null);
   };
 
+  /** 等试听接口返回前保持转圈。同一行重复点忽略，换一行则取消上一行。 */
+  const preview = (voice: SpeechVoice) => {
+    const serial = beginVoicePreview(voice.id);
+    if (serial == null) return;
+    if (!voice.previewUrl) setPreviewingId(voice.id);
+    void playVoicePreview(voice, onPreview, () => isVoicePreviewCurrent(serial)).finally(() => {
+      if (!finishVoicePreview(serial)) return;
+      setPreviewingId(null);
+    });
+  };
+
   const columns = createVoiceColumns({
     editingId,
+    previewingId,
     onStartEdit: startEdit,
     onSave: saveEdit,
     onCancel: () => setEditingId(null),
-    onPreview: (voice) => void playVoicePreview(voice, onPreview),
+    onPreview: preview,
     onSelect,
     onRemove: (id) => void onRemove(id).catch(() => undefined),
   });

@@ -6,7 +6,6 @@ import {
   BAILIAN_ENROLL_PATH,
   BAILIAN_POLL_ATTEMPTS,
   BAILIAN_POLL_INTERVAL_MS,
-  BAILIAN_SAMPLE_RATE,
   BAILIAN_SYNTH_PATH,
 } from './constants';
 import type { SpeechCredential, SpeechProvider } from '../types';
@@ -147,16 +146,33 @@ export function createBailianSpeech(options: BailianOptions = {}): SpeechProvide
         input: { action: 'delete_voice', voice_id: voiceId },
       });
     },
-    async synthesize({ credential, modelId, voiceId, text, rate, volume }) {
+    async synthesize({
+      credential,
+      modelId,
+      voiceId,
+      text,
+      rate,
+      volume,
+      pitch,
+      instruction,
+      format,
+      sampleRate,
+    }) {
       const origin = bailianOrigin(credential.baseUrl);
+      const input: { text: string; voice: string; instruction?: string } = {
+        text,
+        voice: voiceId,
+      };
+      if (instruction) input.instruction = instruction;
       const synthesized = await postJson(fetchImpl, `${origin}${BAILIAN_SYNTH_PATH}`, credential, {
         model: modelId,
-        input: { text, voice: voiceId },
+        input,
         parameters: {
-          format: 'mp3',
-          sample_rate: BAILIAN_SAMPLE_RATE,
+          format,
+          sample_rate: sampleRate,
           rate,
           volume,
+          pitch,
         },
       });
       const audio = asRecord(asRecord(asRecord(synthesized)?.output)?.audio);

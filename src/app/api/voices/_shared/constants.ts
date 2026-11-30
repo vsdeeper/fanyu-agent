@@ -1,4 +1,10 @@
-import type { SpeechModelOption, SpeechProviderId } from './types';
+import type {
+  SpeechAudioFormat,
+  SpeechModelOption,
+  SpeechProviderId,
+  SpeechSampleRate,
+  SpeechStyleId,
+} from './types';
 
 /** 百炼 Qwen-Audio 3.0 TTS Plus。复刻音色绑死这个模型。 */
 export const BAILIAN_SPEECH_MODEL_ID = 'qwen-audio-3.0-tts-plus';
@@ -40,6 +46,44 @@ export const SPEECH_RATE_MAX = 2;
 export const SPEECH_VOLUME_MIN = 0;
 
 export const SPEECH_VOLUME_MAX = 100;
+
+/** 音调，单位是半音。接口 pitch 的 0.5–2 正好对应 -12–12。 */
+export const SPEECH_PITCH_MIN = -12;
+
+export const SPEECH_PITCH_MAX = 12;
+
+export const DEFAULT_SPEECH_PITCH = 0;
+
+export const SPEECH_STYLES = [
+  { id: 'default', label: '默认', instruction: '' },
+  { id: 'gentle', label: '温柔', instruction: '用温柔的语气朗读' },
+  { id: 'steady', label: '沉稳', instruction: '用沉稳的语气朗读' },
+  { id: 'lively', label: '活泼', instruction: '用活泼的语气朗读' },
+  { id: 'announce', label: '播报', instruction: '用播报的语气朗读' },
+] as const satisfies readonly { id: SpeechStyleId; label: string; instruction: string }[];
+
+export const SPEECH_STYLE_IDS = [
+  'default',
+  'gentle',
+  'steady',
+  'lively',
+  'announce',
+] as const satisfies readonly SpeechStyleId[];
+
+export const DEFAULT_SPEECH_STYLE: SpeechStyleId = 'default';
+
+export const DEFAULT_SPEECH_BASS_BOOST = false;
+
+export const SPEECH_AUDIO_FORMATS = ['mp3', 'wav'] as const satisfies readonly SpeechAudioFormat[];
+
+/** 默认 WAV。这是接口里浏览器和抖音都能直接当音频文件用的无损格式。 */
+export const DEFAULT_SPEECH_AUDIO_FORMAT: SpeechAudioFormat = 'wav';
+
+export const SPEECH_SAMPLE_RATES = [
+  8000, 16000, 22050, 24000, 44100,
+] as const satisfies readonly SpeechSampleRate[];
+
+export const DEFAULT_SPEECH_SAMPLE_RATE: SpeechSampleRate = 24000;
 
 export const VOICE_NAME_CONFLICT_MESSAGE = '名称已存在';
 

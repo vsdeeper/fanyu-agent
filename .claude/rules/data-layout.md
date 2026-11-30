@@ -11,16 +11,16 @@ paths:
 
 # 存储路径
 
-| 用途            | 路径规则                                                                              | 默认                       |
-| --------------- | ------------------------------------------------------------------------------------- | -------------------------- |
-| 数据目录        | `data/local-config.json` 的 `dataDir`                                                 | `./data`                   |
-| 会话图片 / 文档 | 数据目录下 `chats/images/`、`chats/docs/`                                             | `./data/chats/`            |
-| 应用库          | 数据目录下的 `app.db`（WAL）                                                          | `./data/app.db`            |
-| 工作室任务资产  | 数据目录下 `studio/{product}/{taskId}/`                                               | `./data/studio/{product}/` |
-| 知识库          | 数据目录下 `knowledge/knowledge.db`（日志模式 DELETE）、`knowledge/assets/{entryId}/` | `./data/knowledge/`        |
-| 音色试听        | 数据目录下 `voices/{id}.mp3`。全局音色，不跟某条工作流走                              | `./data/voices/`           |
-| 工作流朗读      | 数据目录下 `workflow/audio/{id}.mp3`。一次运行的合成结果                              | `./data/workflow/audio/`   |
-| 云盘同步对端    | `data/local-config.json` 的 `remoteDataDir`                                           | 这台电脑的云盘 `data` 目录 |
+| 用途            | 路径规则                                                                                   | 默认                       |
+| --------------- | ------------------------------------------------------------------------------------------ | -------------------------- |
+| 数据目录        | `data/local-config.json` 的 `dataDir`                                                      | `./data`                   |
+| 会话图片 / 文档 | 数据目录下 `chats/images/`、`chats/docs/`                                                  | `./data/chats/`            |
+| 应用库          | 数据目录下的 `app.db`（WAL）                                                               | `./data/app.db`            |
+| 工作室任务资产  | 数据目录下 `studio/{product}/{taskId}/`                                                    | `./data/studio/{product}/` |
+| 知识库          | 数据目录下 `knowledge/knowledge.db`（日志模式 DELETE）、`knowledge/assets/{entryId}/`      | `./data/knowledge/`        |
+| 音色试听        | 数据目录下 `voices/{id}.wav`。旧的 `.mp3` 仍可读。全局音色，不跟某条工作流走               | `./data/voices/`           |
+| 工作流朗读      | 数据目录下 `workflow/audio/{id}.wav` 或 `{id}.mp3`，跟节点选的输出格式走。两种扩展名都能读 | `./data/workflow/audio/`   |
+| 云盘同步对端    | `data/local-config.json` 的 `remoteDataDir`                                                | 这台电脑的云盘 `data` 目录 |
 
 - 数据目录、云盘备份只在顶栏模式按钮后面的「应用配置 → 本机」，写入 `data/local-config.json`。数据目录被当前进程读过后要重启才换；知识库引擎同样在首次读取后锁定，改了要重启引擎
 - `dataDir` 用相对路径（`./data`）。`remoteDataDir` 指向云盘里的 data 目录，推到云盘的 `local-config.json` 与这里相同

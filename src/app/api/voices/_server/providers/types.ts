@@ -1,4 +1,4 @@
-import type { SpeechProviderId } from '@/app/api/voices/_shared/types';
+import type { SpeechAudioFormat, SpeechProviderId } from '@/app/api/voices/_shared/types';
 import type { ProviderCredential } from '@/lib/model/types';
 
 export type SpeechCredential = Pick<ProviderCredential, 'apiKey' | 'baseUrl'>;
@@ -23,5 +23,11 @@ export type SpeechProvider = {
     text: string;
     rate: number;
     volume: number;
+    /** 接口 pitch。1 是原调，由半音换算后传入。 */
+    pitch: number;
+    /** 有值时写入 input.instruction。 */
+    instruction?: string;
+    format: SpeechAudioFormat;
+    sampleRate: number;
   }): Promise<Uint8Array>;
 };
