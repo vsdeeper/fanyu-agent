@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BAILIAN_SPEECH_MODEL_ID } from '@/app/api/voices/_shared/constants';
-import { LLM_OUTPUT_FIELD, VOICE_READ_AUDIO_FIELD, VOICE_READ_VOICE_FIELD } from './constants';
+import { LLM_OUTPUT_FIELD, VOICE_READ_AUDIO_FIELD } from './constants';
 import type { WorkflowGraph, WorkflowNode } from './types';
 import { listUpstreamFields } from './upstream';
 
@@ -57,7 +57,7 @@ describe('listUpstreamFields', () => {
     ]);
   });
 
-  it('声音朗读带出音频和音色', () => {
+  it('声音朗读只带出音频', () => {
     const voice = node('read', {
       kind: 'voiceRead',
       title: '声音朗读',
@@ -92,7 +92,6 @@ describe('listUpstreamFields', () => {
       ),
     ).toEqual([
       { nodeId: 'read', nodeTitle: '声音朗读', field: VOICE_READ_AUDIO_FIELD, fieldLabel: '音频' },
-      { nodeId: 'read', nodeTitle: '声音朗读', field: VOICE_READ_VOICE_FIELD, fieldLabel: '音色' },
       { nodeId: 'start', nodeTitle: '开始', field: 'topic', fieldLabel: '主题' },
       { nodeId: 'start', nodeTitle: '开始', field: 'tone', fieldLabel: '语气' },
     ]);
