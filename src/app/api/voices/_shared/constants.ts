@@ -35,6 +35,7 @@ export const SAMPLE_MAX_SECONDS = 60;
 
 export const DEFAULT_SPEECH_RATE = 1;
 
+/** 接口音量。50 是原音色；界面减掉 50，以 0 为原点向左减小、向右增大。 */
 export const DEFAULT_SPEECH_VOLUME = 50;
 
 /** 语速下限、上限。表单、写回节点和保存校验共用。 */
@@ -75,7 +76,7 @@ export const SPEECH_STYLE_IDS = [
 
 export const DEFAULT_SPEECH_STYLE: SpeechStyleId = 'default';
 
-export const DEFAULT_SPEECH_BASS_BOOST = false;
+export const DEFAULT_SPEECH_BASS_BOOST = true;
 
 export const SPEECH_AUDIO_FORMATS = ['mp3', 'wav'] as const satisfies readonly SpeechAudioFormat[];
 
@@ -103,6 +104,8 @@ export const SAMPLE_UNREADABLE_MESSAGE = '无法读取这段音频';
 export const SAMPLE_RATE_MESSAGE = '采样率不能低于 16 kHz';
 
 export const SPEECH_UPSTREAM_MESSAGE = '语音服务暂不可用，请稍后重试';
+
+export const SPEECH_RATE_LIMIT_MESSAGE = '语音请求过于频繁，请稍后再试';
 
 export const VOICE_MISSING_MESSAGE = '音色已删除，请重新选择';
 

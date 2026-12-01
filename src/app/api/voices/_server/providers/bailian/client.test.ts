@@ -147,6 +147,25 @@ describe('bailian speech', () => {
     });
   });
 
+  it('限流时提示稍后再试', async () => {
+    const speech = createBailianSpeech({
+      fetch: async () => jsonResponse({ code: 'Throttling.RateQuota' }, 429),
+    });
+    await expect(
+      speech.synthesize({
+        credential,
+        modelId: BAILIAN_SPEECH_MODEL_ID,
+        voiceId: 'voice-a',
+        text: '你好',
+        rate: 1,
+        volume: 50,
+        pitch: 1,
+        format: 'wav',
+        sampleRate: 24000,
+      }),
+    ).rejects.toThrow('语音请求过于频繁，请稍后再试');
+  });
+
   it('部署失败或一直未就绪时失败', async () => {
     const failed = createBailianSpeech({
       sleep: async () => undefined,

@@ -1,6 +1,9 @@
 import 'server-only';
 
-import { SPEECH_UPSTREAM_MESSAGE } from '@/app/api/voices/_shared/constants';
+import {
+  SPEECH_RATE_LIMIT_MESSAGE,
+  SPEECH_UPSTREAM_MESSAGE,
+} from '@/app/api/voices/_shared/constants';
 import {
   BAILIAN_ENROLL_MODEL,
   BAILIAN_ENROLL_PATH,
@@ -63,7 +66,7 @@ async function postJson(
   }
   if (!response.ok) {
     console.error('[bailian speech]', response.status, text.slice(0, 500));
-    throw new Error(SPEECH_UPSTREAM_MESSAGE);
+    throw new Error(response.status === 429 ? SPEECH_RATE_LIMIT_MESSAGE : SPEECH_UPSTREAM_MESSAGE);
   }
   return json;
 }

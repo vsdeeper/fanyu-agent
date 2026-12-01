@@ -16,11 +16,16 @@ import {
   VOICE_NAME_REQUIRED_MESSAGE,
   VOICE_NOT_FOUND_MESSAGE,
 } from '@/app/api/voices/_shared/constants';
-import { semitonesToSpeechPitch } from '@/app/api/voices/_shared/speech-settings';
+import {
+  semitonesToSpeechPitch,
+  speechStyleInstruction,
+} from '@/app/api/voices/_shared/speech-settings';
 import {
   isSpeechProviderId,
   type SpeechAudioFormat,
   type SpeechProviderId,
+  type SpeechSampleRate,
+  type SpeechStyleId,
   type SpeechVoice,
   type SpeechVoiceWorkflow,
 } from '@/app/api/voices/_shared/types';
@@ -28,6 +33,7 @@ import { nextVoiceName } from '@/app/api/voices/_shared/voice-name';
 import { MISSING_CREDENTIAL_MESSAGE } from '@/app/api/workflow/_shared/constants';
 import { findCredential } from '@/lib/model/settings';
 import type { ProviderCredential } from '@/lib/model/types';
+import { boostWavBass } from './bass-boost';
 import { readVoicePreview, removeVoicePreview, saveVoicePreview } from './files';
 import { getSpeechProvider } from './providers/registry';
 import type { SpeechCredential, SpeechProvider } from './providers/types';
@@ -285,6 +291,47 @@ export async function previewSpeechVoice(
   const updated = getSpeechVoice(id);
   if (!updated) throw new VoiceNotFoundError();
   return toVoice(updated, voiceWorkflows());
+}
+
+export type SpeechAuditionSettings = {
+  providerConfigs: readonly ProviderCredential[];
+  rate: number;
+  volume: number;
+  /** 半音。发出请求前再换成接口的 pitch。 */
+  pitch: number;
+  style: SpeechStyleId;
+  bassBoost: boolean;
+  sampleRate: SpeechSampleRate;
+};
+
+/**
+ * 用当前朗读参数合成一句固定试听。
+ * 不写入音色的 previewAssetId，避免改设置时换掉音色库里的默认试听。
+ */
+export async function auditionSpeechVoice(
+  id: string,
+  settings: SpeechAuditionSettings,
+  gateway: SpeechGateway = defaultGateway,
+): Promise<Uint8Array> {
+  const row = getSpeechVoice(id);
+  if (!row) throw new VoiceNotFoundError();
+  if (!isSpeechProviderId(row.provider)) throw new VoiceRequestError(SPEECH_UPSTREAM_MESSAGE);
+  const credential = requireCredential(settings.providerConfigs, row.provider);
+  let bytes = await gateway.synthesize({
+    provider: row.provider,
+    credential,
+    modelId: row.modelId,
+    voiceId: row.voiceId,
+    text: PREVIEW_TEXT,
+    rate: settings.rate,
+    volume: settings.volume,
+    pitch: semitonesToSpeechPitch(settings.pitch),
+    instruction: speechStyleInstruction(settings.style),
+    format: 'wav',
+    sampleRate: settings.sampleRate,
+  });
+  if (settings.bassBoost) bytes = boostWavBass(bytes);
+  return bytes;
 }
 
 /** 按供应商音色 id 取记录，供朗读运行使用。 */

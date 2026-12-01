@@ -95,7 +95,7 @@ export type VoiceReadNodeData = {
   userPrompt: string;
   /** 语速。范围见 SPEECH_RATE_MIN、SPEECH_RATE_MAX。 */
   rate: number;
-  /** 音量。范围见 SPEECH_VOLUME_MIN、SPEECH_VOLUME_MAX。 */
+  /** 接口音量 0–100。50 是原音色，界面显示成相对 0 的偏移。 */
   volume: number;
   /** 音调，半音。范围见 SPEECH_PITCH_MIN、SPEECH_PITCH_MAX。0 是原调。 */
   pitch: number;

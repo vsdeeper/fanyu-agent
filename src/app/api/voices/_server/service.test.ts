@@ -27,10 +27,11 @@ vi.mock('@/lib/db/client', async () => {
 });
 
 import { encodePcmWav } from '@/app/workflow/_components/WorkflowDesigner/ConfigPanel/VoiceReadFields/wav';
-import { BAILIAN_SPEECH_MODEL_ID } from '@/app/api/voices/_shared/constants';
+import { BAILIAN_SPEECH_MODEL_ID, PREVIEW_TEXT } from '@/app/api/voices/_shared/constants';
 import { MISSING_CREDENTIAL_MESSAGE } from '@/app/api/workflow/_shared/constants';
 import type { ProviderCredential } from '@/lib/model/types';
 import {
+  auditionSpeechVoice,
   createSpeechVoice,
   listVoices,
   previewSpeechVoice,
@@ -52,10 +53,21 @@ function sample(): string {
   return `data:audio/wav;base64,${Buffer.from(wav).toString('base64')}`;
 }
 
-function gateway(): SpeechGateway & { create: number; delete: number; synth: number } {
-  const calls = { create: 0, delete: 0, synth: 0 };
+function gateway(): SpeechGateway & {
+  create: number;
+  delete: number;
+  synth: number;
+  last: Parameters<SpeechGateway['synthesize']>[0] | null;
+  wav: Uint8Array;
+} {
+  const calls = {
+    create: 0,
+    delete: 0,
+    synth: 0,
+    last: null as Parameters<SpeechGateway['synthesize']>[0] | null,
+  };
+  const wav = encodePcmWav(new Float32Array(160).fill(0.2), 16000);
   return {
-    ...calls,
     get create() {
       return calls.create;
     },
@@ -65,6 +77,10 @@ function gateway(): SpeechGateway & { create: number; delete: number; synth: num
     get synth() {
       return calls.synth;
     },
+    get last() {
+      return calls.last;
+    },
+    wav,
     createVoice: async () => {
       calls.create += 1;
       return `voice-${calls.create}`;
@@ -72,9 +88,10 @@ function gateway(): SpeechGateway & { create: number; delete: number; synth: num
     deleteVoice: async () => {
       calls.delete += 1;
     },
-    synthesize: async () => {
+    synthesize: async (args) => {
       calls.synth += 1;
-      return new Uint8Array([9, 8, 7]);
+      calls.last = args;
+      return wav;
     },
   };
 }
@@ -215,6 +232,59 @@ describe('speech voices', () => {
     await removeSpeechVoice(created.id, configs, speech);
     expect(speech.delete).toBe(1);
     expect(listVoices()).toEqual([]);
+  });
+
+  it('按当前参数合成试听，不写入音色库试听', async () => {
+    const speech = gateway();
+    const created = await createSpeechVoice(
+      {
+        provider: 'bailian',
+        modelId: BAILIAN_SPEECH_MODEL_ID,
+        audio: sample(),
+        providerConfigs: configs,
+      },
+      speech,
+    );
+    const plain = await auditionSpeechVoice(
+      created.id,
+      {
+        providerConfigs: configs,
+        rate: 1.2,
+        volume: 80,
+        pitch: 12,
+        style: 'gentle',
+        bassBoost: false,
+        sampleRate: 16000,
+      },
+      speech,
+    );
+    const boosted = await auditionSpeechVoice(
+      created.id,
+      {
+        providerConfigs: configs,
+        rate: 1.2,
+        volume: 80,
+        pitch: 12,
+        style: 'gentle',
+        bassBoost: true,
+        sampleRate: 16000,
+      },
+      speech,
+    );
+    expect(speech.synth).toBe(2);
+    expect(speech.last).toMatchObject({
+      text: PREVIEW_TEXT,
+      voiceId: 'voice-1',
+      rate: 1.2,
+      volume: 80,
+      pitch: 2,
+      instruction: '用温柔的语气朗读',
+      format: 'wav',
+      sampleRate: 16000,
+    });
+    expect(Array.from(plain)).toEqual(Array.from(speech.wav));
+    expect(Array.from(boosted)).not.toEqual(Array.from(speech.wav));
+    expect(listVoices().find((voice) => voice.id === created.id)?.previewUrl).toBeNull();
   });
 
   it('试听第一次才合成，第二次直接用本地文件', async () => {

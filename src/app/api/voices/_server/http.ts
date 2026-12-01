@@ -1,6 +1,9 @@
 import 'server-only';
 
-import { SPEECH_UPSTREAM_MESSAGE } from '@/app/api/voices/_shared/constants';
+import {
+  SPEECH_RATE_LIMIT_MESSAGE,
+  SPEECH_UPSTREAM_MESSAGE,
+} from '@/app/api/voices/_shared/constants';
 import { ApiErrorCode, jsonFail } from '@/lib/server/api-response';
 import { VoiceSampleError } from './sample';
 import { VoiceNameConflictError, VoiceNotFoundError, VoiceRequestError } from './service';
@@ -15,6 +18,9 @@ export function voiceErrorResponse(err: unknown): Response {
   }
   if (err instanceof VoiceNameConflictError) {
     return jsonFail(ApiErrorCode.VOICE_NAME_CONFLICT, err.message, 409);
+  }
+  if (err instanceof Error && err.message === SPEECH_RATE_LIMIT_MESSAGE) {
+    return jsonFail(ApiErrorCode.SPEECH_UPSTREAM, SPEECH_RATE_LIMIT_MESSAGE, 429);
   }
   if (err instanceof Error && err.message === SPEECH_UPSTREAM_MESSAGE) {
     return jsonFail(ApiErrorCode.SPEECH_UPSTREAM, SPEECH_UPSTREAM_MESSAGE, 502);

@@ -1,4 +1,14 @@
 import { z } from 'zod';
+import {
+  SPEECH_PITCH_MAX,
+  SPEECH_PITCH_MIN,
+  SPEECH_RATE_MAX,
+  SPEECH_RATE_MIN,
+  SPEECH_STYLE_IDS,
+  SPEECH_VOLUME_MAX,
+  SPEECH_VOLUME_MIN,
+} from '@/app/api/voices/_shared/constants';
+import { isSpeechSampleRate } from '@/app/api/voices/_shared/speech-settings';
 import { SPEECH_PROVIDER_IDS } from '@/app/api/voices/_shared/types';
 
 export const createVoiceSchema = z.object({
@@ -18,6 +28,17 @@ export const deleteVoiceSchema = z.object({
 
 export const previewVoiceSchema = z.object({
   providerConfigs: z.unknown(),
+});
+
+/** 按当前朗读参数试听。采样率只能是产品开放的那几档。 */
+export const auditionVoiceSchema = z.object({
+  providerConfigs: z.unknown(),
+  rate: z.number().min(SPEECH_RATE_MIN).max(SPEECH_RATE_MAX),
+  volume: z.number().int().min(SPEECH_VOLUME_MIN).max(SPEECH_VOLUME_MAX),
+  pitch: z.number().int().min(SPEECH_PITCH_MIN).max(SPEECH_PITCH_MAX),
+  style: z.enum(SPEECH_STYLE_IDS),
+  bassBoost: z.boolean(),
+  sampleRate: z.number().refine(isSpeechSampleRate),
 });
 
 /** 列表查询里的当前工作流。空着就只按已保存的图统计。 */

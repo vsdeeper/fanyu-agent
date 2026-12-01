@@ -68,7 +68,7 @@ describe('createVoiceReadNode', () => {
         volume: 50,
         pitch: 0,
         style: 'default',
-        bassBoost: false,
+        bassBoost: true,
         format: 'wav',
         sampleRate: 44100,
       },

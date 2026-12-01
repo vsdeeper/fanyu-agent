@@ -41,21 +41,41 @@ function rms(samples: Float32Array, from: number): number {
 }
 
 describe('boostWavBass', () => {
-  it('抬高低频，高频大致不动，结果仍是 16-bit WAV', () => {
+  it('抬低真正的低频，人声中段和高频大致不动', () => {
     const sampleRate = 24000;
-    const low = encodePcmWav(tone(40, sampleRate, 0.4, 0.2), sampleRate);
+    const low = encodePcmWav(tone(80, sampleRate, 0.4, 0.05), sampleRate);
+    const body = encodePcmWav(tone(1000, sampleRate, 0.4, 0.05), sampleRate);
     const high = encodePcmWav(tone(6000, sampleRate, 0.4, 0.2), sampleRate);
     const boostedLow = boostWavBass(low);
+    const boostedBody = boostWavBass(body);
     const boostedHigh = boostWavBass(high);
 
     expect(String.fromCharCode(...boostedLow.subarray(0, 4))).toBe('RIFF');
     expect(new DataView(boostedLow.buffer).getUint16(34, true)).toBe(16);
     const skip = Math.floor(sampleRate * 0.05);
-    expect(rms(readSamples(boostedLow), skip) / rms(readSamples(low), skip)).toBeGreaterThan(1.7);
-    expect(rms(readSamples(boostedLow), skip) / rms(readSamples(low), skip)).toBeLessThan(2.3);
+    const lowRatio = rms(readSamples(boostedLow), skip) / rms(readSamples(low), skip);
+    expect(lowRatio).toBeGreaterThan(4);
+    expect(lowRatio).toBeLessThan(9);
+    const bodyRatio = rms(readSamples(boostedBody), skip) / rms(readSamples(body), skip);
+    expect(bodyRatio).toBeGreaterThan(0.85);
+    expect(bodyRatio).toBeLessThan(1.4);
     const highRatio = rms(readSamples(boostedHigh), skip) / rms(readSamples(high), skip);
-    expect(highRatio).toBeGreaterThan(0.85);
-    expect(highRatio).toBeLessThan(1.15);
+    expect(highRatio).toBeGreaterThan(0.9);
+    expect(highRatio).toBeLessThan(1.1);
+  });
+
+  it('data 长度大于文件时仍然处理', () => {
+    const sampleRate = 24000;
+    const wav = encodePcmWav(tone(80, sampleRate, 0.2, 0.05), sampleRate);
+    const patched = new Uint8Array(wav);
+    const view = new DataView(patched.buffer);
+    view.setUint32(4, 0x7fffffbf, true);
+    view.setUint32(40, 0x7fffff9b, true);
+    const boosted = boostWavBass(patched);
+    const skip = Math.floor(sampleRate * 0.05);
+    const ratio = rms(readSamples(boosted), skip) / rms(readSamples(wav), skip);
+    expect(ratio).toBeGreaterThan(4);
+    expect(ratio).toBeLessThan(9);
   });
 
   it('不是 16-bit PCM WAV 时原样返回', () => {

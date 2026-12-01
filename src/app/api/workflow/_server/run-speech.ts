@@ -1,7 +1,11 @@
 import 'server-only';
 
 import { isSpeechProviderId } from '@/app/api/voices/_shared/types';
-import { VOICE_MISSING_MESSAGE, SPEECH_UPSTREAM_MESSAGE } from '@/app/api/voices/_shared/constants';
+import {
+  VOICE_MISSING_MESSAGE,
+  SPEECH_RATE_LIMIT_MESSAGE,
+  SPEECH_UPSTREAM_MESSAGE,
+} from '@/app/api/voices/_shared/constants';
 import {
   semitonesToSpeechPitch,
   speechStyleInstruction,
@@ -49,6 +53,9 @@ export function createWorkflowSpeechRunner(
       return { url: workflowAudioUrl(assetId), voiceId: row.voiceId };
     } catch (err) {
       if (err instanceof WorkflowExecutionError) throw err;
+      if (err instanceof Error && err.message === SPEECH_RATE_LIMIT_MESSAGE) {
+        throw new WorkflowExecutionError(SPEECH_RATE_LIMIT_MESSAGE);
+      }
       console.error('[workflow speech]', err);
       throw new WorkflowExecutionError(SPEECH_UPSTREAM_MESSAGE);
     }
