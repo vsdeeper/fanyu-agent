@@ -15,6 +15,7 @@
 .sliderValue {
   position: absolute;
   right: 0;
+  white-space: nowrap;
 }
 
 /* antd 的 hash class 后注入，会盖掉同优先级的 display，按钮之间还有负边距。 */

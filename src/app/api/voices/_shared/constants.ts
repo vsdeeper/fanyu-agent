@@ -42,6 +42,9 @@ export const SPEECH_RATE_MIN = 0.5;
 
 export const SPEECH_RATE_MAX = 2;
 
+/** 语速步进。滑块、读数和写回都精确到两位小数。 */
+export const SPEECH_RATE_STEP = 0.01;
+
 /** 音量下限、上限。表单、写回节点和保存校验共用。 */
 export const SPEECH_VOLUME_MIN = 0;
 

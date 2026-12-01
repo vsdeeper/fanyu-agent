@@ -28,6 +28,11 @@ export type SpeechVoiceWorkflow = {
   name: string;
 };
 
+/** 设置试听返回的 WAV，base64 不含 data URI 前缀。不写入音色库。 */
+export type SpeechAudition = {
+  audio: string;
+};
+
 export type SpeechVoice = {
   id: string;
   provider: SpeechProviderId;

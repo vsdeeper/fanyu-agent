@@ -1,0 +1,16 @@
+.promptItem :global(.ant-form-item-label > label) {
+  width: 100%;
+}
+
+/* 竖排时冒号只是 visibility:hidden，仍占在标签末尾，齿轮会离右边缘一截。 */
+.promptItem :global(.ant-form-item-label > label::after) {
+  display: none;
+}
+
+.promptLabel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}

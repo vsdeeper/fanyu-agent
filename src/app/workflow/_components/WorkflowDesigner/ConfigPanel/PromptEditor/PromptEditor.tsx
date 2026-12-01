@@ -32,8 +32,8 @@ type PromptEditorProps = {
    * 正文里已经写过的变量仍按原样显示和保存，运行时照常替换。
    */
   insertVariable?: boolean;
-  minRows: number;
-  maxRows: number;
+  /** 初始行数。之后的高度由用户拖右下角决定。 */
+  rows: number;
 };
 
 /** 一条提示词：系统提示词只插入预设，用户提示词插入变量，下面编辑正文。 */
@@ -45,8 +45,7 @@ export default function PromptEditor({
   options,
   presets,
   insertVariable = true,
-  minRows,
-  maxRows,
+  rows,
 }: PromptEditorProps) {
   const { message } = App.useApp();
   const areaRef = useRef<TextAreaRef>(null);
@@ -114,11 +113,12 @@ export default function PromptEditor({
             />
           ) : null}
         </div>
+        {/* autoSize 会写上 resize:none 和 max-height，右下角拖动手柄会失效 */}
         <Input.TextArea
           id={id}
           ref={areaRef}
           value={shown}
-          autoSize={{ minRows, maxRows }}
+          rows={rows}
           onSelect={rememberSelection}
           onClick={rememberSelection}
           onKeyUp={rememberSelection}

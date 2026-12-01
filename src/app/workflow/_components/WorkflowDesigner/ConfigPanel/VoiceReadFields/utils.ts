@@ -4,6 +4,7 @@ import {
   SPEECH_PITCH_MIN,
   SPEECH_RATE_MAX,
   SPEECH_RATE_MIN,
+  SPEECH_RATE_STEP,
   SPEECH_VOLUME_MAX,
   SPEECH_VOLUME_MIN,
 } from '@/app/api/voices/_shared/constants';
@@ -70,7 +71,7 @@ export function fromVoiceReadForm(
     modelId,
     voiceId: values.voiceId,
     userPrompt: values.userPrompt,
-    rate: roundToTenth(clamp(values.rate, SPEECH_RATE_MIN, SPEECH_RATE_MAX, current.rate)),
+    rate: roundSpeechRate(clamp(values.rate, SPEECH_RATE_MIN, SPEECH_RATE_MAX, current.rate)),
     volume: clamp(Math.round(values.volume), SPEECH_VOLUME_MIN, SPEECH_VOLUME_MAX, current.volume),
     pitch: clamp(Math.round(values.pitch), SPEECH_PITCH_MIN, SPEECH_PITCH_MAX, current.pitch),
     style: isSpeechStyleId(values.style) ? values.style : current.style,
@@ -85,7 +86,7 @@ function clamp(value: number, min: number, max: number, fallback: number): numbe
   return Math.min(max, Math.max(min, value));
 }
 
-/** 语速滑块的步长是 0.1，写回时收成一位小数。 */
-function roundToTenth(value: number): number {
-  return Number((Math.round(value * 10) / 10).toFixed(1));
+/** 语速滑块步长是 0.01。写回时收成两位小数，去掉拖动留下的浮点尾巴。 */
+function roundSpeechRate(value: number): number {
+  return Number((Math.round(value / SPEECH_RATE_STEP) * SPEECH_RATE_STEP).toFixed(2));
 }
