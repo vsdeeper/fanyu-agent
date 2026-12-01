@@ -36,4 +36,4 @@ export const IMAGE_QUALITY_LABEL: Record<string, string> = {
 };
 
 export const SAVE_OK = '设置已保存';
-export const NEED_CHAT_PROVIDER = '请先在右下角添加支持对话的供应商';
+export const NEED_CHAT_PROVIDER = '请先在右上角的应用配置里添加支持对话的供应商';

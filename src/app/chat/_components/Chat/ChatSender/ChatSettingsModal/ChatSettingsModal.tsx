@@ -93,7 +93,7 @@ const EMPTY_SETTINGS_FORM: FormValues = {
   },
 };
 
-/** 对话设置 Modal：对话 / 生图 / 改图选型。供应商凭据在右下角全局配置。 */
+/** 对话设置 Modal：对话 / 生图 / 改图选型。供应商凭据在右上角的应用配置。 */
 export default function ChatSettingsModal({
   open,
   settings,

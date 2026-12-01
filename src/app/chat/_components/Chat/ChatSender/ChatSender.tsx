@@ -10,6 +10,7 @@ import type { ChatProviderId, ModelRuntimeSettings } from '@/lib/model/types';
 import { PROVIDER_LABELS } from '@/lib/model/constants';
 import AttachmentPreviewList from './AttachmentPreviewList';
 import ChatSettingsModal from './ChatSettingsModal';
+import { NEED_CHAT_PROVIDER } from './ChatSettingsModal/constants';
 import { listChatProviderOptions } from './chat-settings';
 import { useChatSettings } from './hooks/useChatSettings';
 import {
@@ -312,7 +313,7 @@ export default function ChatSender({
                   return;
                 }
                 if (chatProviderOptions.length === 0) {
-                  message.warning('请先在右下角添加支持对话的供应商');
+                  message.warning(NEED_CHAT_PROVIDER);
                   setSettingsOpen(true);
                   return;
                 }
