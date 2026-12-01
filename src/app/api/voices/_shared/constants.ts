@@ -83,7 +83,7 @@ export const SPEECH_SAMPLE_RATES = [
   8000, 16000, 22050, 24000, 44100,
 ] as const satisfies readonly SpeechSampleRate[];
 
-export const DEFAULT_SPEECH_SAMPLE_RATE: SpeechSampleRate = 24000;
+export const DEFAULT_SPEECH_SAMPLE_RATE: SpeechSampleRate = 44100;
 
 export const VOICE_NAME_CONFLICT_MESSAGE = '名称已存在';
 

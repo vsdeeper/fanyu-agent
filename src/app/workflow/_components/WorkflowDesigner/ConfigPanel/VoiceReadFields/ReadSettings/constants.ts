@@ -46,3 +46,5 @@ export const SPEECH_FORMAT_LABELS: Record<SpeechAudioFormat, string> = {
 export const SPEECH_FORMAT_REQUIRED_MESSAGE = '请选择输出格式';
 
 export const SPEECH_SAMPLE_RATE_REQUIRED_MESSAGE = '请选择采样率';
+
+export const SPEECH_SAMPLE_RATE_TOOLTIP = '越高越能保留高频，文件也越大';

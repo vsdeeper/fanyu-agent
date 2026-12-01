@@ -32,6 +32,7 @@ import {
   SPEECH_RATE_RANGE_MESSAGE,
   SPEECH_RATE_REQUIRED_MESSAGE,
   SPEECH_SAMPLE_RATE_REQUIRED_MESSAGE,
+  SPEECH_SAMPLE_RATE_TOOLTIP,
   SPEECH_STYLE_REQUIRED_MESSAGE,
   SPEECH_VOLUME_RANGE_MESSAGE,
   SPEECH_VOLUME_REQUIRED_MESSAGE,
@@ -224,6 +225,7 @@ export default function ReadSettings({ value, onChange }: ReadSettingsProps) {
             <Form.Item
               name="sampleRate"
               label="采样率"
+              tooltip={SPEECH_SAMPLE_RATE_TOOLTIP}
               rules={[{ required: true, message: SPEECH_SAMPLE_RATE_REQUIRED_MESSAGE }]}
             >
               <Radio.Group

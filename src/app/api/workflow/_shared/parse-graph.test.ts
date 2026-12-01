@@ -182,7 +182,7 @@ describe('parseWorkflowGraph 声音朗读', () => {
       style: 'default',
       bassBoost: false,
       format: 'wav',
-      sampleRate: 24000,
+      sampleRate: 44100,
     });
   });
 });
