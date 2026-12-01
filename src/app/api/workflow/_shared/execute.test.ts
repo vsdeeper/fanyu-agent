@@ -258,7 +258,7 @@ describe('parseWorkflowGraph', () => {
     const graph = createDefaultGraph();
     const end = graph.nodes.find((node) => node.id === 'end');
     if (!end || end.data.kind !== 'end') throw new Error('missing end');
-    end.data.outputs.push({ ...end.data.outputs[0]!, name: 'result' });
+    end.data.outputs.push({ ...end.data.outputs[0]! });
     const parsed = parseWorkflowGraph(graph);
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) expect(parsed.message).toBe(DUPLICATE_OUTPUT_NAME_MESSAGE);
@@ -492,7 +492,7 @@ describe('executeWorkflow', () => {
       inputs: { input: '你好' },
       runLlm: async () => ({ text: '答完', sources: [] }),
     });
-    expect(expectDone(result).outputs.result).toBe('答完');
+    expect(expectDone(result).outputs.成果).toBe('答完');
   });
 
   it('大模型节点有参考来源时写入 sourcesJson', async () => {

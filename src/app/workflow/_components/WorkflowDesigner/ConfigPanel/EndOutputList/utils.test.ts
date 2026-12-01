@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { nextOutputName, replaceEndOutput } from './utils';
 
 describe('nextOutputName', () => {
-  it('从 output1 起跳过已经占用的名字', () => {
-    expect(nextOutputName([])).toBe('output1');
-    expect(nextOutputName([{ name: 'output2' }])).toBe('output1');
-    expect(nextOutputName([{ name: ' output1 ' }, { name: 'output2' }])).toBe('output3');
+  it('默认成果，被占用时从成果2 起跳过已有名字', () => {
+    expect(nextOutputName([])).toBe('成果');
+    expect(nextOutputName([{ name: '成果2' }])).toBe('成果');
+    expect(nextOutputName([{ name: ' 成果 ' }, { name: '成果2' }])).toBe('成果3');
   });
 });
 

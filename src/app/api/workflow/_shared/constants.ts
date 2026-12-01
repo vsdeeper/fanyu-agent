@@ -39,6 +39,9 @@ export const VARIABLE_NAME_REQUIRED_MESSAGE = '请填写变量名';
 /** 新建开始变量的展示名。key 仍是技术标识，节点摘要和提示词占位用这个名字。 */
 export const DEFAULT_START_VARIABLE_NAME = '提示词';
 
+/** 结束节点新建一组输出时的输出名。 */
+export const DEFAULT_END_OUTPUT_NAME = '成果';
+
 export const DUPLICATE_VARIABLE_KEY_MESSAGE = '变量 Key 不能重复';
 
 export const CONDITION_OPERATORS: readonly ConditionOperator[] = [

@@ -1,4 +1,8 @@
-import { DEFAULT_START_VARIABLE_NAME, LLM_OUTPUT_FIELD } from './constants';
+import {
+  DEFAULT_END_OUTPUT_NAME,
+  DEFAULT_START_VARIABLE_NAME,
+  LLM_OUTPUT_FIELD,
+} from './constants';
 import type { WorkflowGraph } from './types';
 
 /**
@@ -42,7 +46,9 @@ export function createDefaultGraph(): WorkflowGraph {
         data: {
           kind: 'end',
           title: '结束',
-          outputs: [{ name: 'result', sourceNodeId: 'llm', sourceField: LLM_OUTPUT_FIELD }],
+          outputs: [
+            { name: DEFAULT_END_OUTPUT_NAME, sourceNodeId: 'llm', sourceField: LLM_OUTPUT_FIELD },
+          ],
         },
       },
     ],
