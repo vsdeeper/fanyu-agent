@@ -89,3 +89,58 @@ const [form] = Form.useForm<FormValues>();
 ```
 
 分组标题下的一句总说明可以留在标题旁边，那不是某个文本框的说明。
+
+# 标签行上的操作
+
+和字段标签同一行的操作（设置、刷新）写进 `Form.Item` 的 `label`，落在 `.ant-form-item-label` 里。文字在左，操作在右，和下面控件的右边缘对齐。参照声音朗读的「朗读文字」。
+
+```tsx
+<Form.Item
+  className={styles.field}
+  name="content"
+  label={
+    <span className={styles.label}>
+      朗读文字
+      <span onMouseDown={(event) => event.preventDefault()}>
+        <Button type="text" shape="circle" icon={<SettingOutlined />} />
+      </span>
+    </span>
+  }
+>
+  <Input.TextArea rows={4} />
+</Form.Item>
+```
+
+```css
+.field :global(.ant-form-item-label > label) {
+  width: 100%;
+}
+
+/* 竖排时冒号只是 visibility:hidden，仍占在标签末尾。 */
+.field :global(.ant-form-item-label > label::after) {
+  display: none;
+}
+
+.label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+```
+
+按钮包在 `<label>` 里，按下时要 `preventDefault`，避免焦点被转给输入框。
+
+不要把操作绝对定位到表单项外面：
+
+```tsx
+<div className={styles.field}>
+  <div className={styles.action}>
+    <Button icon={<SettingOutlined />} />
+  </div>
+  <Form.Item label="朗读文字" name="content">
+    <Input.TextArea rows={4} />
+  </Form.Item>
+</div>
+```
