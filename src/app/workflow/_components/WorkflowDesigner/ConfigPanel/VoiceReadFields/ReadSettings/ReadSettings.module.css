@@ -1,3 +1,12 @@
+.modalBody {
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+}
+
+.modalInset {
+  padding-inline-end: 16px;
+}
+
 .section + .section {
   margin-top: 8px;
 }

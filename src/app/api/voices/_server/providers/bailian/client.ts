@@ -158,25 +158,26 @@ export function createBailianSpeech(options: BailianOptions = {}): SpeechProvide
       volume,
       pitch,
       instruction,
+      enableSsml,
       format,
       sampleRate,
     }) {
       const origin = bailianOrigin(credential.baseUrl);
-      const input: { text: string; voice: string; instruction?: string } = {
+      // 官方 HTTP 文档：format / rate / enable_ssml 等都在 input 里，不在 parameters。
+      const input: Record<string, unknown> = {
         text,
         voice: voiceId,
+        format,
+        sample_rate: sampleRate,
+        rate,
+        volume,
+        pitch,
       };
       if (instruction) input.instruction = instruction;
+      if (enableSsml) input.enable_ssml = true;
       const synthesized = await postJson(fetchImpl, `${origin}${BAILIAN_SYNTH_PATH}`, credential, {
         model: modelId,
         input,
-        parameters: {
-          format,
-          sample_rate: sampleRate,
-          rate,
-          volume,
-          pitch,
-        },
       });
       const audio = asRecord(asRecord(asRecord(synthesized)?.output)?.audio);
       const url = readString(audio, 'url');

@@ -110,6 +110,8 @@ export default function ReadSettings({
           htmlType="button"
           icon={<SettingOutlined />}
           aria-label={READ_SETTINGS_ACTION}
+          // 按钮在「朗读文字」label 里：挡住 mousedown，避免点设置时焦点被抢走。
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => setOpen(true)}
         />
       </Tooltip>
@@ -118,6 +120,7 @@ export default function ReadSettings({
         open={open}
         destroyOnHidden
         onCancel={close}
+        classNames={{ body: styles.modalBody }}
         footer={
           <Flex justify="flex-end">
             <Button type="primary" loading={busy} disabled={!voiceId} onClick={preview}>
@@ -126,153 +129,156 @@ export default function ReadSettings({
           </Flex>
         }
       >
-        <Form
-          form={form}
-          layout="vertical"
-          initialValues={{ ...value, volume: volumeToOffset(value.volume) }}
-          onValuesChange={(changed, values) => {
-            const bassBoost = changed.format && changed.format !== 'wav' ? false : values.bassBoost;
-            if (bassBoost !== values.bassBoost) form.setFieldValue('bassBoost', false);
-            onChange(toStoredReadSettings({ ...values, bassBoost }));
-          }}
-        >
-          <section className={styles.section}>
-            <div className={styles.sectionTitle}>{READ_SECTION_BASIC}</div>
-            <Form.Item
-              className={styles.sliderField}
-              name="rate"
-              label={
-                <>
-                  语速
-                  <span className={styles.sliderValue}>
-                    {formatSpeechRate(shownNumber(rate, value.rate))}
-                  </span>
-                </>
-              }
-              rules={[
-                { required: true, message: SPEECH_RATE_REQUIRED_MESSAGE },
-                {
-                  type: 'number',
-                  min: SPEECH_RATE_MIN,
-                  max: SPEECH_RATE_MAX,
-                  message: SPEECH_RATE_RANGE_MESSAGE,
-                },
-              ]}
-            >
-              <Slider
-                min={SPEECH_RATE_MIN}
-                max={SPEECH_RATE_MAX}
-                step={SPEECH_RATE_STEP}
-                tooltip={{
-                  formatter: (current) =>
-                    formatSpeechRate(typeof current === 'number' ? current : value.rate),
-                }}
-              />
-            </Form.Item>
-            <Form.Item
-              className={styles.sliderField}
-              name="volume"
-              label={
-                <>
-                  音量
-                  <span className={styles.sliderValue}>
-                    {formatSpeechVolume(shownNumber(volume, volumeToOffset(value.volume)))}
-                  </span>
-                </>
-              }
-              tooltip={SPEECH_VOLUME_TOOLTIP}
-              rules={[
-                { required: true, message: SPEECH_VOLUME_REQUIRED_MESSAGE },
-                {
-                  type: 'integer',
-                  min: SPEECH_VOLUME_OFFSET_MIN,
-                  max: SPEECH_VOLUME_OFFSET_MAX,
-                  message: SPEECH_VOLUME_RANGE_MESSAGE,
-                },
-              ]}
-            >
-              <Slider min={SPEECH_VOLUME_OFFSET_MIN} max={SPEECH_VOLUME_OFFSET_MAX} step={1} />
-            </Form.Item>
-            <Form.Item
-              className={styles.sliderField}
-              name="pitch"
-              label={
-                <>
-                  音调
-                  <span className={styles.sliderValue}>
-                    {formatSpeechPitch(shownNumber(pitch, value.pitch))}
-                  </span>
-                </>
-              }
-              tooltip={SPEECH_PITCH_TOOLTIP}
-              rules={[
-                { required: true, message: SPEECH_PITCH_REQUIRED_MESSAGE },
-                {
-                  type: 'integer',
-                  min: SPEECH_PITCH_MIN,
-                  max: SPEECH_PITCH_MAX,
-                  message: SPEECH_PITCH_RANGE_MESSAGE,
-                },
-              ]}
-            >
-              <Slider min={SPEECH_PITCH_MIN} max={SPEECH_PITCH_MAX} step={1} />
-            </Form.Item>
-          </section>
-          <section className={styles.section}>
-            <div className={styles.sectionTitle}>{READ_SECTION_STYLE}</div>
-            <Form.Item
-              name="style"
-              rules={[{ required: true, message: SPEECH_STYLE_REQUIRED_MESSAGE }]}
-            >
-              <Radio.Group
-                className={styles.choices}
-                optionType="button"
-                buttonStyle="solid"
-                options={SPEECH_STYLES.map((item) => ({ value: item.id, label: item.label }))}
-              />
-            </Form.Item>
-          </section>
-          <section className={styles.section}>
-            <div className={styles.sectionTitle}>{READ_SECTION_EFFECT}</div>
-            <Form.Item name="bassBoost">
-              <BassBoostButton disabled={!wav} />
-            </Form.Item>
-          </section>
-          <section className={styles.section}>
-            <div className={styles.sectionTitle}>{READ_SECTION_OUTPUT}</div>
-            <Form.Item
-              name="format"
-              label="输出格式"
-              rules={[{ required: true, message: SPEECH_FORMAT_REQUIRED_MESSAGE }]}
-            >
-              <Radio.Group
-                className={styles.choices}
-                optionType="button"
-                buttonStyle="solid"
-                options={SPEECH_AUDIO_FORMATS.map((item) => ({
-                  value: item,
-                  label: SPEECH_FORMAT_LABELS[item],
-                }))}
-              />
-            </Form.Item>
-            <Form.Item
-              name="sampleRate"
-              label="采样率"
-              tooltip={SPEECH_SAMPLE_RATE_TOOLTIP}
-              rules={[{ required: true, message: SPEECH_SAMPLE_RATE_REQUIRED_MESSAGE }]}
-            >
-              <Radio.Group
-                className={styles.choices}
-                optionType="button"
-                buttonStyle="solid"
-                options={SPEECH_SAMPLE_RATES.map((item) => ({
-                  value: item,
-                  label: speechSampleRateLabel(item),
-                }))}
-              />
-            </Form.Item>
-          </section>
-        </Form>
+        <div className={styles.modalInset}>
+          <Form
+            form={form}
+            layout="vertical"
+            initialValues={{ ...value, volume: volumeToOffset(value.volume) }}
+            onValuesChange={(changed, values) => {
+              const bassBoost =
+                changed.format && changed.format !== 'wav' ? false : values.bassBoost;
+              if (bassBoost !== values.bassBoost) form.setFieldValue('bassBoost', false);
+              onChange(toStoredReadSettings({ ...values, bassBoost }));
+            }}
+          >
+            <section className={styles.section}>
+              <div className={styles.sectionTitle}>{READ_SECTION_BASIC}</div>
+              <Form.Item
+                className={styles.sliderField}
+                name="rate"
+                label={
+                  <>
+                    语速
+                    <span className={styles.sliderValue}>
+                      {formatSpeechRate(shownNumber(rate, value.rate))}
+                    </span>
+                  </>
+                }
+                rules={[
+                  { required: true, message: SPEECH_RATE_REQUIRED_MESSAGE },
+                  {
+                    type: 'number',
+                    min: SPEECH_RATE_MIN,
+                    max: SPEECH_RATE_MAX,
+                    message: SPEECH_RATE_RANGE_MESSAGE,
+                  },
+                ]}
+              >
+                <Slider
+                  min={SPEECH_RATE_MIN}
+                  max={SPEECH_RATE_MAX}
+                  step={SPEECH_RATE_STEP}
+                  tooltip={{
+                    formatter: (current) =>
+                      formatSpeechRate(typeof current === 'number' ? current : value.rate),
+                  }}
+                />
+              </Form.Item>
+              <Form.Item
+                className={styles.sliderField}
+                name="volume"
+                label={
+                  <>
+                    音量
+                    <span className={styles.sliderValue}>
+                      {formatSpeechVolume(shownNumber(volume, volumeToOffset(value.volume)))}
+                    </span>
+                  </>
+                }
+                tooltip={SPEECH_VOLUME_TOOLTIP}
+                rules={[
+                  { required: true, message: SPEECH_VOLUME_REQUIRED_MESSAGE },
+                  {
+                    type: 'integer',
+                    min: SPEECH_VOLUME_OFFSET_MIN,
+                    max: SPEECH_VOLUME_OFFSET_MAX,
+                    message: SPEECH_VOLUME_RANGE_MESSAGE,
+                  },
+                ]}
+              >
+                <Slider min={SPEECH_VOLUME_OFFSET_MIN} max={SPEECH_VOLUME_OFFSET_MAX} step={1} />
+              </Form.Item>
+              <Form.Item
+                className={styles.sliderField}
+                name="pitch"
+                label={
+                  <>
+                    音调
+                    <span className={styles.sliderValue}>
+                      {formatSpeechPitch(shownNumber(pitch, value.pitch))}
+                    </span>
+                  </>
+                }
+                tooltip={SPEECH_PITCH_TOOLTIP}
+                rules={[
+                  { required: true, message: SPEECH_PITCH_REQUIRED_MESSAGE },
+                  {
+                    type: 'integer',
+                    min: SPEECH_PITCH_MIN,
+                    max: SPEECH_PITCH_MAX,
+                    message: SPEECH_PITCH_RANGE_MESSAGE,
+                  },
+                ]}
+              >
+                <Slider min={SPEECH_PITCH_MIN} max={SPEECH_PITCH_MAX} step={1} />
+              </Form.Item>
+            </section>
+            <section className={styles.section}>
+              <div className={styles.sectionTitle}>{READ_SECTION_STYLE}</div>
+              <Form.Item
+                name="style"
+                rules={[{ required: true, message: SPEECH_STYLE_REQUIRED_MESSAGE }]}
+              >
+                <Radio.Group
+                  className={styles.choices}
+                  optionType="button"
+                  buttonStyle="solid"
+                  options={SPEECH_STYLES.map((item) => ({ value: item.id, label: item.label }))}
+                />
+              </Form.Item>
+            </section>
+            <section className={styles.section}>
+              <div className={styles.sectionTitle}>{READ_SECTION_EFFECT}</div>
+              <Form.Item name="bassBoost">
+                <BassBoostButton disabled={!wav} />
+              </Form.Item>
+            </section>
+            <section className={styles.section}>
+              <div className={styles.sectionTitle}>{READ_SECTION_OUTPUT}</div>
+              <Form.Item
+                name="format"
+                label="输出格式"
+                rules={[{ required: true, message: SPEECH_FORMAT_REQUIRED_MESSAGE }]}
+              >
+                <Radio.Group
+                  className={styles.choices}
+                  optionType="button"
+                  buttonStyle="solid"
+                  options={SPEECH_AUDIO_FORMATS.map((item) => ({
+                    value: item,
+                    label: SPEECH_FORMAT_LABELS[item],
+                  }))}
+                />
+              </Form.Item>
+              <Form.Item
+                name="sampleRate"
+                label="采样率"
+                tooltip={SPEECH_SAMPLE_RATE_TOOLTIP}
+                rules={[{ required: true, message: SPEECH_SAMPLE_RATE_REQUIRED_MESSAGE }]}
+              >
+                <Radio.Group
+                  className={styles.choices}
+                  optionType="button"
+                  buttonStyle="solid"
+                  options={SPEECH_SAMPLE_RATES.map((item) => ({
+                    value: item,
+                    label: speechSampleRateLabel(item),
+                  }))}
+                />
+              </Form.Item>
+            </section>
+          </Form>
+        </div>
       </Modal>
     </>
   );

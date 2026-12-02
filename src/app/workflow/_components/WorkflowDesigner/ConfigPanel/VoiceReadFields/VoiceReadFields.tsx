@@ -146,29 +146,26 @@ export default function VoiceReadFields({
           label={
             <span className={styles.promptLabel}>
               朗读文字
-              {/* 按钮在 label 里，按下时不要把焦点转给朗读文字 */}
-              <span onMouseDown={(event) => event.preventDefault()}>
-                <ReadSettings
-                  value={toVoiceReadForm(data)}
-                  voiceId={
-                    voices.voices.find(
-                      (voice) =>
-                        voice.provider === data.provider &&
-                        voice.modelId === data.modelId &&
-                        voice.voiceId === data.voiceId,
-                    )?.id ?? null
-                  }
-                  providerConfigs={providerConfigs}
-                  onChange={(settings) => {
-                    onChange(fromVoiceReadForm({ ...toVoiceReadForm(data), ...settings }, data));
-                  }}
-                />
-              </span>
+              <ReadSettings
+                value={toVoiceReadForm(data)}
+                voiceId={
+                  voices.voices.find(
+                    (voice) =>
+                      voice.provider === data.provider &&
+                      voice.modelId === data.modelId &&
+                      voice.voiceId === data.voiceId,
+                  )?.id ?? null
+                }
+                providerConfigs={providerConfigs}
+                onChange={(settings) => {
+                  onChange(fromVoiceReadForm({ ...toVoiceReadForm(data), ...settings }, data));
+                }}
+              />
             </span>
           }
           rules={[{ required: true, whitespace: true, message: EMPTY_SPEECH_TEXT_MESSAGE }]}
         >
-          <PromptEditor options={upstream} insertVariable rows={4} />
+          <PromptEditor options={upstream} insertVariable speechMarkup rows={4} />
         </Form.Item>
       </Form>
       <VoiceCloneModal

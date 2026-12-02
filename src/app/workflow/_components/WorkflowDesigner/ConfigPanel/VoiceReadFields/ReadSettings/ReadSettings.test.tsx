@@ -28,6 +28,7 @@ describe('ReadSettings', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: /取\s*消/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /确\s*定/ })).toBeNull();
+    expect(screen.queryByText('朗读正文')).toBeNull();
     const audition = screen.getByRole('button', { name: /试\s*听/ });
     expect(audition).toBeDisabled();
     expect(audition.className).toContain('ant-btn-primary');

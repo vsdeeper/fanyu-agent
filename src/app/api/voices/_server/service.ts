@@ -94,6 +94,7 @@ export type SpeechGateway = {
     volume: number;
     pitch: number;
     instruction?: string;
+    enableSsml?: boolean;
     format: SpeechAudioFormat;
     sampleRate: number;
   }): Promise<Uint8Array>;

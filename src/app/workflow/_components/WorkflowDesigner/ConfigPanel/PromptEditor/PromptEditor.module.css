@@ -6,10 +6,24 @@
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+  align-items: center;
 }
 
 .tool:global(.ant-select) {
   flex: 1 1 0;
   min-width: 0;
+}
+
+.speechMarkup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.caret {
+  margin-inline-start: 4px;
+  font-size: 10px;
 }

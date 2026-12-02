@@ -27,6 +27,8 @@ export type SpeechProvider = {
     pitch: number;
     /** 有值时写入 input.instruction。 */
     instruction?: string;
+    /** 正文含 SSML 停顿时为 true，写入 input.enable_ssml。 */
+    enableSsml?: boolean;
     format: SpeechAudioFormat;
     sampleRate: number;
   }): Promise<Uint8Array>;
