@@ -64,6 +64,26 @@ export const SPEECH_STYLES = [
   { id: 'steady', label: '沉稳', instruction: '用沉稳的语气朗读' },
   { id: 'lively', label: '活泼', instruction: '用活泼的语气朗读' },
   { id: 'announce', label: '播报', instruction: '用播报的语气朗读' },
+  {
+    id: 'confide',
+    label: '倾诉',
+    instruction: '用私下倾诉的语气朗读，语速偏慢，像对信任的人说话，带一点犹豫和停顿，不要播音腔',
+  },
+  {
+    id: 'narrative',
+    label: '叙事',
+    instruction: '用讲故事的叙事语气朗读，节奏稳、层次清楚，情绪克制，不要夸张表演',
+  },
+  {
+    id: 'sincere',
+    label: '真诚',
+    instruction: '用真诚直白的语气朗读，认真、不油滑，把句子说清楚，带一点分量感',
+  },
+  {
+    id: 'melancholy',
+    label: '感伤',
+    instruction: '用感伤、低回的语气朗读，略慢，情绪内敛，不要哭腔，也不要过于明亮',
+  },
 ] as const satisfies readonly { id: SpeechStyleId; label: string; instruction: string }[];
 
 export const SPEECH_STYLE_IDS = [
@@ -72,6 +92,10 @@ export const SPEECH_STYLE_IDS = [
   'steady',
   'lively',
   'announce',
+  'confide',
+  'narrative',
+  'sincere',
+  'melancholy',
 ] as const satisfies readonly SpeechStyleId[];
 
 export const DEFAULT_SPEECH_STYLE: SpeechStyleId = 'default';

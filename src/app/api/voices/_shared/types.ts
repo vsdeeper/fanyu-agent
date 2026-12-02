@@ -4,7 +4,16 @@ export const SPEECH_PROVIDER_IDS = ['bailian'] as const;
 export type SpeechProviderId = (typeof SPEECH_PROVIDER_IDS)[number];
 
 /** 朗读风格。default 表示不向合成接口传 instruction。 */
-export type SpeechStyleId = 'default' | 'gentle' | 'steady' | 'lively' | 'announce';
+export type SpeechStyleId =
+  | 'default'
+  | 'gentle'
+  | 'steady'
+  | 'lively'
+  | 'announce'
+  | 'confide'
+  | 'narrative'
+  | 'sincere'
+  | 'melancholy';
 
 /** 合成文件格式。接口还有 pcm、opus，产品只开放这两种。 */
 export type SpeechAudioFormat = 'mp3' | 'wav';

@@ -14,5 +14,7 @@ describe('speechStyleInstruction', () => {
     expect(speechStyleInstruction('default')).toBeUndefined();
     expect(speechStyleInstruction('gentle')).toBe('用温柔的语气朗读');
     expect(speechStyleInstruction('announce')).toBe('用播报的语气朗读');
+    expect(speechStyleInstruction('confide')).toContain('倾诉');
+    expect(speechStyleInstruction('melancholy')).toContain('感伤');
   });
 });
