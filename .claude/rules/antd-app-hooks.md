@@ -28,7 +28,7 @@ paths:
   okButtonProps={{ danger: true }}
   onConfirm={onDelete}
 >
-  <Button type="link" size="small" htmlType="button" danger>
+  <Button type="link" size="small" danger>
     删除
   </Button>
 </Popconfirm>

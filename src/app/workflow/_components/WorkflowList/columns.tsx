@@ -1,7 +1,8 @@
-import { Button, Space, Tooltip } from 'antd';
+import { Button, Popconfirm, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { WORKFLOW_BOUND_MESSAGE } from '@/app/api/workflow/_shared/constants';
 import type { WorkflowListItem } from '@/app/api/workflow/_shared/types';
+import styles from './columns.module.css';
 import { formatUpdatedAt } from './utils';
 
 export function createWorkflowColumns(actions: {
@@ -21,7 +22,7 @@ export function createWorkflowColumns(actions: {
       title: '操作',
       width: 180,
       render: (_value, item) => (
-        <Space>
+        <div className={styles.actions}>
           <Button
             type="link"
             size="small"
@@ -61,19 +62,19 @@ export function createWorkflowColumns(actions: {
               </span>
             </Tooltip>
           ) : (
-            <Button
-              type="link"
-              size="small"
-              danger
-              onClick={(event) => {
-                event.stopPropagation();
-                actions.onDelete(item);
-              }}
+            <Popconfirm
+              title={`确定删除「${item.name}」？`}
+              okText="删除"
+              cancelText="取消"
+              okButtonProps={{ danger: true }}
+              onConfirm={() => actions.onDelete(item)}
             >
-              删除
-            </Button>
+              <Button type="link" size="small" danger onClick={(event) => event.stopPropagation()}>
+                删除
+              </Button>
+            </Popconfirm>
           )}
-        </Space>
+        </div>
       ),
     },
   ];

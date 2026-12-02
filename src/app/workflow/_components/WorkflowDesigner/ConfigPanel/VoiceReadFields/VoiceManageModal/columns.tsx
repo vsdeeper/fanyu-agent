@@ -68,18 +68,12 @@ export function createVoiceColumns(actions: VoiceColumnActions): TableColumnsTyp
           <Button
             type="link"
             size="small"
-            htmlType="button"
             loading={actions.previewingId === voice.id}
             onClick={() => actions.onPreview(voice)}
           >
             {PREVIEW_LABEL}
           </Button>
-          <Button
-            type="link"
-            size="small"
-            htmlType="button"
-            onClick={() => actions.onSelect(voice)}
-          >
+          <Button type="link" size="small" onClick={() => actions.onSelect(voice)}>
             {SELECT_LABEL}
           </Button>
           <Popconfirm
@@ -89,7 +83,7 @@ export function createVoiceColumns(actions: VoiceColumnActions): TableColumnsTyp
             okButtonProps={{ danger: true }}
             onConfirm={() => actions.onRemove(voice.id)}
           >
-            <Button type="link" size="small" htmlType="button" danger>
+            <Button type="link" size="small" danger>
               {DELETE_LABEL}
             </Button>
           </Popconfirm>

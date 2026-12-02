@@ -38,13 +38,12 @@ paths:
       <Button
         type="link"
         size="small"
-        htmlType="button"
         loading={previewingId === record.id}
         onClick={() => onPreview(record)}
       >
         试听
       </Button>
-      <Button type="link" size="small" htmlType="button" onClick={() => onSelect(record)}>
+      <Button type="link" size="small" onClick={() => onSelect(record)}>
         选择
       </Button>
       <Popconfirm
@@ -54,7 +53,7 @@ paths:
         okButtonProps={{ danger: true }}
         onConfirm={() => onDelete(record)}
       >
-        <Button type="link" size="small" htmlType="button" danger>
+        <Button type="link" size="small" danger>
           删除
         </Button>
       </Popconfirm>

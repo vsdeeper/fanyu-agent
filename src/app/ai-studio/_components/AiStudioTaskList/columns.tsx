@@ -1,7 +1,9 @@
-import { Button, Space } from 'antd';
+import { Button, Popconfirm } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { AI_STUDIO_TASK_STATUS_LABEL } from '@/app/api/ai-studio/_shared/constants';
 import type { AiStudioTaskListItem } from '@/app/api/ai-studio/_shared/types';
+import styles from './columns.module.css';
+import { DELETE_TITLE } from './constants';
 import { formatUpdatedAt } from './utils';
 
 export function createTaskColumns(actions: {
@@ -26,7 +28,7 @@ export function createTaskColumns(actions: {
       title: '操作',
       width: 140,
       render: (_value, item) => (
-        <Space>
+        <div className={styles.actions}>
           <Button
             type="link"
             size="small"
@@ -37,18 +39,23 @@ export function createTaskColumns(actions: {
           >
             打开
           </Button>
-          <Button
-            type="link"
-            size="small"
-            danger
-            onClick={(event) => {
-              event.stopPropagation();
-              actions.onDelete(item);
-            }}
+          <Popconfirm
+            title={DELETE_TITLE}
+            description={
+              item.status === 'running'
+                ? `「${item.name}」正在运行，删除会停止它。确定删除？`
+                : `确定删除「${item.name}」？`
+            }
+            okText="删除"
+            cancelText="取消"
+            okButtonProps={{ danger: true }}
+            onConfirm={() => actions.onDelete(item)}
           >
-            删除
-          </Button>
-        </Space>
+            <Button type="link" size="small" danger onClick={(event) => event.stopPropagation()}>
+              删除
+            </Button>
+          </Popconfirm>
+        </div>
       ),
     },
   ];

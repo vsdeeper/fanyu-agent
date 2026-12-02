@@ -1,5 +1,6 @@
-import { Popconfirm, Space, Typography, type TableColumnsType } from 'antd';
+import { Button, Popconfirm, Typography, type TableColumnsType } from 'antd';
 import type { ChatListItem } from '@/app/api/chats/_shared/types';
+import styles from './columns.module.css';
 import { DELETE_CONFIRM_DESCRIPTION, DELETE_CONFIRM_TITLE } from './constants';
 import { formatChatDateTime } from './utils';
 
@@ -37,7 +38,7 @@ export function createChatColumns({
       key: 'actions',
       width: 100,
       render: (_, chat) => (
-        <Space size="middle">
+        <div className={styles.actions}>
           <Popconfirm
             title={DELETE_CONFIRM_TITLE}
             description={DELETE_CONFIRM_DESCRIPTION}
@@ -46,9 +47,11 @@ export function createChatColumns({
             okButtonProps={{ danger: true }}
             onConfirm={() => onDelete(chat)}
           >
-            <Typography.Link type="danger">删除</Typography.Link>
+            <Button type="link" size="small" danger>
+              删除
+            </Button>
           </Popconfirm>
-        </Space>
+        </div>
       ),
     },
   ];
