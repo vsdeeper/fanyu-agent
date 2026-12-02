@@ -1,5 +1,5 @@
 ---
-description: 表格用 middle 尺寸，行操作用文字链接
+description: 表格用 middle 尺寸，行操作用 link 按钮
 alwaysApply: false
 paths:
   - 'src/**/*.tsx'
@@ -26,16 +26,27 @@ paths:
 
 一次把数据全部取出时，`pagination={false}`。
 
-操作列用 `Space size="middle"` 和 `Typography.Link`。删除是危险链接，确认仍用 `Popconfirm`。
+操作列用 `Button type="link" size="small"`，不要套 `Space`。删除用 `danger`，确认仍用 `Popconfirm`。需要等待时用按钮自带的 `loading`。link 按钮默认有左右内边距，第一个按钮去掉左侧内边距，和表头「操作」左对齐。参照音色管理表格。
 
 ```tsx
 {
   title: '操作',
   key: 'actions',
-  width: 190,
+  width: 180,
   render: (_, record) => (
-    <Space size="middle">
-      <Typography.Link onClick={() => onEdit(record)}>编辑</Typography.Link>
+    <div className={styles.actions}>
+      <Button
+        type="link"
+        size="small"
+        htmlType="button"
+        loading={previewingId === record.id}
+        onClick={() => onPreview(record)}
+      >
+        试听
+      </Button>
+      <Button type="link" size="small" htmlType="button" onClick={() => onSelect(record)}>
+        选择
+      </Button>
       <Popconfirm
         title="确定删除这条记录？"
         okText="删除"
@@ -43,17 +54,26 @@ paths:
         okButtonProps={{ danger: true }}
         onConfirm={() => onDelete(record)}
       >
-        <Typography.Link type="danger">删除</Typography.Link>
+        <Button type="link" size="small" htmlType="button" danger>
+          删除
+        </Button>
       </Popconfirm>
-    </Space>
+    </div>
   ),
 }
 ```
 
-不要把行操作写成小号链接按钮：
+```css
+/* link 按钮默认有左右内边距，去掉第一个的左侧，和表头「操作」对齐。 */
+.actions :global(.ant-btn:first-child) {
+  padding-inline-start: 0;
+}
+```
+
+不要把行操作写成 `Typography.Link`，也不要再套 `Space` 拉开间距：
 
 ```tsx
-<Button type="link" size="small">
-  编辑
-</Button>
+<Space size="middle">
+  <Typography.Link onClick={() => onEdit(record)}>编辑</Typography.Link>
+</Space>
 ```

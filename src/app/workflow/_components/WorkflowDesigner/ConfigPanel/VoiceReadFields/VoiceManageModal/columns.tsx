@@ -1,4 +1,4 @@
-import { Popconfirm, Space, Spin, Typography, type TableColumnsType } from 'antd';
+import { Button, Popconfirm, Typography, type TableColumnsType } from 'antd';
 import type { SpeechVoice } from '@/app/api/voices/_shared/types';
 import NameCell from './NameCell';
 import styles from './columns.module.css';
@@ -20,7 +20,7 @@ type VoiceColumnActions = {
   onSave: (voice: SpeechVoice, name: string) => Promise<void>;
   onCancel: () => void;
   onPreview: (voice: SpeechVoice) => void;
-  /** 正在等试听音频的音色。这一行的试听换成转圈。 */
+  /** 正在等试听合成的音色。这一行的试听按钮转圈。 */
   previewingId: string | null;
   onSelect: (voice: SpeechVoice) => void;
   onRemove: (id: string) => void;
@@ -62,19 +62,26 @@ export function createVoiceColumns(actions: VoiceColumnActions): TableColumnsTyp
     {
       title: ACTION_COLUMN_LABEL,
       key: 'actions',
-      width: 144,
+      width: 180,
       render: (_value, voice) => (
-        <Space size="middle">
-          {actions.previewingId === voice.id ? (
-            <span className={styles.previewing} role="status" aria-label={PREVIEW_LABEL}>
-              <Spin size="small" />
-            </span>
-          ) : (
-            <Typography.Link onClick={() => actions.onPreview(voice)}>
-              {PREVIEW_LABEL}
-            </Typography.Link>
-          )}
-          <Typography.Link onClick={() => actions.onSelect(voice)}>{SELECT_LABEL}</Typography.Link>
+        <div className={styles.actions}>
+          <Button
+            type="link"
+            size="small"
+            htmlType="button"
+            loading={actions.previewingId === voice.id}
+            onClick={() => actions.onPreview(voice)}
+          >
+            {PREVIEW_LABEL}
+          </Button>
+          <Button
+            type="link"
+            size="small"
+            htmlType="button"
+            onClick={() => actions.onSelect(voice)}
+          >
+            {SELECT_LABEL}
+          </Button>
           <Popconfirm
             title={DELETE_CONFIRM}
             okText={DELETE_LABEL}
@@ -82,9 +89,11 @@ export function createVoiceColumns(actions: VoiceColumnActions): TableColumnsTyp
             okButtonProps={{ danger: true }}
             onConfirm={() => actions.onRemove(voice.id)}
           >
-            <Typography.Link type="danger">{DELETE_LABEL}</Typography.Link>
+            <Button type="link" size="small" htmlType="button" danger>
+              {DELETE_LABEL}
+            </Button>
           </Popconfirm>
-        </Space>
+        </div>
       ),
     },
   ];

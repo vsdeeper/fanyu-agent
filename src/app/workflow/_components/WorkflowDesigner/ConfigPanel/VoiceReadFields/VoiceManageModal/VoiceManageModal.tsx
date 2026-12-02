@@ -63,7 +63,7 @@ export default function VoiceManageModal({
     setEditingId(null);
   };
 
-  /** 等试听接口返回前保持转圈。同一行重复点忽略，换一行则取消上一行。 */
+  /** 等试听接口返回前按钮转圈。同一行重复点忽略，换一行则取消上一行。 */
   const preview = (voice: SpeechVoice) => {
     const serial = beginVoicePreview(voice.id);
     if (serial == null) return;
