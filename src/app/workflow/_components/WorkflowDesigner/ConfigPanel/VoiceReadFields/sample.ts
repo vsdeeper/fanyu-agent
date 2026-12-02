@@ -7,6 +7,7 @@ import {
   SAMPLE_TYPE_MESSAGE,
   SAMPLE_UNREADABLE_MESSAGE,
 } from '@/app/api/voices/_shared/constants';
+import { suppressPlosives } from './de-plosive';
 import { bytesToBase64, encodePcmWav } from './wav';
 
 const AUDIO_EXTENSION = /\.(wav|mp3|m4a)$/i;
@@ -41,7 +42,7 @@ function mixMono(buffer: AudioBuffer): Float32Array {
 
 /**
  * 把录音或上传的音频转成 16-bit WAV。
- * 超时长、超大小和过低采样率在提交前拦住。
+ * 转码时自动抑制喷麦低频；超时长、超大小和过低采样率在提交前拦住。
  */
 export async function audioBlobToWav(blob: Blob): Promise<Blob> {
   if (blob.size > SAMPLE_MAX_BYTES) throw new Error(SAMPLE_TOO_LARGE_MESSAGE);
@@ -50,7 +51,8 @@ export async function audioBlobToWav(blob: Blob): Promise<Blob> {
     const decoded = await context.decodeAudioData(await blob.arrayBuffer());
     if (decoded.sampleRate < 16_000) throw new Error(SAMPLE_RATE_MESSAGE);
     if (decoded.duration > SAMPLE_MAX_SECONDS) throw new Error(SAMPLE_TOO_LONG_MESSAGE);
-    const wav = encodePcmWav(mixMono(decoded), decoded.sampleRate);
+    const cleaned = suppressPlosives(mixMono(decoded), decoded.sampleRate);
+    const wav = encodePcmWav(cleaned, decoded.sampleRate);
     if (wav.byteLength > SAMPLE_MAX_BYTES) throw new Error(SAMPLE_TOO_LARGE_MESSAGE);
     const buffer = new ArrayBuffer(wav.byteLength);
     new Uint8Array(buffer).set(wav);
