@@ -43,6 +43,7 @@ import { apiGet, apiPut } from '@/lib/client/api-client';
 import { getUserLocation } from '@/lib/client/user-location';
 import { useChatSettingsStore } from '@/stores/chat-settings';
 import ConfigPanel from './ConfigPanel/ConfigPanel';
+import { resolveSpeechVariableText } from './ConfigPanel/VoiceReadFields/resolve-variable-text';
 import { DESIGNER_BACK_LABEL, FLOW_CONTROL_LABELS, PALETTE_MIME, SAVE_OK } from './constants';
 import { WorkflowDirectionProvider } from './direction';
 import LayoutDirectionButton from './LayoutDirectionButton/LayoutDirectionButton';
@@ -255,6 +256,15 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     () => (selected ? upstreamOptions(graph, selected.id) : []),
     [graph, selected],
   );
+  // 朗读插入变量时展开成正文：开始看运行输入，其它看已完成产出。
+  const variableTexts = useMemo(() => {
+    const startId = start?.id ?? null;
+    const map: Record<string, string> = {};
+    for (const option of upstream) {
+      map[option.value] = resolveSpeechVariableText(option.value, startId, inputs, runner.entries);
+    }
+    return map;
+  }, [inputs, runner.entries, start?.id, upstream]);
 
   const isValidConnection = useCallback(
     (connection: Connection | Edge) => {
@@ -656,6 +666,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           )}
           workflowId={workflowId}
           voiceUsageRevision={voiceUsageRevision}
+          variableTexts={variableTexts}
           run={
             <RunPanel
               variables={variables}

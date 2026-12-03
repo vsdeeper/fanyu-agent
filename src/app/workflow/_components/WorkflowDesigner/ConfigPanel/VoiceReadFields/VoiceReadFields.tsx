@@ -31,6 +31,11 @@ type VoiceReadFieldsProps = {
   workflowId: string;
   /** 工作流保存成功后递增，用来重算音色被哪些工作流引用。 */
   voiceUsageRevision: number;
+  /**
+   * 插入变量时展开成正文。key 是 `节点id.字段`。
+   * 来自运行区已填输入和已完成节点产出。
+   */
+  variableTexts?: Record<string, string>;
 };
 
 /** 声音朗读：选供应商、音色和朗读文字。克隆和管理都在音色框后面。 */
@@ -42,6 +47,7 @@ export default function VoiceReadFields({
   draftVoiceIds,
   workflowId,
   voiceUsageRevision,
+  variableTexts,
 }: VoiceReadFieldsProps) {
   const [form] = Form.useForm<VoiceReadFormValues>();
   const [cloneOpen, setCloneOpen] = useState(false);
@@ -165,7 +171,13 @@ export default function VoiceReadFields({
           }
           rules={[{ required: true, whitespace: true, message: EMPTY_SPEECH_TEXT_MESSAGE }]}
         >
-          <PromptEditor options={upstream} insertVariable speechMarkup rows={4} />
+          <PromptEditor
+            options={upstream}
+            insertVariable
+            speechMarkup
+            variableTexts={variableTexts}
+            rows={4}
+          />
         </Form.Item>
       </Form>
       <VoiceCloneModal

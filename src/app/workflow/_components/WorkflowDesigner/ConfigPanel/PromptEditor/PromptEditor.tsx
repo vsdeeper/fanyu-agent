@@ -15,6 +15,7 @@ import {
 import type { UpstreamOption } from '../../utils';
 import { insertPrompt } from '../utils';
 import {
+  EMPTY_SPEECH_VARIABLE_MESSAGE,
   INSERT_PRESET_PLACEHOLDER,
   INSERT_VARIABLE_PLACEHOLDER,
   PRESET_ALREADY_PRESENT,
@@ -40,6 +41,11 @@ type PromptEditorProps = {
    * 大模型等其它用途不要打开。
    */
   speechMarkup?: boolean;
+  /**
+   * 朗读专用：插入变量时用这里的正文，而不是留下 `{{节点.字段}}`。
+   * key 与 options.value 相同（`节点id.字段`）。
+   */
+  variableTexts?: Record<string, string>;
   /** 空态提示。声音朗读可传入带停顿占位的示例正文。 */
   placeholder?: string;
   /** 初始行数。之后的高度由用户拖右下角决定。 */
@@ -56,6 +62,7 @@ export default function PromptEditor({
   presets,
   insertVariable = true,
   speechMarkup = false,
+  variableTexts,
   placeholder,
   rows,
 }: PromptEditorProps) {
@@ -74,7 +81,10 @@ export default function PromptEditor({
 
   const insertDisplayed = (displayToken: string) => {
     const range = selectionRef.current ?? { start: shown.length, end: shown.length };
-    const inserted = insertPrompt(shown, displayToken, range.start, range.end);
+    // 朗读文字要连成一段播：变量行内插入。大模型提示词仍用换行把占位和正文分开。
+    const inserted = speechMarkup
+      ? insertSpeechMarkup(shown, displayToken, range.start, range.end)
+      : insertPrompt(shown, displayToken, range.start, range.end);
     selectionRef.current = { start: inserted.caret, end: inserted.caret };
     pendingCaret.current = inserted.caret;
     onChange?.(storePromptTokens(inserted.text, presets ?? [], options));
@@ -128,6 +138,15 @@ export default function PromptEditor({
               value={null}
               options={options}
               onChange={(token: string) => {
+                if (speechMarkup) {
+                  const body = variableTexts?.[token] ?? '';
+                  if (!body.trim()) {
+                    message.warning(EMPTY_SPEECH_VARIABLE_MESSAGE);
+                    return;
+                  }
+                  insertDisplayed(body);
+                  return;
+                }
                 const option = options.find((item) => item.value === token);
                 insertDisplayed(option ? promptVariableToken(option.label) : `{{${token}}}`);
               }}

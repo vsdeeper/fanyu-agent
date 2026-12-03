@@ -27,6 +27,11 @@ type ConfigPanelProps = {
   workflowId: string;
   /** 工作流保存成功后递增，用来重算音色被哪些工作流引用。 */
   voiceUsageRevision?: number;
+  /**
+   * 朗读插入变量时展开的正文。key 是 `节点id.字段`。
+   * 只传给声音朗读。
+   */
+  variableTexts?: Record<string, string>;
   run: ReactNode;
 };
 
@@ -43,6 +48,7 @@ export default function ConfigPanel({
   draftVoiceIds = [],
   workflowId,
   voiceUsageRevision = 0,
+  variableTexts,
   run,
 }: ConfigPanelProps) {
   return (
@@ -88,6 +94,7 @@ export default function ConfigPanel({
               draftVoiceIds={draftVoiceIds}
               workflowId={workflowId}
               voiceUsageRevision={voiceUsageRevision}
+              variableTexts={variableTexts}
             />
           ) : (
             <EndFields key={nodeId} data={data} upstream={upstream} onChange={onChange} />

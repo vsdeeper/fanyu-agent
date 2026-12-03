@@ -52,4 +52,50 @@ describe('PromptEditor speechMarkup', () => {
     const last = onChange.mock.calls.at(-1)?.[0] as string;
     expect(last).toBe(`前{{start.topic}}${speechPauseToken(500)}`);
   });
+
+  it('朗读模式下插入变量时写入变量正文，不留占位', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithProviders(
+      <PromptEditor
+        options={[{ value: 'start.topic', label: '开始 / 主题' }]}
+        insertVariable
+        speechMarkup
+        variableTexts={{ 'start.topic': '春日茶会' }}
+        rows={2}
+        value="你好"
+        onChange={onChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('combobox'));
+    await user.click(await screen.findByTitle('开始 / 主题'));
+
+    await waitFor(() => {
+      expect(onChange).toHaveBeenCalled();
+    });
+    expect(onChange.mock.calls.at(-1)?.[0]).toBe('你好春日茶会');
+  });
+
+  it('朗读模式下没有正文时提示，不插入占位', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderWithProviders(
+      <PromptEditor
+        options={[{ value: 'start.topic', label: '开始 / 主题' }]}
+        insertVariable
+        speechMarkup
+        variableTexts={{ 'start.topic': '' }}
+        rows={2}
+        value=""
+        onChange={onChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('combobox'));
+    await user.click(await screen.findByTitle('开始 / 主题'));
+
+    expect(await screen.findByText('暂无该变量的正文，请先在运行里填写或跑通上游')).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
