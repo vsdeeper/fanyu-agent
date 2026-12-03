@@ -20,6 +20,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:checkpoint": "node scripts/checkpoint-app-db.mjs",
+    "purge:workflow-audio": "node scripts/purge-workflow-run-assets.mjs",
     "sync:data:push": "node scripts/sync-data.mjs push",
     "sync:data:pull": "node scripts/sync-data.mjs pull",
     "rules:render": "node scripts/render-agent-rules.mjs",

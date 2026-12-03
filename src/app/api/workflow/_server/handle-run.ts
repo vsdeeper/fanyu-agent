@@ -31,10 +31,11 @@ import { outputsBeforeNode } from '../_shared/rewind';
 import { runWorkflowLlm } from './run-llm';
 import { createWorkflowSpeechRunner } from './run-speech';
 import {
-  abandonPausedRuns,
+  clearWorkflowRunsAndAudio,
   createWorkflowRun,
   getLatestWorkflowRun,
   getWorkflowRun,
+  removeDiscardedRunAudio,
   updateWorkflowRun,
   type WorkflowRunRecord,
 } from './runs';
@@ -299,6 +300,8 @@ export async function handleRunWorkflow(id: string, req: Request): Promise<Respo
     if (!confirm) return jsonFail(ApiErrorCode.INVALID_PARAMS, '请求体无效', 400);
     const decision = resolveDecision(live.graph, run, confirm);
     if (!decision.ok) return jsonFail(ApiErrorCode.INVALID_PARAMS, decision.message, 400);
+    const priorOutputs = outputsBeforeNode(live.graph, run.nodeOutputs, confirm.nodeId);
+    removeDiscardedRunAudio(run.nodeOutputs, priorOutputs);
     return sseResponse(req, (send) =>
       streamExecution({
         send,
@@ -307,7 +310,7 @@ export async function handleRunWorkflow(id: string, req: Request): Promise<Respo
         runId: run.id,
         graph: live.graph,
         inputs: run.inputs,
-        priorOutputs: outputsBeforeNode(live.graph, run.nodeOutputs, confirm.nodeId),
+        priorOutputs,
         decisions: { [confirm.nodeId]: { text: decision.text } },
         providerConfigs: configs.providerConfigs,
         userLocation,
@@ -317,7 +320,7 @@ export async function handleRunWorkflow(id: string, req: Request): Promise<Respo
 
   const inputs = parseInputs(body.inputs);
   if (!inputs) return jsonFail(ApiErrorCode.INVALID_PARAMS, '请求体无效', 400);
-  abandonPausedRuns(id);
+  clearWorkflowRunsAndAudio(id);
 
   return sseResponse(req, (send) =>
     streamExecution({

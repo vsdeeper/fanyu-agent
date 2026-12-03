@@ -7,6 +7,7 @@ paths:
   - 'src/app/api/app-config/**'
   - 'src/components/AppLayout/ProviderSettings/**'
   - 'scripts/sync-data.mjs'
+  - 'scripts/purge-workflow-run-assets.mjs'
   - 'scripts/local-config.mjs'
   - 'knowledge-engine/**'
 ---
@@ -30,4 +31,5 @@ paths:
 - `pnpm sync:data:push` 本地→云盘。应用库写成新的 `app-YYYYMMDD-HHmm.db`，知识库写成 `knowledge/knowledge-YYYYMMDD-HHmm.db`，目录与本地一致，不覆盖已有的库；推完每类只留最近 3 份，更早的自动删除。`pnpm sync:data:pull` 各取最新一份快照覆盖本地 `app.db`、`knowledge/knowledge.db`；没有快照时仍用云盘上的 `app.db`、`knowledge/knowledge.db`。chats / studio / knowledge 附件、`voices/` 和 `workflow/` 仍是目录镜像（镜像不碰 `knowledge.db` 和知识库快照），同步前也要关掉知识库引擎。pull 覆盖本地数据，云盘路径与推上去的配置一致
 - 同步前先打印本地库与云盘最新快照的修改时间；`push` 时云盘更新、或 `pull` 时本地更新，会提示方向风险并要求确认（`--yes` 可跳过）。先看比对再选方向，避免推错或拉错
 - 同步前先关应用，再跑 `pnpm db:checkpoint`（WAL 合回主库）；若仍残留 `-wal`/`-shm` 导致 sync 风险检测中止，关应用后重跑即可
+- 工作流重新运行会覆盖该工作流旧 `workflow_runs` 与其朗读文件。历史脏数据（多余 run 行、无引用的 `workflow/audio`）用 `pnpm purge:workflow-audio` 一次性清理；同样先关应用，建议先 checkpoint
 - 明文落盘 + 云盘同步不适合高敏感内容

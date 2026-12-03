@@ -15,6 +15,7 @@ import {
   readVoicePreview,
   readWorkflowAudio,
   removeVoicePreview,
+  removeWorkflowAudio,
   saveVoicePreview,
   saveWorkflowAudio,
 } from './files';
@@ -68,5 +69,17 @@ describe('语音文件', () => {
     expect(existsSync(join(folder, 'both.wav'))).toBe(false);
     expect(existsSync(join(folder, 'both.mp3'))).toBe(false);
     expect(readVoicePreview('both')).toBeNull();
+  });
+
+  it('删除朗读产物时 wav 和 mp3 一起清掉', () => {
+    saveWorkflowAudio('gone', new Uint8Array([1]), 'wav');
+    const folder = join(holder.dir, 'workflow', 'audio');
+    writeFileSync(join(folder, 'gone.mp3'), Buffer.from([2]));
+
+    removeWorkflowAudio('gone');
+
+    expect(existsSync(join(folder, 'gone.wav'))).toBe(false);
+    expect(existsSync(join(folder, 'gone.mp3'))).toBe(false);
+    expect(readWorkflowAudio('gone')).toBeNull();
   });
 });

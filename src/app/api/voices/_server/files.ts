@@ -102,6 +102,19 @@ export function readWorkflowAudio(assetId: string): StoredAudio | null {
   return readStored(ensureDir(['workflow', 'audio']), assetId);
 }
 
+/** 删掉一次朗读产物。文件已经不在时也算成功。 */
+export function removeWorkflowAudio(assetId: string): void {
+  removeStored(ensureDir(['workflow', 'audio']), assetId);
+}
+
+/** 批量删朗读产物。非法 id 跳过。 */
+export function removeWorkflowAudioAssets(assetIds: readonly string[]): void {
+  for (const assetId of assetIds) {
+    if (!ASSET_ID.test(assetId)) continue;
+    removeWorkflowAudio(assetId);
+  }
+}
+
 /** 音频 id 是否只含安全字符。 */
 export function isAudioAssetId(assetId: string): boolean {
   return ASSET_ID.test(assetId);

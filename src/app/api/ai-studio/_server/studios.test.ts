@@ -1,5 +1,8 @@
 import type BetterSqlite3 from 'better-sqlite3';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mkdtempSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 
 vi.mock('server-only', () => ({}));
 
@@ -10,6 +13,7 @@ vi.mock('@/lib/server/stop-on-signal', () => ({
 const holders = vi.hoisted(() => ({
   sqlite: null as unknown,
   db: null as unknown,
+  dataDir: '',
 }));
 
 vi.mock('@/lib/db/client', async () => {
@@ -19,7 +23,10 @@ vi.mock('@/lib/db/client', async () => {
     holders.sqlite = memory.sqlite;
     holders.db = memory.db;
   }
-  return { getDb: () => holders.db };
+  if (!holders.dataDir) {
+    holders.dataDir = mkdtempSync(join(tmpdir(), 'fanyu-audio-fb-'));
+  }
+  return { getDb: () => holders.db, getDataDir: () => holders.dataDir };
 });
 
 import { releaseTaskRun, tryRegisterTaskRun } from './live';

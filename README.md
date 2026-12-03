@@ -45,17 +45,18 @@ pnpm run dev
 
 ## 常用命令
 
-| 命令                                 | 说明                                                |
-| ------------------------------------ | --------------------------------------------------- |
-| `pnpm run dev` / `build` / `start`   | 开发（含知识库引擎）/ 构建 / 生产                   |
-| `pnpm run dev:web` / `dev:knowledge` | 只启动 Next.js / 只启动知识库引擎                   |
-| `pnpm run lint` / `format` / `test`  | ESLint / Prettier / Vitest                          |
-| `pnpm test:coverage` / `typecheck`   | Vitest 覆盖率 / `tsc --noEmit`                      |
-| `pnpm test:knowledge` / `test:all`   | 知识库引擎 pytest / 类型检查 + Vitest + pytest      |
-| `pnpm run db:generate`               | 对照 `schema.ts` 生成 `drizzle/` 迁移 SQL（不改库） |
-| `pnpm run db:migrate`                | CLI 把未应用迁移写入 `app.db`（不启动 Next 时用）   |
-| `pnpm db:checkpoint`                 | 将 `app.db` 的 WAL 合回主库（同步前用）             |
-| `pnpm sync:data:push` / `pull`       | 本地 data ↔ 云盘 data（pull 覆盖本地数据）          |
+| 命令                                 | 说明                                                  |
+| ------------------------------------ | ----------------------------------------------------- |
+| `pnpm run dev` / `build` / `start`   | 开发（含知识库引擎）/ 构建 / 生产                     |
+| `pnpm run dev:web` / `dev:knowledge` | 只启动 Next.js / 只启动知识库引擎                     |
+| `pnpm run lint` / `format` / `test`  | ESLint / Prettier / Vitest                            |
+| `pnpm test:coverage` / `typecheck`   | Vitest 覆盖率 / `tsc --noEmit`                        |
+| `pnpm test:knowledge` / `test:all`   | 知识库引擎 pytest / 类型检查 + Vitest + pytest        |
+| `pnpm run db:generate`               | 对照 `schema.ts` 生成 `drizzle/` 迁移 SQL（不改库）   |
+| `pnpm run db:migrate`                | CLI 把未应用迁移写入 `app.db`（不启动 Next 时用）     |
+| `pnpm db:checkpoint`                 | 将 `app.db` 的 WAL 合回主库（同步前用）               |
+| `pnpm sync:data:push` / `pull`       | 本地 data ↔ 云盘 data（pull 覆盖本地数据）            |
+| `pnpm purge:workflow-audio`          | 清理多余 workflow_runs 与无引用的朗读音频（先关应用） |
 
 ## 数据与备份
 
@@ -71,6 +72,7 @@ pnpm db:checkpoint
 pnpm sync:data:push              # 本地 → 云盘（先比对库时间；云盘更新时需确认）
 pnpm sync:data:pull              # 云盘最新快照 → 本地（先比对；本地更新时会再提醒）
 pnpm sync:data:pull -- --yes     # 跳过确认
+pnpm purge:workflow-audio        # 清理多余运行记录与无引用朗读音频（先关应用）
 ```
 
 `db:checkpoint` 执行 `PRAGMA wal_checkpoint(TRUNCATE)`，清理残留的 `app.db-wal` / `-shm`；若 sync 因 WAL 风险检测中止，关应用后跑一次即可。明文落盘不适合高敏感内容。

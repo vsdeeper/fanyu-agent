@@ -2,8 +2,10 @@ import 'server-only';
 
 import { generateId } from 'ai';
 import { and, desc, eq, ne } from 'drizzle-orm';
+import { removeWorkflowAudioAssets } from '@/app/api/voices/_server/files';
 import { getDb } from '@/lib/db/client';
 import { workflowRuns } from '@/lib/db/schema';
+import { collectWorkflowAudioAssetIds } from '../_shared/audio-url';
 import type { NodeOutputMap } from '../_shared/types';
 
 export type WorkflowRunStatus = 'paused' | 'done' | 'abandoned' | 'failed';
@@ -170,4 +172,52 @@ export function abandonPausedRuns(workflowId: string): void {
     })
     .where(and(eq(workflowRuns.workflowId, workflowId), eq(workflowRuns.status, 'paused')))
     .run();
+}
+
+/** 该工作流全部运行记录，含 abandoned。新的在前。 */
+export function listWorkflowRuns(workflowId: string): WorkflowRunRecord[] {
+  const rows = getDb()
+    .select()
+    .from(workflowRuns)
+    .where(eq(workflowRuns.workflowId, workflowId))
+    .orderBy(desc(workflowRuns.updatedAt))
+    .all();
+  const records: WorkflowRunRecord[] = [];
+  for (const row of rows) {
+    const record = toRecord(row);
+    if (record) records.push(record);
+  }
+  return records;
+}
+
+/** 删掉该工作流全部运行行。不碰磁盘上的朗读文件。 */
+export function deleteWorkflowRuns(workflowId: string): void {
+  getDb().delete(workflowRuns).where(eq(workflowRuns.workflowId, workflowId)).run();
+}
+
+/**
+ * 重新运行前清掉该工作流旧产出：朗读文件 + 全部运行行。
+ * 之后再 createWorkflowRun，保证库里最多一份有效历史。
+ */
+export function clearWorkflowRunsAndAudio(workflowId: string): void {
+  const runs = listWorkflowRuns(workflowId);
+  const assetIds = new Set<string>();
+  for (const run of runs) {
+    for (const id of collectWorkflowAudioAssetIds(run.nodeOutputs)) assetIds.add(id);
+  }
+  removeWorkflowAudioAssets([...assetIds]);
+  deleteWorkflowRuns(workflowId);
+}
+
+/**
+ * 确认点续跑前：删掉将被重算节点上的朗读文件。
+ * kept 是 outputsBeforeNode 留下的上游；不在 kept 里的节点产出视为丢弃。
+ */
+export function removeDiscardedRunAudio(previous: NodeOutputMap, kept: NodeOutputMap): void {
+  const discarded: NodeOutputMap = {};
+  for (const [nodeId, fields] of Object.entries(previous)) {
+    if (nodeId in kept) continue;
+    discarded[nodeId] = fields;
+  }
+  removeWorkflowAudioAssets(collectWorkflowAudioAssetIds(discarded));
 }

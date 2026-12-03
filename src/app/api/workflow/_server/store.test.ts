@@ -6,6 +6,7 @@ vi.mock('server-only', () => ({}));
 const holders = vi.hoisted(() => ({
   sqlite: null as unknown,
   db: null as unknown,
+  dataDir: '',
 }));
 
 vi.mock('@/lib/db/client', async () => {
@@ -15,7 +16,7 @@ vi.mock('@/lib/db/client', async () => {
     holders.sqlite = memory.sqlite;
     holders.db = memory.db;
   }
-  return { getDb: () => holders.db };
+  return { getDb: () => holders.db, getDataDir: () => holders.dataDir || process.cwd() };
 });
 
 import { DEFAULT_WORKFLOW_NAME } from '@/app/api/workflow/_shared/constants';

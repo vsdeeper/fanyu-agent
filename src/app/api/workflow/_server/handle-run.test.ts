@@ -1,4 +1,7 @@
 import type BetterSqlite3 from 'better-sqlite3';
+import { existsSync, mkdtempSync, writeFileSync, mkdirSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
@@ -17,6 +20,7 @@ vi.mock('./run-llm', () => ({
 const holders = vi.hoisted(() => ({
   sqlite: null as unknown,
   db: null as unknown,
+  dataDir: '',
 }));
 
 vi.mock('@/lib/db/client', async () => {
@@ -26,7 +30,7 @@ vi.mock('@/lib/db/client', async () => {
     holders.sqlite = memory.sqlite;
     holders.db = memory.db;
   }
-  return { getDb: () => holders.db };
+  return { getDb: () => holders.db, getDataDir: () => holders.dataDir };
 });
 
 import { expectFail, expectOk } from '../../../../../test/helpers/api';
@@ -153,6 +157,7 @@ async function readSse(res: Response): Promise<string> {
 }
 
 beforeEach(() => {
+  holders.dataDir = mkdtempSync(join(tmpdir(), 'fanyu-run-'));
   sqlite().exec('DELETE FROM ai_studios; DELETE FROM workflow_runs; DELETE FROM workflows;');
   executeWorkflow.mockReset();
   executeWorkflow.mockResolvedValue({
@@ -303,7 +308,7 @@ describe('试跑', () => {
     expect(executeWorkflow).not.toHaveBeenCalled();
   });
 
-  it('试跑返回 SSE，并顶掉上一次暂停', async () => {
+  it('试跑返回 SSE，并覆盖上一次运行', async () => {
     const workflow = createWorkflow('试跑');
     bind(workflow.id);
     const paused = createWorkflowRun({
@@ -324,11 +329,41 @@ describe('试跑', () => {
     );
     const raw = await readSse(res);
     expect(raw).toContain('event: done');
-    expect(getWorkflowRun(paused.id)?.status).toBe('abandoned');
+    expect(getWorkflowRun(paused.id)).toBeNull();
     expect(getLatestWorkflowRun(workflow.id)).toMatchObject({ status: 'done' });
     expect(executeWorkflow).toHaveBeenCalledWith(
       expect.objectContaining({ inputs: { input: '你好' }, decisions: undefined }),
     );
+  });
+
+  it('重新运行会删掉旧朗读文件', async () => {
+    const workflow = createWorkflow('覆盖音频');
+    const audioDir = join(holders.dataDir, 'workflow', 'audio');
+    mkdirSync(audioDir, { recursive: true });
+    writeFileSync(join(audioDir, 'old-audio.wav'), Buffer.from([1, 2, 3]));
+    createWorkflowRun({
+      workflowId: workflow.id,
+      status: 'done',
+      inputs: { input: '旧' },
+      nodeOutputs: {
+        read: { url: '/api/workflow/audio/old-audio', voiceId: 'v' },
+        end: { 成片: '/api/workflow/audio/old-audio' },
+      },
+      pausedNodeId: null,
+    });
+
+    const res = await handleRunWorkflow(
+      workflow.id,
+      post({
+        name: workflow.name,
+        graph: workflow.graph,
+        inputs: { input: '新' },
+        providerConfigs: CREDENTIALS,
+      }),
+    );
+    await readSse(res);
+    expect(existsSync(join(audioDir, 'old-audio.wav'))).toBe(false);
+    expect(getLatestWorkflowRun(workflow.id)).toMatchObject({ status: 'done' });
   });
 
   it('执行停在确认节点时发出 paused', async () => {
@@ -451,6 +486,39 @@ describe('继续确认', () => {
         priorOutputs: { start: { input: '已跑' }, llm: { text: '请看' } },
       }),
     );
+  });
+
+  it('从确认点续跑时只删将被重算节点的朗读文件', async () => {
+    const workflow = saveConfirm('续跑清音频', 'text');
+    const audioDir = join(holders.dataDir, 'workflow', 'audio');
+    mkdirSync(audioDir, { recursive: true });
+    writeFileSync(join(audioDir, 'keep-audio.wav'), Buffer.from([1]));
+    writeFileSync(join(audioDir, 'drop-audio.wav'), Buffer.from([2]));
+    // 图是 start → llm → confirm → end；end 在确认点可达范围内，续跑应丢掉其音频。
+    const run = createWorkflowRun({
+      workflowId: workflow.id,
+      status: 'paused',
+      inputs: { input: '已跑' },
+      nodeOutputs: {
+        start: { input: '已跑' },
+        llm: { text: '请看', url: '/api/workflow/audio/keep-audio' },
+        end: { 成片: '/api/workflow/audio/drop-audio' },
+      },
+      pausedNodeId: 'confirm',
+    });
+    const res = await handleRunWorkflow(
+      workflow.id,
+      post({
+        name: workflow.name,
+        graph: workflow.graph,
+        runId: run.id,
+        confirm: { nodeId: 'confirm', text: '就这个' },
+        providerConfigs: CREDENTIALS,
+      }),
+    );
+    await readSse(res);
+    expect(existsSync(join(audioDir, 'keep-audio.wav'))).toBe(true);
+    expect(existsSync(join(audioDir, 'drop-audio.wav'))).toBe(false);
   });
 
   it('继续执行失败时把这次运行记成失败，并在 SSE 里返回原因', async () => {
