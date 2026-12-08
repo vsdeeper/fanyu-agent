@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Empty, Flex, Input, Layout, Pagination, Result, Spin, Typography } from 'antd';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
+import { Empty, Flex, Input, Pagination, Result, Spin, Typography } from 'antd';
+import PageShell from '@/components/AppLayout/PageShell';
 import KnowledgeEntryDrawer from './KnowledgeEntryDrawer';
 import KnowledgeEntryEditDrawer from './KnowledgeEntryEditDrawer';
 import KnowledgeEntryItem from './KnowledgeEntryItem';
@@ -88,15 +88,8 @@ export default function KnowledgeLanding() {
   };
 
   return (
-    <Layout className={styles.page}>
-      <Layout.Header className={styles.header}>
-        <Typography.Title level={5} className={styles.title}>
-          {KNOWLEDGE_TITLE}
-        </Typography.Title>
-        <div className={styles.headerSpacer} />
-        <HeaderActions />
-      </Layout.Header>
-      <Layout.Content className={styles.content}>
+    <>
+      <PageShell title={KNOWLEDGE_TITLE} contentClassName={styles.content}>
         <div className={styles.inner}>
           <Input.Search
             className={styles.search}
@@ -114,7 +107,7 @@ export default function KnowledgeLanding() {
           ) : null}
           {renderBody()}
         </div>
-      </Layout.Content>
+      </PageShell>
       <KnowledgeEntryDrawer
         entryId={viewId}
         version={savedVersion}
@@ -127,6 +120,6 @@ export default function KnowledgeLanding() {
         onClose={() => setEditId(null)}
         onSaved={handleSaved}
       />
-    </Layout>
+    </>
   );
 }

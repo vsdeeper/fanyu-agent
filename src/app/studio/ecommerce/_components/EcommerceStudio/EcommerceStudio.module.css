@@ -8,14 +8,11 @@
   overflow: hidden;
 }
 
-.header {
-  position: relative;
-  z-index: 99;
-  flex-shrink: 0;
+.shellBody {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
   overflow: hidden;
+  padding: 0;
 }
 
 .brand {
@@ -39,10 +36,6 @@
   margin-inline-end: 0 !important;
 }
 
-.headerSpacer {
-  flex: 1;
-}
-
 .stepsRow {
   flex-shrink: 0;
   padding: 16px 42px 24px;
@@ -52,7 +45,6 @@
   font-size: 13px !important;
 }
 
-/* 提高特异性，避免 antd Layout.Content 覆盖横向 flex */
 .studio .content {
   display: flex;
   flex-direction: column;

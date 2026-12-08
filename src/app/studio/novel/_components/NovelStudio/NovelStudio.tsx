@@ -1,11 +1,11 @@
 'use client';
 
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Button, Layout, Steps, Typography } from 'antd';
+import { Button, Steps } from 'antd';
 import { useRouter } from 'next/navigation';
 import type { NovelTaskDetail } from '@/app/api/studio/novel/_shared/task-types';
 import { NOVEL_PATH } from '@/components/AppLayout/constants';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
+import PageShell from '@/components/AppLayout/PageShell';
 import ControlPanel from './ControlPanel';
 import ResultPanel from './ResultPanel';
 import { STUDIO_STEP_INDEX, STUDIO_STEPS } from './constants';
@@ -22,8 +22,11 @@ export default function NovelStudio({ task }: NovelStudioProps) {
   const studio = useNovelStudio(task);
 
   return (
-    <Layout className={styles.studio}>
-      <Layout.Header className={styles.header}>
+    <PageShell
+      className={styles.studio}
+      contentClassName={styles.shellBody}
+      title={task.name}
+      leading={
         <Button
           type="text"
           icon={<ArrowLeftOutlined />}
@@ -31,14 +34,8 @@ export default function NovelStudio({ task }: NovelStudioProps) {
           aria-label="返回小说任务列表"
           onClick={() => router.push(NOVEL_PATH)}
         />
-        <div className={styles.brand}>
-          <Typography.Title level={5} className={styles.title} ellipsis>
-            {task.name}
-          </Typography.Title>
-        </div>
-        <div className={styles.headerSpacer} />
-        <HeaderActions />
-      </Layout.Header>
+      }
+    >
       <div className={styles.stepsRow}>
         <Steps
           className={styles.steps}
@@ -47,7 +44,7 @@ export default function NovelStudio({ task }: NovelStudioProps) {
           items={STUDIO_STEPS}
         />
       </div>
-      <Layout.Content className={styles.content}>
+      <div className={styles.content}>
         <div className={styles.workspace}>
           <ControlPanel
             form={studio.panelForm}
@@ -110,7 +107,7 @@ export default function NovelStudio({ task }: NovelStudioProps) {
             onCopyWritingBody={studio.handleCopyWritingBody}
           />
         </div>
-      </Layout.Content>
-    </Layout>
+      </div>
+    </PageShell>
   );
 }

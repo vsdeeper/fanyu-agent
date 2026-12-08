@@ -2,8 +2,8 @@
 
 import { useRef, useState } from 'react';
 import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Button, Card, Empty, Form, Input, Layout, Modal, Table, Typography } from 'antd';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
+import { Button, Card, Empty, Form, Input, Modal, Table } from 'antd';
+import PageShell from '@/components/AppLayout/PageShell';
 import { createTaskColumns } from './columns';
 import { BACK_LABEL, CREATE_LABEL, NAME_LABEL, NAME_PLACEHOLDER } from './constants';
 import { useAiStudioTaskList } from './hooks/useAiStudioTaskList';
@@ -51,22 +51,20 @@ export default function AiStudioTaskList({ studioId }: { studioId: string }) {
   });
 
   return (
-    <Layout className={styles.page}>
-      <Layout.Header className={styles.header}>
-        <Button
-          type="text"
-          icon={<ArrowLeftOutlined />}
-          shape="circle"
-          aria-label={BACK_LABEL}
-          onClick={list.back}
-        />
-        <Typography.Title level={5} className={styles.title}>
-          {list.missing ? 'AI 工作室' : list.studioName || '任务'}
-        </Typography.Title>
-        <div className={styles.headerSpacer} />
-        <HeaderActions />
-      </Layout.Header>
-      <Layout.Content className={styles.content}>
+    <>
+      <PageShell
+        title={list.missing ? 'AI 工作室' : list.studioName || '任务'}
+        leading={
+          <Button
+            type="text"
+            icon={<ArrowLeftOutlined />}
+            shape="circle"
+            aria-label={BACK_LABEL}
+            onClick={list.back}
+          />
+        }
+        contentClassName={styles.content}
+      >
         {list.missing ? (
           <Button type="link" onClick={list.back}>
             AI 工作室不存在，返回
@@ -97,7 +95,7 @@ export default function AiStudioTaskList({ studioId }: { studioId: string }) {
             />
           </Card>
         )}
-      </Layout.Content>
+      </PageShell>
       <Modal
         title={CREATE_LABEL}
         open={creating}
@@ -118,6 +116,6 @@ export default function AiStudioTaskList({ studioId }: { studioId: string }) {
           </Form.Item>
         </Form>
       </Modal>
-    </Layout>
+    </>
   );
 }

@@ -4,21 +4,10 @@
   overflow: hidden;
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 12px;
-}
-
 .name {
   flex: 0 1 auto;
   max-width: 240px;
   min-width: 0;
-}
-
-.headerSpacer {
-  flex: 1;
 }
 
 .bound {

@@ -1,11 +1,11 @@
 'use client';
 
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Button, Layout, Steps, Typography } from 'antd';
+import { Button, Steps } from 'antd';
 import { useRouter } from 'next/navigation';
 import type { ProductRetouchTaskDetail } from '@/app/api/studio/product-retouch/_shared/task-types';
 import { PRODUCT_RETOUCH_PATH } from '@/components/AppLayout/constants';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
+import PageShell from '@/components/AppLayout/PageShell';
 import { STUDIO_STEP_INDEX, STUDIO_STEPS } from './constants';
 import CompletionPanel from './CompletionPanel';
 import ControlPanel from './ControlPanel';
@@ -24,8 +24,11 @@ export default function ProductRetouchStudio({ task }: ProductRetouchStudioProps
   const studio = useProductRetouchStudio(task);
   const { images, needsMultiview, refineSpec, multiviewSpec } = studio.panelValues;
   return (
-    <Layout className={styles.studio}>
-      <Layout.Header className={styles.header}>
+    <PageShell
+      className={styles.studio}
+      contentClassName={styles.shellBody}
+      title={task.name}
+      leading={
         <Button
           type="text"
           icon={<ArrowLeftOutlined />}
@@ -33,14 +36,8 @@ export default function ProductRetouchStudio({ task }: ProductRetouchStudioProps
           aria-label="返回产品精修任务列表"
           onClick={() => router.push(PRODUCT_RETOUCH_PATH)}
         />
-        <div className={styles.brand}>
-          <Typography.Title level={5} className={styles.title} ellipsis>
-            {task.name}
-          </Typography.Title>
-        </div>
-        <div className={styles.headerSpacer} />
-        <HeaderActions />
-      </Layout.Header>
+      }
+    >
       <div className={styles.stepsRow}>
         <Steps
           className={styles.steps}
@@ -49,7 +46,7 @@ export default function ProductRetouchStudio({ task }: ProductRetouchStudioProps
           items={STUDIO_STEPS}
         />
       </div>
-      <Layout.Content className={styles.content}>
+      <div className={styles.content}>
         {studio.phase === 'complete' ? (
           <CompletionPanel
             refineImages={studio.refineImages}
@@ -90,7 +87,7 @@ export default function ProductRetouchStudio({ task }: ProductRetouchStudioProps
             />
           </>
         )}
-      </Layout.Content>
-    </Layout>
+      </div>
+    </PageShell>
   );
 }

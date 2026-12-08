@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Button, Form, Input, Layout, Popconfirm, Spin, Typography } from 'antd';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
+import { Button, Form, Input, Popconfirm, Spin } from 'antd';
+import PageShell from '@/components/AppLayout/PageShell';
 import { getStartVariableLabel } from '@/app/api/workflow/_shared/variable-label';
 import {
   BACK_LABEL,
@@ -61,8 +61,11 @@ export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
   };
 
   return (
-    <Layout className={styles.page}>
-      <Layout.Header className={styles.header}>
+    <PageShell
+      className={styles.page}
+      contentClassName={styles.shellBody}
+      title={detail?.name || '任务'}
+      leading={
         <Button
           type="text"
           icon={<ArrowLeftOutlined />}
@@ -70,12 +73,8 @@ export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
           aria-label={BACK_LABEL}
           onClick={run.back}
         />
-        <Typography.Title level={5} className={styles.title} ellipsis>
-          {detail?.name || '任务'}
-        </Typography.Title>
-        <div className={styles.headerSpacer} />
-        <HeaderActions />
-      </Layout.Header>
+      }
+    >
       {run.loading ? (
         <div className={styles.loading}>
           <Spin />
@@ -87,7 +86,7 @@ export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
           </Button>
         </div>
       ) : (
-        <Layout.Content className={styles.split}>
+        <div className={styles.split}>
           <div className={styles.left}>
             <Form
               form={form}
@@ -167,8 +166,8 @@ export default function AiStudioRun({ studioId, taskId }: AiStudioRunProps) {
               }}
             />
           </div>
-        </Layout.Content>
+        </div>
       )}
-    </Layout>
+    </PageShell>
   );
 }

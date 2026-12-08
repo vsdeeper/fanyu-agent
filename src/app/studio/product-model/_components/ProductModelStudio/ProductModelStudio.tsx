@@ -1,11 +1,11 @@
 'use client';
 
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Button, Layout, Steps, Typography } from 'antd';
+import { Button, Steps } from 'antd';
 import { useRouter } from 'next/navigation';
 import type { ProductModelTaskDetail } from '@/app/api/studio/product-model/_shared/task-types';
 import { PRODUCT_MODEL_PATH } from '@/components/AppLayout/constants';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
+import PageShell from '@/components/AppLayout/PageShell';
 import { STUDIO_STEP_INDEX, STUDIO_STEPS } from './constants';
 import CompletionPanel from './CompletionPanel';
 import ControlPanel from './ControlPanel';
@@ -23,8 +23,11 @@ export default function ProductModelStudio({ task }: ProductModelStudioProps) {
   const studio = useProductModelStudio(task);
   const { spec } = studio.panelValues;
   return (
-    <Layout className={styles.studio}>
-      <Layout.Header className={styles.header}>
+    <PageShell
+      className={styles.studio}
+      contentClassName={styles.shellBody}
+      title={task.name}
+      leading={
         <Button
           type="text"
           icon={<ArrowLeftOutlined />}
@@ -32,14 +35,8 @@ export default function ProductModelStudio({ task }: ProductModelStudioProps) {
           aria-label="返回产品模特任务列表"
           onClick={() => router.push(PRODUCT_MODEL_PATH)}
         />
-        <div className={styles.brand}>
-          <Typography.Title level={5} className={styles.title} ellipsis>
-            {task.name}
-          </Typography.Title>
-        </div>
-        <div className={styles.headerSpacer} />
-        <HeaderActions />
-      </Layout.Header>
+      }
+    >
       <div className={styles.stepsRow}>
         <Steps
           className={styles.steps}
@@ -48,7 +45,7 @@ export default function ProductModelStudio({ task }: ProductModelStudioProps) {
           items={STUDIO_STEPS}
         />
       </div>
-      <Layout.Content className={styles.content}>
+      <div className={styles.content}>
         {studio.phase === 'complete' ? (
           <CompletionPanel results={studio.results} onPrev={studio.handlePrev} />
         ) : (
@@ -69,7 +66,7 @@ export default function ProductModelStudio({ task }: ProductModelStudioProps) {
             />
           </>
         )}
-      </Layout.Content>
-    </Layout>
+      </div>
+    </PageShell>
   );
 }

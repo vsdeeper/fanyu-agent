@@ -12,7 +12,7 @@ import {
   type Edge,
 } from '@xyflow/react';
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { App, Button, Layout, Spin, Typography } from 'antd';
+import { App, Button, Spin, Typography } from 'antd';
 import { hasApproximatePlace } from '@/app/api/geo/_shared/place';
 import type { UserLocation } from '@/app/api/geo/_shared/types';
 import { ELSE_HANDLE, WORKFLOW_BOUND_MESSAGE } from '@/app/api/workflow/_shared/constants';
@@ -37,7 +37,7 @@ import type {
   WorkflowViewport,
 } from '@/app/api/workflow/_shared/types';
 import { WORKFLOW_PATH } from '@/components/AppLayout/constants';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
+import PageShell from '@/components/AppLayout/PageShell';
 import { useThemeMode } from '@/components/theme/theme-context';
 import { apiGet, apiPut } from '@/lib/client/api-client';
 import { getUserLocation } from '@/lib/client/user-location';
@@ -540,8 +540,15 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   }
 
   return (
-    <Layout className={styles.page}>
-      <Layout.Header className={styles.header}>
+    <PageShell
+      className={styles.page}
+      contentClassName={styles.body}
+      title={
+        <Typography.Text className={styles.name} ellipsis={{ tooltip: name }}>
+          {name}
+        </Typography.Text>
+      }
+      leading={
         <Button
           type="text"
           icon={<ArrowLeftOutlined />}
@@ -549,10 +556,9 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           aria-label={DESIGNER_BACK_LABEL}
           onClick={() => router.push(WORKFLOW_PATH)}
         />
-        <Typography.Text className={styles.name} ellipsis={{ tooltip: name }}>
-          {name}
-        </Typography.Text>
-        {bound ? (
+      }
+      headerExtra={
+        bound ? (
           <Typography.Text
             className={styles.bound}
             type="warning"
@@ -560,135 +566,136 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           >
             {WORKFLOW_BOUND_MESSAGE}
           </Typography.Text>
-        ) : null}
-        <div className={styles.headerSpacer} />
-        <Button loading={saving} disabled={bound} onClick={() => void persist('manual')}>
-          保存
-        </Button>
-        <Button type="primary" onClick={() => chooseSide('run')}>
-          运行
-        </Button>
-        <HeaderActions />
-      </Layout.Header>
-      <div className={styles.body}>
-        <NodePalette disabled={bound} onAdd={(kind) => addNode(kind)} />
-        <div
-          className={styles.canvas}
-          onDragOver={(event) => {
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'move';
-          }}
-          onDrop={(event) => {
-            event.preventDefault();
-            const kind = event.dataTransfer.getData(PALETTE_MIME);
-            if (boundRef.current) return;
-            if (
-              kind !== 'llm' &&
-              kind !== 'condition' &&
-              kind !== 'confirm' &&
-              kind !== 'voiceRead'
-            ) {
-              return;
-            }
-            addNode(kind, screenToFlowPosition({ x: event.clientX, y: event.clientY }));
-          }}
-        >
-          <WorkflowDirectionProvider direction={direction}>
-            <RunCanvasProvider value={runner.canvas}>
-              <ReactFlow
-                nodes={nodes}
-                edges={edges}
-                nodeTypes={workflowNodeTypes}
-                edgeTypes={workflowEdgeTypes}
-                onNodesChange={onNodesChange}
-                onEdgesChange={onEdgesChange}
-                onBeforeDelete={async ({ nodes: pendingNodes }) => {
-                  if (boundRef.current) return false;
-                  if (pendingNodes.length === 0) return true;
-                  if (consumeNodeDelete()) return true;
-                  requestNodeDeleteConfirm(pendingNodes.map((node) => node.id));
-                  return false;
-                }}
-                onConnect={(connection) => {
-                  if (boundRef.current) return;
-                  setEdges((current) =>
-                    addEdge(
-                      {
-                        ...connection,
-                        id: newEdgeId(),
-                        type: 'workflow',
-                        interactionWidth: 24,
-                      },
-                      current,
-                    ),
-                  );
-                }}
-                isValidConnection={isValidConnection}
-                defaultViewport={viewport}
-                nodesDraggable={!bound && interactive}
-                nodesConnectable={!bound && interactive}
-                elementsSelectable={interactive}
-                colorMode={mode}
-                ariaLabelConfig={FLOW_CONTROL_LABELS}
-                onMoveEnd={(_event, next) => setViewport(next)}
-                deleteKeyCode={bound ? null : ['Backspace', 'Delete']}
-              >
-                <Background />
-                <Controls
-                  onInteractiveChange={(value) => {
-                    if (boundRef.current) return;
-                    setInteractive(value);
-                  }}
-                >
-                  <LayoutDirectionButton
-                    direction={direction}
-                    nonce={layoutNonce}
-                    onToggle={toggleDirection}
-                  />
-                </Controls>
-              </ReactFlow>
-            </RunCanvasProvider>
-          </WorkflowDirectionProvider>
-        </div>
-        <ConfigPanel
-          side={side}
-          onSideChange={chooseSide}
-          nodeId={selected?.id ?? null}
-          data={selected?.data ?? null}
-          upstream={upstream}
-          onChange={updateSelected}
-          errorToken={configError && configError.nodeId === selected?.id ? configError.token : 0}
-          locked={bound}
-          draftVoiceIds={nodes.flatMap((node) =>
-            node.data.kind === 'voiceRead' && node.data.voiceId.trim()
-              ? [node.data.voiceId.trim()]
-              : [],
-          )}
-          workflowId={workflowId}
-          voiceUsageRevision={voiceUsageRevision}
-          variableTexts={variableTexts}
-          run={
-            <RunPanel
-              variables={variables}
-              inputs={inputs}
-              onInput={(field, value) => setInputs((current) => ({ ...current, [field]: value }))}
-              running={runner.running || starting}
-              entries={runner.entries}
-              titles={titles}
-              kinds={kinds}
-              wordCountFlags={wordCountFlags}
-              endOutputSources={endOutputSources}
-              confirmNodes={confirmNodes}
-              edges={runEdges}
-              error={runner.error}
-              paused={runner.paused}
-              onRun={(values) => void run(values)}
-              onStop={runner.stop}
-              onResume={(confirm) => resume(confirm)}
-            />
+        ) : null
+      }
+      actions={
+        <>
+          <Button loading={saving} disabled={bound} onClick={() => void persist('manual')}>
+            保存
+          </Button>
+          <Button type="primary" onClick={() => chooseSide('run')}>
+            运行
+          </Button>
+        </>
+      }
+    >
+      <NodePalette disabled={bound} onAdd={(kind) => addNode(kind)} />
+      <div
+        className={styles.canvas}
+        onDragOver={(event) => {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'move';
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          const kind = event.dataTransfer.getData(PALETTE_MIME);
+          if (boundRef.current) return;
+          if (
+            kind !== 'llm' &&
+            kind !== 'condition' &&
+            kind !== 'confirm' &&
+            kind !== 'voiceRead'
+          ) {
+            return;
           }
-        />
+          addNode(kind, screenToFlowPosition({ x: event.clientX, y: event.clientY }));
+        }}
+      >
+        <WorkflowDirectionProvider direction={direction}>
+          <RunCanvasProvider value={runner.canvas}>
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={workflowNodeTypes}
+              edgeTypes={workflowEdgeTypes}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onBeforeDelete={async ({ nodes: pendingNodes }) => {
+                if (boundRef.current) return false;
+                if (pendingNodes.length === 0) return true;
+                if (consumeNodeDelete()) return true;
+                requestNodeDeleteConfirm(pendingNodes.map((node) => node.id));
+                return false;
+              }}
+              onConnect={(connection) => {
+                if (boundRef.current) return;
+                setEdges((current) =>
+                  addEdge(
+                    {
+                      ...connection,
+                      id: newEdgeId(),
+                      type: 'workflow',
+                      interactionWidth: 24,
+                    },
+                    current,
+                  ),
+                );
+              }}
+              isValidConnection={isValidConnection}
+              defaultViewport={viewport}
+              nodesDraggable={!bound && interactive}
+              nodesConnectable={!bound && interactive}
+              elementsSelectable={interactive}
+              colorMode={mode}
+              ariaLabelConfig={FLOW_CONTROL_LABELS}
+              onMoveEnd={(_event, next) => setViewport(next)}
+              deleteKeyCode={bound ? null : ['Backspace', 'Delete']}
+            >
+              <Background />
+              <Controls
+                onInteractiveChange={(value) => {
+                  if (boundRef.current) return;
+                  setInteractive(value);
+                }}
+              >
+                <LayoutDirectionButton
+                  direction={direction}
+                  nonce={layoutNonce}
+                  onToggle={toggleDirection}
+                />
+              </Controls>
+            </ReactFlow>
+          </RunCanvasProvider>
+        </WorkflowDirectionProvider>
       </div>
-    </Layout>
+      <ConfigPanel
+        side={side}
+        onSideChange={chooseSide}
+        nodeId={selected?.id ?? null}
+        data={selected?.data ?? null}
+        upstream={upstream}
+        onChange={updateSelected}
+        errorToken={configError && configError.nodeId === selected?.id ? configError.token : 0}
+        locked={bound}
+        draftVoiceIds={nodes.flatMap((node) =>
+          node.data.kind === 'voiceRead' && node.data.voiceId.trim()
+            ? [node.data.voiceId.trim()]
+            : [],
+        )}
+        workflowId={workflowId}
+        voiceUsageRevision={voiceUsageRevision}
+        variableTexts={variableTexts}
+        run={
+          <RunPanel
+            variables={variables}
+            inputs={inputs}
+            onInput={(field, value) => setInputs((current) => ({ ...current, [field]: value }))}
+            running={runner.running || starting}
+            entries={runner.entries}
+            titles={titles}
+            kinds={kinds}
+            wordCountFlags={wordCountFlags}
+            endOutputSources={endOutputSources}
+            confirmNodes={confirmNodes}
+            edges={runEdges}
+            error={runner.error}
+            paused={runner.paused}
+            onRun={(values) => void run(values)}
+            onStop={runner.stop}
+            onResume={(confirm) => resume(confirm)}
+          />
+        }
+      />
+    </PageShell>
   );
 }

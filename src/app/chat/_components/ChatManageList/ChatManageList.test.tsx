@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../../../test/helpers/render';
+import ProviderSettings from '@/components/AppLayout/ProviderSettings';
 import ChatManageList from './ChatManageList';
 
 vi.mock('client-only', () => ({}));
@@ -23,11 +24,6 @@ vi.mock('@/lib/client/api-client', () => ({
   apiDelete: (...args: unknown[]) => api.apiDelete(...args),
 }));
 
-// 顶栏含 AppSettingsButton，本用例只测列表批删，不挂 ProviderSettings。
-vi.mock('@/components/AppLayout/HeaderActions', () => ({
-  default: () => null,
-}));
-
 beforeEach(() => {
   api.apiGet.mockReset();
   api.apiPost.mockReset();
@@ -47,7 +43,11 @@ beforeEach(() => {
 describe('ChatManageList', () => {
   it('未选中时批量删除不可用，选中后确认删除', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<ChatManageList />);
+    renderWithProviders(
+      <ProviderSettings>
+        <ChatManageList />
+      </ProviderSettings>,
+    );
     expect(screen.getByText('对话管理')).toBeInTheDocument();
     const batch = screen.getByRole('button', { name: '批量删除' });
     expect(batch).toBeDisabled();

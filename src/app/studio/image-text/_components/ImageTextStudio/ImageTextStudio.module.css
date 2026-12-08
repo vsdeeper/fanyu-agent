@@ -8,34 +8,11 @@
   overflow: hidden;
 }
 
-.header {
-  position: relative;
-  z-index: 99;
-  flex-shrink: 0;
+.shellBody {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
   overflow: hidden;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.title {
-  margin: 0 !important;
-  font-weight: normal !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-.headerSpacer {
-  flex: 1;
+  padding: 0;
 }
 
 .stepsRow {

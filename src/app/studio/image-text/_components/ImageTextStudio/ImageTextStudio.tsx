@@ -1,11 +1,11 @@
 'use client';
 
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Button, Layout, Steps, Typography } from 'antd';
+import { Button, Steps } from 'antd';
 import { useRouter } from 'next/navigation';
 import type { ImageTextTaskDetail } from '@/app/api/studio/image-text/_shared/task-types';
 import { IMAGE_TEXT_PATH } from '@/components/AppLayout/constants';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
+import PageShell from '@/components/AppLayout/PageShell';
 import ControlPanel from './ControlPanel/ControlPanel';
 import { STUDIO_STEP_INDEX, STUDIO_STEPS } from './constants';
 import { useImageTextStudio } from './hooks/useImageTextStudio';
@@ -24,8 +24,11 @@ export default function ImageTextStudio({ task }: ImageTextStudioProps) {
   const studio = useImageTextStudio(task);
 
   return (
-    <Layout className={styles.studio}>
-      <Layout.Header className={styles.header}>
+    <PageShell
+      className={styles.studio}
+      contentClassName={styles.shellBody}
+      title={task.name}
+      leading={
         <Button
           type="text"
           icon={<ArrowLeftOutlined />}
@@ -33,14 +36,8 @@ export default function ImageTextStudio({ task }: ImageTextStudioProps) {
           aria-label="返回图文任务列表"
           onClick={() => router.push(IMAGE_TEXT_PATH)}
         />
-        <div className={styles.brand}>
-          <Typography.Title level={5} className={styles.title} ellipsis>
-            {task.name}
-          </Typography.Title>
-        </div>
-        <div className={styles.headerSpacer} />
-        <HeaderActions />
-      </Layout.Header>
+      }
+    >
       <div className={styles.stepsRow}>
         <Steps
           className={styles.steps}
@@ -49,7 +46,7 @@ export default function ImageTextStudio({ task }: ImageTextStudioProps) {
           items={STUDIO_STEPS}
         />
       </div>
-      <Layout.Content className={styles.content}>
+      <div className={styles.content}>
         <div className={styles.workspace}>
           {studio.phase === 'preview' ? (
             <PreviewPanel
@@ -86,7 +83,7 @@ export default function ImageTextStudio({ task }: ImageTextStudioProps) {
             </>
           )}
         </div>
-      </Layout.Content>
-    </Layout>
+      </div>
+    </PageShell>
   );
 }

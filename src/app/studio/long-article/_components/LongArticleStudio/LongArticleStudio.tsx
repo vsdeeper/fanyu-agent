@@ -1,11 +1,11 @@
 'use client';
 
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Button, Layout, Steps, Typography } from 'antd';
+import { Button, Steps } from 'antd';
 import { useRouter } from 'next/navigation';
 import type { LongArticleTaskDetail } from '@/app/api/studio/long-article/_shared/task-types';
 import { LONG_ARTICLE_PATH } from '@/components/AppLayout/constants';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
+import PageShell from '@/components/AppLayout/PageShell';
 import CompletionPanel from './CompletionPanel';
 import ControlPanel from './ControlPanel';
 import ResultPanel from './ResultPanel';
@@ -23,8 +23,11 @@ export default function LongArticleStudio({ task }: LongArticleStudioProps) {
   const studio = useLongArticleStudio(task);
 
   return (
-    <Layout className={styles.studio}>
-      <Layout.Header className={styles.header}>
+    <PageShell
+      className={styles.studio}
+      contentClassName={styles.shellBody}
+      title={task.name}
+      leading={
         <Button
           type="text"
           icon={<ArrowLeftOutlined />}
@@ -32,14 +35,8 @@ export default function LongArticleStudio({ task }: LongArticleStudioProps) {
           aria-label="返回长文任务列表"
           onClick={() => router.push(LONG_ARTICLE_PATH)}
         />
-        <div className={styles.brand}>
-          <Typography.Title level={5} className={styles.title} ellipsis>
-            {task.name}
-          </Typography.Title>
-        </div>
-        <div className={styles.headerSpacer} />
-        <HeaderActions />
-      </Layout.Header>
+      }
+    >
       <div className={styles.stepsRow}>
         <Steps
           className={styles.steps}
@@ -48,7 +45,7 @@ export default function LongArticleStudio({ task }: LongArticleStudioProps) {
           items={STUDIO_STEPS}
         />
       </div>
-      <Layout.Content className={styles.content}>
+      <div className={styles.content}>
         <div className={styles.workspace}>
           {studio.phase === 'complete' ? (
             <CompletionPanel
@@ -114,7 +111,7 @@ export default function LongArticleStudio({ task }: LongArticleStudioProps) {
             </>
           )}
         </div>
-      </Layout.Content>
-    </Layout>
+      </div>
+    </PageShell>
   );
 }

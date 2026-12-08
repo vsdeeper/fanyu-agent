@@ -20,7 +20,7 @@ export default function WorkspaceShell({ chats, children }: AppLayoutProps) {
   }
 
   return (
-    <Layout hasSider className={styles.shell}>
+    <Layout className={styles.shell}>
       <Sidebar chats={chats} />
       <Layout className={styles.main}>
         <ProviderSettings>

@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useState, useTransition, type ReactNode } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { generateId, type UIMessage } from 'ai';
-import { Layout, Spin, Typography } from 'antd';
+import { Layout, Spin } from 'antd';
 import type { ChatListItem, ChatRecord } from '@/app/api/chats/_shared/types';
 import { useWorkspace } from '@/components/AppLayout/context';
+import PageShell from '@/components/AppLayout/PageShell';
 import { apiGet } from '@/lib/client/api-client';
 import { resolveChatRouteId } from '@/app/chat/_utils/chat-id';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
 import AuxiliaryPanel from '../AuxiliaryPanel';
 import Chat from '../Chat';
 import { peekChat, resolveRouteChat } from './chat-registry';
@@ -99,33 +99,22 @@ export default function ChatShell({ chats, children }: ChatShellProps) {
   return (
     // 修复：布局壳必须用 antd Layout（Header/Content/Sider），组件级 token 才惰性输出为
     // --fanyu-layout-* 并作用到 .ant-layout-*；改用原生 div 会让 components.ts 的 Layout 配置失效
-    <Layout hasSider className={styles.shell}>
-      <Layout className={styles.main}>
-        <Layout.Header className={styles.mainHeader}>
-          {title ? (
-            <Typography.Title level={5} className={styles.title}>
-              {title}
-            </Typography.Title>
-          ) : null}
-          <div className={styles.headerSpacer} />
-          <HeaderActions />
-        </Layout.Header>
-        <Layout.Content className={styles.content}>
-          {!chat ? (
-            <div className={styles.loading}>
-              <Spin />
-            </div>
-          ) : (
-            <Chat
-              key={effectiveChatId}
-              chat={chat}
-              isDraft={isDraftRoute}
-              onFirstMessageSent={handleFirstMessageSent}
-            />
-          )}
-          {children}
-        </Layout.Content>
-      </Layout>
+    <Layout className={styles.shell}>
+      <PageShell title={title} className={styles.main} contentClassName={styles.content}>
+        {!chat ? (
+          <div className={styles.loading}>
+            <Spin />
+          </div>
+        ) : (
+          <Chat
+            key={effectiveChatId}
+            chat={chat}
+            isDraft={isDraftRoute}
+            onFirstMessageSent={handleFirstMessageSent}
+          />
+        )}
+        {children}
+      </PageShell>
       <AuxiliaryPanel chatId={routeChatId} />
     </Layout>
   );

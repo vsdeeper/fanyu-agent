@@ -6,41 +6,11 @@
   overflow: hidden;
 }
 
-.header {
-  position: relative;
-  z-index: 99;
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 12px;
-}
-
-.brand {
+.shellBody {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-}
-
-.title {
-  min-width: 0;
-  margin: 0 !important;
   overflow: hidden;
-  font-weight: normal !important;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.subtitle {
-  overflow: hidden;
-  color: var(--fanyu-color-text-tertiary);
-  font-size: 12px !important;
-  line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.headerSpacer {
-  flex: 1;
+  padding: 0;
 }
 
 .stepsRow {

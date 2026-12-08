@@ -16,29 +16,6 @@
   overflow: hidden;
 }
 
-.mainHeader {
-  position: relative;
-  z-index: 99;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.title {
-  margin: 0 !important;
-  font-weight: normal !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-
-/* 顶部栏右侧操作区的弹性占位，保证标题左置、主题和应用配置右对齐（草稿态无标题也可见） */
-.headerSpacer {
-  flex: 1;
-}
-
 /* flex/min-height 由 antd Content 提供（flex:auto; min-height:0），这里只补 display 与裁切 */
 .content {
   display: flex;

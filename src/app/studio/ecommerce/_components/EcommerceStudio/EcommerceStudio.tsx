@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { App, Button, Form, Layout, Steps, Tag, Typography } from 'antd';
+import { App, Button, Form, Steps, Tag, Typography } from 'antd';
 import { useRouter } from 'next/navigation';
 import type {
   EcommerceStepKey,
@@ -16,12 +16,12 @@ import { MAIN_IMAGE_THEMES } from '@/app/api/studio/ecommerce/_shared/main-image
 import { useStudioJob } from '@/app/studio/_hooks/useStudioJob';
 import { validateForm } from '@/app/studio/_utils/form-validate';
 import { ECOMMERCE_PATH } from '@/components/AppLayout/constants';
+import PageShell from '@/components/AppLayout/PageShell';
 import { apiPost } from '@/lib/client/api-client';
 import {
   revokeLocalUploadItemUrls,
   revokeReplacedLocalUploadItemUrls,
 } from '@/lib/client/upload-items';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
 import CompletionPanel from './CompletionPanel';
 import {
   getSelectableExportIds,
@@ -1021,23 +1021,26 @@ export default function EcommerceStudio({ task, initialJob = null }: EcommerceSt
   );
 
   return (
-    <Layout className={styles.studio}>
-      <Layout.Header className={styles.header}>
-        <Button
-          type="text"
-          icon={<ArrowLeftOutlined />}
-          aria-label="返回电商设计任务列表"
-          onClick={() => router.push(ECOMMERCE_PATH)}
-        />
+    <PageShell
+      className={styles.studio}
+      contentClassName={styles.shellBody}
+      title={
         <div className={styles.brand}>
           <Typography.Title level={5} className={styles.title} ellipsis>
             {task.name}
           </Typography.Title>
           <Tag className={styles.typeTag}>{task.taskType}</Tag>
         </div>
-        <div className={styles.headerSpacer} />
-        <HeaderActions />
-      </Layout.Header>
+      }
+      leading={
+        <Button
+          type="text"
+          icon={<ArrowLeftOutlined />}
+          aria-label="返回电商设计任务列表"
+          onClick={() => router.push(ECOMMERCE_PATH)}
+        />
+      }
+    >
       <div className={styles.stepsRow}>
         <Steps
           className={styles.steps}
@@ -1046,7 +1049,7 @@ export default function EcommerceStudio({ task, initialJob = null }: EcommerceSt
           items={workflow}
         />
       </div>
-      <Layout.Content className={styles.content}>
+      <div className={styles.content}>
         <div className={styles.workspace}>
           {phase === 'complete' ? (
             <CompletionPanel
@@ -1111,7 +1114,7 @@ export default function EcommerceStudio({ task, initialJob = null }: EcommerceSt
             </>
           )}
         </div>
-      </Layout.Content>
-    </Layout>
+      </div>
+    </PageShell>
   );
 }

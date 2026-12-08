@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { ReloadOutlined } from '@ant-design/icons';
-import { Button, Card, Empty, Form, Input, Layout, Modal, Table, Typography } from 'antd';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
+import { Button, Card, Empty, Form, Input, Modal, Table } from 'antd';
+import PageShell from '@/components/AppLayout/PageShell';
 import type { WorkflowListItem } from '@/app/api/workflow/_shared/types';
 import { createWorkflowColumns } from './columns';
 import {
@@ -66,15 +66,8 @@ export default function WorkflowList() {
   });
 
   return (
-    <Layout className={styles.page}>
-      <Layout.Header className={styles.header}>
-        <Typography.Title level={5} className={styles.title}>
-          {LIST_TITLE}
-        </Typography.Title>
-        <div className={styles.headerSpacer} />
-        <HeaderActions />
-      </Layout.Header>
-      <Layout.Content className={styles.content}>
+    <>
+      <PageShell title={LIST_TITLE} contentClassName={styles.content}>
         <Card className={styles.searchCard} variant="borderless">
           <Form
             form={searchForm}
@@ -137,7 +130,7 @@ export default function WorkflowList() {
             })}
           />
         </Card>
-      </Layout.Content>
+      </PageShell>
       <Modal
         title={editing ? '重命名' : CREATE_LABEL}
         open={creating || Boolean(editing)}
@@ -166,6 +159,6 @@ export default function WorkflowList() {
           </Form.Item>
         </Form>
       </Modal>
-    </Layout>
+    </>
   );
 }

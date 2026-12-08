@@ -2,8 +2,8 @@
 
 import { useRef, useState } from 'react';
 import { PlusOutlined } from '@ant-design/icons';
-import { App, Card, Flex, Form, Input, Layout, Modal, Select, Spin, Typography } from 'antd';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
+import { App, Card, Flex, Form, Input, Modal, Select, Spin } from 'antd';
+import PageShell from '@/components/AppLayout/PageShell';
 import AiStudioCard from './AiStudioCard/AiStudioCard';
 import {
   AI_STUDIO_TITLE,
@@ -55,15 +55,8 @@ export default function AiStudioLanding() {
   };
 
   return (
-    <Layout className={styles.page}>
-      <Layout.Header className={styles.header}>
-        <Typography.Title level={5} className={styles.title}>
-          {AI_STUDIO_TITLE}
-        </Typography.Title>
-        <div className={styles.headerSpacer} />
-        <HeaderActions />
-      </Layout.Header>
-      <Layout.Content className={styles.content}>
+    <>
+      <PageShell title={AI_STUDIO_TITLE} contentClassName={styles.content}>
         {landing.loading ? (
           <div className={styles.loading}>
             <Spin />
@@ -95,7 +88,7 @@ export default function AiStudioLanding() {
             </Card>
           </Flex>
         )}
-      </Layout.Content>
+      </PageShell>
       <Modal
         title={CREATE_TITLE}
         open={creating}
@@ -129,6 +122,6 @@ export default function AiStudioLanding() {
           </Form.Item>
         </Form>
       </Modal>
-    </Layout>
+    </>
   );
 }

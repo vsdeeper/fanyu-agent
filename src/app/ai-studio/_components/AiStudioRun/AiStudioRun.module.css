@@ -6,21 +6,11 @@
   flex-direction: column;
 }
 
-.header {
+.shellBody {
   display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 12px;
-}
-
-.title {
-  margin: 0 !important;
-  font-weight: normal !important;
-  min-width: 0;
-}
-
-.headerSpacer {
-  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
 }
 
 .loading {

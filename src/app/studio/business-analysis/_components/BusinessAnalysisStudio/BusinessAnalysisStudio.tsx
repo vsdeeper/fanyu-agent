@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeftOutlined } from '@ant-design/icons';
-import { App, Button, Form, Layout, Steps, Typography } from 'antd';
+import { App, Button, Form, Steps } from 'antd';
 import { useRouter } from 'next/navigation';
 import type { BusinessAnalysisTaskDetail } from '@/app/api/studio/business-analysis/_shared/task-types';
 import { BUSINESS_ANALYSIS_PATH } from '@/components/AppLayout/constants';
-import HeaderActions from '@/components/AppLayout/HeaderActions';
+import PageShell from '@/components/AppLayout/PageShell';
 import {
   revokeLocalUploadItemUrls,
   revokeReplacedLocalUploadItemUrls,
@@ -175,8 +175,11 @@ export default function BusinessAnalysisStudio({ task }: BusinessAnalysisStudioP
   }, [analysisText, persistAnalysisStep]);
 
   return (
-    <Layout className={styles.studio}>
-      <Layout.Header className={styles.header}>
+    <PageShell
+      className={styles.studio}
+      contentClassName={styles.shellBody}
+      title={task.name}
+      leading={
         <Button
           type="text"
           icon={<ArrowLeftOutlined />}
@@ -184,14 +187,8 @@ export default function BusinessAnalysisStudio({ task }: BusinessAnalysisStudioP
           aria-label="返回商业分析任务列表"
           onClick={() => router.push(BUSINESS_ANALYSIS_PATH)}
         />
-        <div className={styles.brand}>
-          <Typography.Title level={5} className={styles.title} ellipsis>
-            {task.name}
-          </Typography.Title>
-        </div>
-        <div className={styles.headerSpacer} />
-        <HeaderActions />
-      </Layout.Header>
+      }
+    >
       <div className={styles.stepsRow}>
         <Steps
           className={styles.steps}
@@ -200,7 +197,7 @@ export default function BusinessAnalysisStudio({ task }: BusinessAnalysisStudioP
           items={STUDIO_STEPS}
         />
       </div>
-      <Layout.Content className={styles.content}>
+      <div className={styles.content}>
         <div className={styles.workspace}>
           {phase === 'complete' ? (
             <CompletionPanel analysisText={analysisText} onPrev={() => setPhase('analyzed')} />
@@ -224,7 +221,7 @@ export default function BusinessAnalysisStudio({ task }: BusinessAnalysisStudioP
             </>
           )}
         </div>
-      </Layout.Content>
-    </Layout>
+      </div>
+    </PageShell>
   );
 }
