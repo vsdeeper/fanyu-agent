@@ -351,6 +351,7 @@ Button/
 按文件生效的细则写在 `agent-rules/`。改完运行 `pnpm rules:render`，生成 `.cursor/rules/` 与 `.claude/rules/`：
 
 - [data-layout.md](agent-rules/data-layout.md)
+- [data-sync.md](agent-rules/data-sync.md)（`alwaysApply`：同步前必须 checkpoint）
 - [chat-session.md](agent-rules/chat-session.md)
 - [image-and-model.md](agent-rules/image-and-model.md)
 - [skills-activation.md](agent-rules/skills-activation.md)
