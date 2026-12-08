@@ -30,7 +30,9 @@ paths:
   okButtonProps={{ danger: true }}
   onConfirm={onDelete}
 >
-  <Typography.Link type="danger">删除</Typography.Link>
+  <Button type="link" size="small" danger>
+    删除
+  </Button>
 </Popconfirm>
 ```
 
@@ -52,4 +54,4 @@ Modal.confirm({ ... });
 message.warning('…');
 ```
 
-参考：`src/app/chat/_components/ChatManageList/columns.tsx`、`src/app/workflow/_components/WorkflowDesigner/ConfigPanel/StartVariableList/StartVariableList.tsx`。非 React 模块仅用 `lib/client/antd-message` 注入的实例。
+参考：`src/app/workflow/_components/WorkflowDesigner/ConfigPanel/VoiceReadFields/VoiceManageModal/columns.tsx`、`src/app/workflow/_components/WorkflowDesigner/ConfigPanel/StartVariableList/StartVariableList.tsx`。非 React 模块仅用 `lib/client/antd-message` 注入的实例。

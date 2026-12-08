@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   allocateSnapshotName,
+  collectDirectionWarnings,
   nameMatcher,
+  newerDbSide,
   pickPrunableSnapshots,
   pickSnapshotName,
   snapshotFileName,
@@ -108,6 +110,49 @@ describe('allocateSnapshotName', () => {
     expect(allocateSnapshotName(at(20, 0, 0), (name) => taken.has(name))).toBe(
       'app-20261106-200000-2.db',
     );
+  });
+});
+
+describe('newerDbSide', () => {
+  const info = (mtimeMs) => ({ path: 'x.db', mtimeMs, size: 1 });
+
+  it('比较两侧 mtime', () => {
+    expect(newerDbSide(info(2), info(1))).toBe('local');
+    expect(newerDbSide(info(1), info(2))).toBe('remote');
+    expect(newerDbSide(info(1), info(1))).toBe('same');
+  });
+
+  it('缺一侧时返回有文件的一侧', () => {
+    expect(newerDbSide(info(1), null)).toBe('local');
+    expect(newerDbSide(null, info(1))).toBe('remote');
+    expect(newerDbSide(null, null)).toBe('unknown');
+  });
+});
+
+describe('collectDirectionWarnings', () => {
+  const comparison = (newer, localMs = 1, remoteMs = 2) => ({
+    kind: { label: '应用库' },
+    local: { path: 'local.db', mtimeMs: localMs, size: 1 },
+    remote: { path: 'remote.db', mtimeMs: remoteMs, size: 1 },
+    newer,
+  });
+
+  it('push 时云盘更新要提示', () => {
+    const warnings = collectDirectionWarnings('push', [comparison('remote', 1, 2)]);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('云盘侧更新');
+  });
+
+  it('pull 时本地更新要提示', () => {
+    const warnings = collectDirectionWarnings('pull', [comparison('local', 2, 1)]);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('本地侧更新');
+  });
+
+  it('方向与时间一致时不提示', () => {
+    expect(collectDirectionWarnings('push', [comparison('local', 2, 1)])).toEqual([]);
+    expect(collectDirectionWarnings('pull', [comparison('remote', 1, 2)])).toEqual([]);
+    expect(collectDirectionWarnings('push', [comparison('same', 1, 1)])).toEqual([]);
   });
 });
 

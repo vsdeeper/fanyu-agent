@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
  * 手动镜像同步数据目录（本地 data ↔ 云盘 data）。
- * 目录里有 chats、studio、knowledge 附件、应用库与知识库快照、local-config.json。
+ * 目录里有 chats、studio、knowledge 附件、voices、workflow、应用库与知识库快照、local-config.json。
  * push：本地 → 云盘。app.db 写成新的 app-YYYYMMDD-HHmm.db，knowledge.db 写成
  *   knowledge/knowledge-YYYYMMDD-HHmm.db（目录与本地一致），不覆盖已有文件；之后每类只留最近 3 份。
  * pull：云盘上各自最新一份快照 → 本地 app.db、knowledge/knowledge.db。
  *   没有快照时仍用云盘上旧位置的 app.db、knowledge/knowledge.db。
  * local-config.json 里的云盘路径与本机配置一致；pull 把云盘上的云盘路径写回本机。
- * --yes：跳过 pull 确认与风险中止（风险清单仍会打印）
+ * 同步前先比对本地库与云盘最新快照的 mtime；方向与时间不一致时提示并要求确认。
+ * --yes：跳过确认与风险中止（风险清单与时间比对仍会打印）
  */
 import {
   copyFileSync,
@@ -181,6 +182,14 @@ function knowledgeDir(dataDir) {
   return join(dataDir, 'knowledge');
 }
 
+function voicesDir(dataDir) {
+  return join(dataDir, 'voices');
+}
+
+function workflowDir(dataDir) {
+  return join(dataDir, 'workflow');
+}
+
 /** 知识库：数据目录下的 knowledge/knowledge.db */
 function knowledgeDbPath(dataDir) {
   return join(knowledgeDir(dataDir), 'knowledge.db');
@@ -231,11 +240,92 @@ function hasJournalFile(dbPath) {
   return existsSync(`${dbPath}-journal`);
 }
 
-/** 库文件摘要（路径、修改时间、大小），供 pull 覆盖前核对两侧差异 */
+/** 库文件摘要（路径、修改时间、大小），供同步前核对两侧差异 */
 function describeDbFile(dbPath) {
-  if (!dbPath || !existsSync(dbPath)) return `${dbPath ?? '库文件'}（不存在）`;
+  const info = readDbFileInfo(dbPath);
+  if (!info) return `${dbPath ?? '库文件'}（不存在）`;
+  return `${info.path}（${formatDbMtime(info.mtimeMs)}，${formatDbSize(info.size)}）`;
+}
+
+/** 读库文件的路径 / mtime / size；不存在返回 null。 */
+export function readDbFileInfo(dbPath) {
+  if (!dbPath || !existsSync(dbPath)) return null;
   const stat = statSync(dbPath);
-  return `${dbPath}（${stat.mtime.toLocaleString()}，${(stat.size / 1024 / 1024).toFixed(1)}MB）`;
+  return { path: dbPath, mtimeMs: stat.mtimeMs, size: stat.size };
+}
+
+/** 比较两侧 mtime：谁更新，或相同 / 缺一侧。 */
+export function newerDbSide(localInfo, remoteInfo) {
+  if (!localInfo && !remoteInfo) return 'unknown';
+  if (!localInfo) return 'remote';
+  if (!remoteInfo) return 'local';
+  if (localInfo.mtimeMs === remoteInfo.mtimeMs) return 'same';
+  return localInfo.mtimeMs > remoteInfo.mtimeMs ? 'local' : 'remote';
+}
+
+function formatDbMtime(mtimeMs) {
+  return new Date(mtimeMs).toLocaleString();
+}
+
+function formatDbSize(size) {
+  return `${(size / 1024 / 1024).toFixed(1)}MB`;
+}
+
+/**
+ * 同步前比对本地库与云盘最新快照（或旧位置的库）。
+ * 用文件 mtime：快照名是推送时刻，复制后 mtime 多半仍是源库时间。
+ */
+function buildDbComparisons(localData, remoteData) {
+  return DB_KINDS.map((kind) => {
+    const localPath = kind.local(localData);
+    const remotePath = remoteDbPath(remoteData, kind);
+    const local = readDbFileInfo(localPath);
+    const remote = readDbFileInfo(remotePath);
+    return {
+      kind,
+      localPath,
+      remotePath,
+      local,
+      remote,
+      newer: newerDbSide(local, remote),
+    };
+  });
+}
+
+/** 打印本地 vs 云盘库时间，方便确认 push / pull 方向。 */
+function printDbComparisons(comparisons) {
+  console.log('库时间比对（本地 app.db / knowledge.db ↔ 云盘最新快照）：');
+  for (const item of comparisons) {
+    console.log(`  ${item.kind.label}`);
+    console.log(`    本地: ${describeDbFile(item.localPath)}`);
+    console.log(`    云盘: ${describeDbFile(item.remotePath)}`);
+    if (item.newer === 'local') console.log('    → 本地更新');
+    else if (item.newer === 'remote') console.log('    → 云盘更新');
+    else if (item.newer === 'same') console.log('    → 修改时间相同');
+    else console.log('    → 至少一侧不存在，无法比较');
+  }
+}
+
+/**
+ * 方向与时间不一致时的提示。
+ * push 时云盘更新：新快照会变成「最新」，之后 pull 会拉回这份本地。
+ * pull 时本地更新：会用云盘覆盖更新的本地库。
+ */
+export function collectDirectionWarnings(direction, comparisons) {
+  const warnings = [];
+  for (const item of comparisons) {
+    if (direction === 'push' && item.newer === 'remote') {
+      warnings.push(
+        `${item.kind.label}云盘侧更新（${formatDbMtime(item.remote.mtimeMs)}）晚于本地（${formatDbMtime(item.local.mtimeMs)}）：push 后这份本地会成为云盘最新快照，之后 pull 会拉回本地这份`,
+      );
+    }
+    if (direction === 'pull' && item.newer === 'local') {
+      warnings.push(
+        `${item.kind.label}本地侧更新（${formatDbMtime(item.local.mtimeMs)}）晚于云盘（${formatDbMtime(item.remote.mtimeMs)}）：pull 会用云盘覆盖更新的本地库`,
+      );
+    }
+  }
+  return warnings;
 }
 
 /**
@@ -430,12 +520,12 @@ function collectSyncRisks({ direction, localData, remoteData }) {
   return risks;
 }
 
-/** pull 前交互确认（--yes 跳过） */
-function confirmPull(localData) {
+/** 同步前交互确认（--yes 跳过） */
+function confirmSync(prompt) {
   if (process.argv.includes('--yes')) return Promise.resolve(true);
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   return new Promise((resolveConfirm) => {
-    rl.question(`pull 将覆盖本地 ${localData}，是否继续？(y/N) `, (answer) => {
+    rl.question(`${prompt} (y/N) `, (answer) => {
       rl.close();
       resolveConfirm(/^y(es)?$/i.test(answer.trim()));
     });
@@ -527,10 +617,12 @@ function mirrorDir(src, dest, { required, label, exclude = [] }) {
   }
 }
 
-/** 同步 chats、studio 与 knowledge 附件。应用库、知识库和本机配置另外复制。 */
+/** 同步 chats、studio、knowledge 附件、音色试听和工作流朗读。应用库、知识库和本机配置另外复制。 */
 function mirrorAssetDirs(srcData, destData) {
   mirrorDir(chatsDir(srcData), chatsDir(destData), { required: true, label: 'chats' });
   mirrorDir(studioDir(srcData), studioDir(destData), { required: false, label: 'studio' });
+  mirrorDir(voicesDir(srcData), voicesDir(destData), { required: false, label: 'voices' });
+  mirrorDir(workflowDir(srcData), workflowDir(destData), { required: false, label: 'workflow' });
   mirrorDir(knowledgeDir(srcData), knowledgeDir(destData), {
     required: false,
     label: 'knowledge',
@@ -596,12 +688,15 @@ async function main() {
     console.error('用法: node scripts/sync-data.mjs <push|pull> [--yes]');
     console.error('  push  本地数据目录 → 这台电脑的云盘 data');
     console.error('  pull  云盘 data → 本地数据目录');
-    console.error('  --yes 跳过确认与风险中止（检测到 WAL 或资产目录缺失时会默认中止）');
+    console.error('  --yes 跳过确认与风险中止（WAL/资产缺失会默认中止；时间方向不一致也需确认）');
     process.exit(1);
   }
 
   const localData = getLocalDataDir();
   const remoteData = getRemoteDataDir();
+  const comparisons = buildDbComparisons(localData, remoteData);
+  printDbComparisons(comparisons);
+
   const risks = collectSyncRisks({ direction, localData, remoteData });
   if (risks.length > 0) {
     console.warn('⚠ 检测到同步风险：');
@@ -613,7 +708,21 @@ async function main() {
     console.warn('已指定 --yes，按上述风险继续同步。');
   }
 
+  const directionWarnings = collectDirectionWarnings(direction, comparisons);
+  if (directionWarnings.length > 0) {
+    console.warn('⚠ 方向与库时间不一致：');
+    for (const warning of directionWarnings) console.warn(`  - ${warning}`);
+  }
+
   if (direction === 'push') {
+    console.log(`即将推送到云盘: ${localData} → ${remoteData}`);
+    if (directionWarnings.length > 0) {
+      const ok = await confirmSync('云盘库比本地新，确认仍要 push？');
+      if (!ok) {
+        console.log('已取消。');
+        process.exit(0);
+      }
+    }
     mirrorAssetDirs(localData, remoteData);
     for (const kind of DB_KINDS) pushDbSnapshot(localData, remoteData, kind);
     pushPortableConfig(remoteData);
@@ -635,11 +744,11 @@ async function main() {
     pulls.push({ kind, remoteDb, localDb: kind.local(localData) });
   }
   console.log(`即将从云盘拉取并覆盖本地: ${remoteData} → ${localData}`);
-  for (const { kind, remoteDb, localDb } of pulls) {
-    console.log(`  ${kind.label}云盘侧: ${describeDbFile(remoteDb)}`);
-    console.log(`  ${kind.label}本地侧: ${describeDbFile(localDb)}`);
-  }
-  const ok = await confirmPull(localData);
+  const pullPrompt =
+    directionWarnings.length > 0
+      ? '本地库比云盘新，pull 将覆盖本地，是否继续？'
+      : `pull 将覆盖本地 ${localData}，是否继续？`;
+  const ok = await confirmSync(pullPrompt);
   if (!ok) {
     console.log('已取消。');
     process.exit(0);

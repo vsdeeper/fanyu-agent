@@ -61,24 +61,24 @@ export function entriesFromOutputs(
 export type RunBodyMode = 'modal' | 'confirm' | 'plain';
 
 /**
- * 大模型和结束节点只留状态，点标题看弹框。
+ * 大模型、声音朗读和结束节点只留状态，点标题看弹框。
  * 确认卡不进弹框。已经跑过的卡先锁住，重置后才能改并从这个节点继续。
  */
 export function runBodyMode(kind: WorkflowNodeKind | undefined): RunBodyMode {
   if (kind === 'confirm') return 'confirm';
-  if (kind === 'llm' || kind === 'end') return 'modal';
+  if (kind === 'llm' || kind === 'end' || kind === 'voiceRead') return 'modal';
   return 'plain';
 }
 
 /**
- * 运行卡片标题上的状态。只有大模型会请求模型接口，才需要标运行中、已完成或失败。
+ * 运行卡片标题上的状态。大模型和声音朗读会请求接口，才需要标运行中、已完成或失败。
  * 开始、确认、条件和结束不调接口，标题不带状态。
  */
 export function runStatusSuffix(
   kind: WorkflowNodeKind | undefined,
   status: 'running' | 'done' | 'failed' | undefined,
 ): string {
-  if (kind !== 'llm') return '';
+  if (kind !== 'llm' && kind !== 'voiceRead') return '';
   if (status === 'running') return ' · 运行中';
   if (status === 'done') return ' · 已完成';
   if (status === 'failed') return ' · 运行失败';

@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Button, Form, Input, Popconfirm } from 'antd';
+import { Fragment, useRef, useState } from 'react';
+import { Button, Form, Input, Popconfirm, Typography } from 'antd';
 import type { StartVariable, WorkflowNodeKind } from '@/app/api/workflow/_shared/types';
 import {
   displayedWordCount,
@@ -246,18 +246,31 @@ export default function RunPanel({
                 <pre className={styles.pre}>{entry.text}</pre>
               ) : null}
               {mode === 'plain' && entry.outputs && entry.status === 'done' && !entry.text ? (
-                <pre className={styles.pre}>
-                  {kinds[entry.nodeId] === 'start'
-                    ? variables
-                        .map(
-                          (variable) =>
-                            `${getStartVariableLabel(variable)}: ${entry.outputs?.[variable.key] ?? ''}`,
-                        )
-                        .join('\n')
-                    : Object.entries(entry.outputs)
-                        .map(([key, value]) => `${key}: ${value}`)
-                        .join('\n')}
-                </pre>
+                kinds[entry.nodeId] === 'start' ? (
+                  variables.map((variable) => (
+                    <div key={variable.key} className={styles.output}>
+                      <div className={styles.outputLabel}>{getStartVariableLabel(variable)}</div>
+                      {/* 换行用 br。pre-wrap 会让行数测量把四行撑高。 */}
+                      <Typography.Paragraph
+                        className={styles.paragraph}
+                        ellipsis={{ rows: 4, expandable: 'collapsible' }}
+                      >
+                        {(entry.outputs?.[variable.key] ?? '').split('\n').map((line, index) => (
+                          <Fragment key={index}>
+                            {index > 0 ? <br /> : null}
+                            {line}
+                          </Fragment>
+                        ))}
+                      </Typography.Paragraph>
+                    </div>
+                  ))
+                ) : (
+                  <pre className={styles.pre}>
+                    {Object.entries(entry.outputs)
+                      .map(([key, value]) => `${key}: ${value}`)
+                      .join('\n')}
+                  </pre>
+                )
               ) : null}
             </div>
           );

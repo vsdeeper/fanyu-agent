@@ -28,7 +28,7 @@ type LlmFieldsProps = {
   errorToken: number;
 };
 
-/** 大模型节点：供应商和模型写在节点上，密钥用右下角全局配置。 */
+/** 大模型节点：供应商和模型写在节点上，密钥用右上角的应用配置。 */
 export default function LlmFields({ data, upstream, onChange, errorToken }: LlmFieldsProps) {
   const [form] = Form.useForm<LlmFormValues>();
   const providerConfigs = useChatSettingsStore((state) => state.providerConfigs);
@@ -115,8 +115,7 @@ export default function LlmFields({ data, upstream, onChange, errorToken }: LlmF
           options={upstream}
           presets={SYSTEM_PROMPT_PRESETS}
           insertVariable={false}
-          minRows={3}
-          maxRows={8}
+          rows={3}
         />
       </Form.Item>
       <Form.Item
@@ -124,7 +123,7 @@ export default function LlmFields({ data, upstream, onChange, errorToken }: LlmF
         label="用户提示词"
         rules={[{ required: true, whitespace: true, message: EMPTY_USER_PROMPT_MESSAGE }]}
       >
-        <PromptEditor options={upstream} minRows={4} maxRows={10} />
+        <PromptEditor options={upstream} rows={4} />
       </Form.Item>
     </Form>
   );

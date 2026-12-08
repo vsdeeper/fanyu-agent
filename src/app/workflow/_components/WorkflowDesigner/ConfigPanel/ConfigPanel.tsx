@@ -7,6 +7,7 @@ import ConfirmFields from './ConfirmFields';
 import EndFields from './EndFields';
 import LlmFields from './LlmFields';
 import StartFields from './StartFields';
+import VoiceReadFields from './VoiceReadFields/VoiceReadFields';
 import styles from './ConfigPanel.module.css';
 
 type ConfigPanelProps = {
@@ -20,6 +21,17 @@ type ConfigPanelProps = {
   errorToken: number;
   /** 工作流已被 AI 工作室绑定，配置只可看。 */
   locked?: boolean;
+  /** 当前画布上声音朗读已经选中的音色，含还没保存的。 */
+  draftVoiceIds?: readonly string[];
+  /** 当前正在编辑的工作流。 */
+  workflowId: string;
+  /** 工作流保存成功后递增，用来重算音色被哪些工作流引用。 */
+  voiceUsageRevision?: number;
+  /**
+   * 朗读插入变量时展开的正文。key 是 `节点id.字段`。
+   * 只传给声音朗读。
+   */
+  variableTexts?: Record<string, string>;
   run: ReactNode;
 };
 
@@ -33,6 +45,10 @@ export default function ConfigPanel({
   onChange,
   errorToken,
   locked = false,
+  draftVoiceIds = [],
+  workflowId,
+  voiceUsageRevision = 0,
+  variableTexts,
   run,
 }: ConfigPanelProps) {
   return (
@@ -68,6 +84,18 @@ export default function ConfigPanel({
             <ConditionFields key={nodeId} data={data} upstream={upstream} onChange={onChange} />
           ) : data.kind === 'confirm' ? (
             <ConfirmFields key={nodeId} data={data} onChange={onChange} />
+          ) : data.kind === 'voiceRead' ? (
+            <VoiceReadFields
+              key={nodeId}
+              data={data}
+              upstream={upstream}
+              onChange={onChange}
+              errorToken={errorToken}
+              draftVoiceIds={draftVoiceIds}
+              workflowId={workflowId}
+              voiceUsageRevision={voiceUsageRevision}
+              variableTexts={variableTexts}
+            />
           ) : (
             <EndFields key={nodeId} data={data} upstream={upstream} onChange={onChange} />
           )}

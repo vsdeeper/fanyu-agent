@@ -9,6 +9,7 @@ import { DEFAULT_WORKFLOW_NAME, WORKFLOW_NOT_FOUND_MESSAGE } from '../_shared/co
 import { createDefaultGraph } from '../_shared/default-graph';
 import { parseWorkflowGraph } from '../_shared/parse-graph';
 import type { WorkflowDetail, WorkflowGraph, WorkflowListItem } from '../_shared/types';
+import { clearWorkflowRunsAndAudio } from './runs';
 
 type StoredWorkflowDetail = Omit<WorkflowDetail, 'bound'>;
 type StoredWorkflowListItem = Omit<WorkflowListItem, 'bound'>;
@@ -164,5 +165,6 @@ export function deleteWorkflow(id: string): void {
     .get();
   if (!current) throw new WorkflowNotFoundError();
   assertWorkflowMutable(id);
+  clearWorkflowRunsAndAudio(id);
   getDb().delete(workflows).where(eq(workflows.id, id)).run();
 }

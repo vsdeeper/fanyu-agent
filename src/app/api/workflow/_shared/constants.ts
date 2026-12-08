@@ -4,6 +4,16 @@ export const WORKFLOW_NODE_TYPE = 'workflow' as const;
 
 export const LLM_OUTPUT_FIELD = 'text';
 
+/** 声音朗读合成出的本地音频地址。 */
+export const VOICE_READ_AUDIO_FIELD = 'url';
+
+/** 声音朗读实际使用的音色 ID。 */
+export const VOICE_READ_VOICE_FIELD = 'voiceId';
+
+export const VOICE_READ_AUDIO_LABEL = '音频';
+
+export const VOICE_READ_VOICE_LABEL = '音色';
+
 /** 选项 JSON 只留给确认卡解析，不进正文，也不传给下游模型。 */
 export const WORKFLOW_CHOICES_SOURCE_FIELD = 'optionsJson';
 
@@ -26,6 +36,12 @@ export const VARIABLE_KEY_INVALID_MESSAGE = '字母或下划线开头';
 
 export const VARIABLE_NAME_REQUIRED_MESSAGE = '请填写变量名';
 
+/** 新建开始变量的展示名。key 仍是技术标识，节点摘要和提示词占位用这个名字。 */
+export const DEFAULT_START_VARIABLE_NAME = '提示词';
+
+/** 结束节点新建一组输出时的输出名。 */
+export const DEFAULT_END_OUTPUT_NAME = '成果';
+
 export const DUPLICATE_VARIABLE_KEY_MESSAGE = '变量 Key 不能重复';
 
 export const CONDITION_OPERATORS: readonly ConditionOperator[] = [
@@ -45,10 +61,12 @@ export const GRAPH_NAME_TOO_LONG_MESSAGE = '名称不能超过 40 个字';
 export const END_NOT_REACHED_MESSAGE = '流程没有到达结束节点';
 export const RUN_STUCK_MESSAGE = '流程无法继续执行';
 export const EMPTY_USER_PROMPT_MESSAGE = '请填写用户提示词';
+export const EMPTY_SPEECH_TEXT_MESSAGE = '请填写朗读文字';
+export const EMPTY_VOICE_MESSAGE = '请选择音色';
 export const EMPTY_MODEL_MESSAGE = '请填写模型';
 export const EMPTY_OUTPUT_NAME_MESSAGE = '请填写输出名';
 export const DUPLICATE_OUTPUT_NAME_MESSAGE = '输出名不能重复';
-export const MISSING_CREDENTIAL_MESSAGE = '请先在右下角配置该供应商的密钥';
+export const MISSING_CREDENTIAL_MESSAGE = '请先在右上角的应用配置里填写该供应商的密钥';
 export const MODEL_FAILED_MESSAGE = '模型调用失败，请稍后重试';
 export const SERVICE_UNAVAILABLE_MESSAGE = '服务暂时不可用，请稍后重试';
 export const WORKFLOW_NOT_FOUND_MESSAGE = '工作流不存在';

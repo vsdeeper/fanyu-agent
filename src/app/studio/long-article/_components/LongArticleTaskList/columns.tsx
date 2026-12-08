@@ -1,5 +1,6 @@
-import { Popconfirm, Space, Tag, Typography, type TableColumnsType } from 'antd';
+import { Button, Popconfirm, Space, Tag, type TableColumnsType } from 'antd';
 import type { LongArticleTaskListItem } from '@/app/api/studio/long-article/_shared/task-types';
+import styles from './columns.module.css';
 import { DELETE_CONFIRM_DESCRIPTION, DELETE_CONFIRM_TITLE, STEP_LABELS } from './constants';
 import { formatTaskDateTime } from './utils';
 
@@ -52,9 +53,13 @@ export function createTaskColumns({
       key: 'actions',
       width: 190,
       render: (_, task) => (
-        <Space size="middle">
-          <Typography.Link onClick={() => onEdit(task)}>编辑</Typography.Link>
-          <Typography.Link onClick={() => onMaterial(task)}>物料编辑</Typography.Link>
+        <div className={styles.actions}>
+          <Button type="link" size="small" onClick={() => onEdit(task)}>
+            编辑
+          </Button>
+          <Button type="link" size="small" onClick={() => onMaterial(task)}>
+            物料编辑
+          </Button>
           <Popconfirm
             title={DELETE_CONFIRM_TITLE}
             description={DELETE_CONFIRM_DESCRIPTION}
@@ -63,9 +68,11 @@ export function createTaskColumns({
             okButtonProps={{ danger: true }}
             onConfirm={() => onDelete(task)}
           >
-            <Typography.Link type="danger">删除</Typography.Link>
+            <Button type="link" size="small" danger>
+              删除
+            </Button>
           </Popconfirm>
-        </Space>
+        </div>
       ),
     },
   ];

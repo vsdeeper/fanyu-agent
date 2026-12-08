@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_MODEL_MESSAGE, EMPTY_USER_PROMPT_MESSAGE } from './constants';
+import { BAILIAN_SPEECH_MODEL_ID } from '@/app/api/voices/_shared/constants';
+import {
+  EMPTY_MODEL_MESSAGE,
+  EMPTY_SPEECH_TEXT_MESSAGE,
+  EMPTY_USER_PROMPT_MESSAGE,
+  EMPTY_VOICE_MESSAGE,
+} from './constants';
 import { findRunConfigIssue } from './run-config';
-import type { WorkflowNodeData } from './types';
+import type { VoiceReadNodeData, WorkflowNodeData } from './types';
 
 function node(id: string, data: WorkflowNodeData) {
   return { id, data };
@@ -75,5 +81,38 @@ describe('findRunConfigIssue', () => {
         edges,
       ),
     ).toEqual({ nodeId: 'other', message: EMPTY_MODEL_MESSAGE });
+  });
+
+  it('声音朗读没选音色或没写文本时拦截', () => {
+    const voice: VoiceReadNodeData = {
+      kind: 'voiceRead' as const,
+      title: '声音朗读',
+      provider: 'bailian' as const,
+      modelId: BAILIAN_SPEECH_MODEL_ID,
+      voiceId: '',
+      userPrompt: '',
+      rate: 1,
+      volume: 50,
+      pitch: 0,
+      style: 'default',
+      bassBoost: false,
+      format: 'wav',
+      sampleRate: 24000,
+    };
+    const edges = [{ source: 'start', target: 'read' }];
+    expect(findRunConfigIssue([start, node('read', voice)], edges)).toEqual({
+      nodeId: 'read',
+      message: EMPTY_VOICE_MESSAGE,
+    });
+    expect(findRunConfigIssue([start, node('read', { ...voice, voiceId: 'v1' })], edges)).toEqual({
+      nodeId: 'read',
+      message: EMPTY_SPEECH_TEXT_MESSAGE,
+    });
+    expect(
+      findRunConfigIssue(
+        [start, node('read', { ...voice, voiceId: 'v1', userPrompt: '{{start.input}}' })],
+        edges,
+      ),
+    ).toBeNull();
   });
 });

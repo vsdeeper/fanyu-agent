@@ -1,10 +1,21 @@
+import type {
+  SpeechAudioFormat,
+  SpeechProviderId,
+  SpeechSampleRate,
+  SpeechStyleId,
+} from '@/app/api/voices/_shared/types';
 import type { ChatProviderId } from '@/lib/model/types';
 import {
   ELSE_HANDLE,
   EMPTY_MODEL_MESSAGE,
+  EMPTY_SPEECH_TEXT_MESSAGE,
   EMPTY_USER_PROMPT_MESSAGE,
+  EMPTY_VOICE_MESSAGE,
   END_NOT_REACHED_MESSAGE,
   LLM_OUTPUT_FIELD,
+  SERVICE_UNAVAILABLE_MESSAGE,
+  VOICE_READ_AUDIO_FIELD,
+  VOICE_READ_VOICE_FIELD,
   WORKFLOW_CHOICES_SOURCE_FIELD,
   WORKFLOW_SOURCES_FIELD,
   RUN_STUCK_MESSAGE,
@@ -54,6 +65,23 @@ export type RunLlm = (args: {
   webSearch: boolean;
 }) => Promise<{ text: string; sources: WorkflowSource[]; choices?: WorkflowChoice[] }>;
 
+/** 声音朗读只合成。复刻在配置时完成，这里不新建音色。 */
+export type RunSpeech = (args: {
+  nodeId: string;
+  provider: SpeechProviderId;
+  modelId: string;
+  voiceId: string;
+  text: string;
+  rate: number;
+  volume: number;
+  /** 半音。发出请求前再换成接口的 pitch。 */
+  pitch: number;
+  style: SpeechStyleId;
+  bassBoost: boolean;
+  format: SpeechAudioFormat;
+  sampleRate: SpeechSampleRate;
+}) => Promise<{ url: string; voiceId: string }>;
+
 type NodeStatus = 'pending' | 'done' | 'skipped';
 
 function readField(outputs: NodeOutputMap, nodeId: string, field: string): string {
@@ -101,14 +129,25 @@ export async function executeWorkflow(options: {
   graph: WorkflowGraph;
   inputs: Record<string, string>;
   runLlm: RunLlm;
+  /** 图里有声音朗读时必填。没有该节点的运行可以不传。 */
+  runSpeech?: RunSpeech;
   priorOutputs?: NodeOutputMap;
   decisions?: Record<string, { text: string }>;
   signal?: AbortSignal;
   onNodeStart?: (nodeId: string) => void;
   onNodeEnd?: (nodeId: string, outputs: Record<string, string>) => void;
 }): Promise<ExecuteWorkflowResult> {
-  const { graph, inputs, runLlm, priorOutputs, decisions, signal, onNodeStart, onNodeEnd } =
-    options;
+  const {
+    graph,
+    inputs,
+    runLlm,
+    runSpeech,
+    priorOutputs,
+    decisions,
+    signal,
+    onNodeStart,
+    onNodeEnd,
+  } = options;
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   const start = graph.nodes.find((node) => node.data.kind === 'start');
   const end = graph.nodes.find((node) => node.data.kind === 'end');
@@ -239,6 +278,37 @@ export async function executeWorkflow(options: {
       const handle = matchConditionHandle(node.data, nodeOutputs);
       chosenHandle.set(node.id, handle);
       finish(node, { branch: handle });
+      return null;
+    }
+
+    if (node.data.kind === 'voiceRead') {
+      const voiceId = node.data.voiceId.trim();
+      if (!voiceId) throw new WorkflowExecutionError(EMPTY_VOICE_MESSAGE);
+      const text = interpolateTemplate(
+        expandPromptPresets(node.data.userPrompt),
+        nodeOutputs,
+        graph.nodes,
+      ).trim();
+      if (!text) throw new WorkflowExecutionError(EMPTY_SPEECH_TEXT_MESSAGE);
+      if (!runSpeech) throw new WorkflowExecutionError(SERVICE_UNAVAILABLE_MESSAGE);
+      const spoken = await runSpeech({
+        nodeId: node.id,
+        provider: node.data.provider,
+        modelId: node.data.modelId,
+        voiceId,
+        text,
+        rate: node.data.rate,
+        volume: node.data.volume,
+        pitch: node.data.pitch,
+        style: node.data.style,
+        bassBoost: node.data.bassBoost,
+        format: node.data.format,
+        sampleRate: node.data.sampleRate,
+      });
+      finish(node, {
+        [VOICE_READ_AUDIO_FIELD]: spoken.url,
+        [VOICE_READ_VOICE_FIELD]: spoken.voiceId,
+      });
       return null;
     }
 

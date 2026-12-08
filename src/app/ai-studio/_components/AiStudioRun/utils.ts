@@ -1,4 +1,10 @@
-import { ELSE_HANDLE, LLM_OUTPUT_FIELD } from '@/app/api/workflow/_shared/constants';
+import { isWorkflowAudioUrl } from '@/app/api/workflow/_shared/audio-url';
+import {
+  ELSE_HANDLE,
+  LLM_OUTPUT_FIELD,
+  VOICE_READ_AUDIO_FIELD,
+  VOICE_READ_AUDIO_LABEL,
+} from '@/app/api/workflow/_shared/constants';
 import { getStartVariableLabel } from '@/app/api/workflow/_shared/variable-label';
 import {
   parseWorkflowChoices,
@@ -17,6 +23,8 @@ export type RunStepModel = {
   text: string;
   /** 大模型、结束节点的正文用 Markdown 渲染。 */
   markdown: boolean;
+  /** 声音朗读或结束节点里的本地音频。 */
+  audios: { name: string; url: string }[];
   /** 正文还在增长，交给 XMarkdown 按流式排版。 */
   streaming: boolean;
   /** 开启字数且有可展示正文时的字数。 */
@@ -92,12 +100,34 @@ function stepText(detail: AiStudioTaskDetail, node: WorkflowNode, active: boolea
     return stripWorkflowChoices(raw);
   }
   if (node.data.kind === 'condition') return conditionText(node, outputs?.branch ?? '');
+  if (node.data.kind === 'voiceRead') return '';
   if (node.data.kind === 'end') {
     return node.data.outputs
+      .filter((item) => !isWorkflowAudioUrl(outputs?.[item.name] ?? ''))
       .map((item) => `${item.name}\n${outputs?.[item.name] ?? ''}`)
       .join('\n\n');
   }
   return '';
+}
+
+/** 这一步可以播放的本地音频。供应商临时地址不会出现在这里。 */
+function stepAudios(
+  detail: AiStudioTaskDetail,
+  node: WorkflowNode,
+): { name: string; url: string }[] {
+  const outputs = detail.nodeOutputs[node.id];
+  if (!outputs) return [];
+  if (node.data.kind === 'voiceRead') {
+    const url = outputs[VOICE_READ_AUDIO_FIELD] ?? '';
+    return isWorkflowAudioUrl(url) ? [{ name: VOICE_READ_AUDIO_LABEL, url }] : [];
+  }
+  if (node.data.kind === 'end') {
+    return node.data.outputs.flatMap((item) => {
+      const url = outputs[item.name] ?? '';
+      return isWorkflowAudioUrl(url) ? [{ name: item.name, url }] : [];
+    });
+  }
+  return [];
 }
 
 /** 大模型节点是否开启字数。旧图缺字段时按默认开启。 */
@@ -193,6 +223,7 @@ export function buildRunSteps(detail: AiStudioTaskDetail): RunStepModel[] {
         status,
         text,
         markdown: node.data.kind === 'llm' || node.data.kind === 'end',
+        audios: reached ? stepAudios(detail, node) : [],
         streaming: active && node.data.kind === 'llm' && Boolean(detail.activeText),
         wordCount: reached ? stepWordCount(detail, node, text) : null,
         confirm: reached ? confirmOf(detail, node) : null,

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createConditionNode, createConfirmNode, createLlmNode } from './create-node';
+import { BAILIAN_SPEECH_MODEL_ID } from '@/app/api/voices/_shared/constants';
+import {
+  createConditionNode,
+  createConfirmNode,
+  createLlmNode,
+  createVoiceReadNode,
+} from './create-node';
 
 describe('createLlmNode', () => {
   it('默认使用 deepseek，模型留空，并打开定位和联网', () => {
@@ -40,6 +46,32 @@ describe('createConfirmNode', () => {
       type: 'workflow',
       position: { x: 3, y: 4 },
       data: { kind: 'confirm', title: '确认', mode: 'choice' },
+    });
+  });
+});
+
+describe('createVoiceReadNode', () => {
+  it('默认百炼和固定模型，音色留空', () => {
+    const node = createVoiceReadNode({ x: 5, y: 6 });
+    expect(node.id).toMatch(/^voice_[0-9a-f]{8}$/);
+    expect(node).toMatchObject({
+      type: 'workflow',
+      position: { x: 5, y: 6 },
+      data: {
+        kind: 'voiceRead',
+        title: '声音朗读',
+        provider: 'bailian',
+        modelId: BAILIAN_SPEECH_MODEL_ID,
+        voiceId: '',
+        userPrompt: '',
+        rate: 1,
+        volume: 50,
+        pitch: 0,
+        style: 'default',
+        bassBoost: true,
+        format: 'wav',
+        sampleRate: 44100,
+      },
     });
   });
 });

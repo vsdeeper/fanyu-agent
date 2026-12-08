@@ -2,10 +2,10 @@
 
 import { useRef, useState } from 'react';
 import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
-import { App, Button, Card, Empty, Form, Input, Layout, Modal, Table, Typography } from 'antd';
+import { Button, Card, Empty, Form, Input, Layout, Modal, Table, Typography } from 'antd';
 import HeaderActions from '@/components/AppLayout/HeaderActions';
 import { createTaskColumns } from './columns';
-import { BACK_LABEL, CREATE_LABEL, DELETE_TITLE, NAME_LABEL, NAME_PLACEHOLDER } from './constants';
+import { BACK_LABEL, CREATE_LABEL, NAME_LABEL, NAME_PLACEHOLDER } from './constants';
 import { useAiStudioTaskList } from './hooks/useAiStudioTaskList';
 import styles from './AiStudioTaskList.module.css';
 
@@ -13,7 +13,6 @@ type NameForm = { name: string };
 
 /** 某个 AI 工作室的任务列表。点一行进入使用页。 */
 export default function AiStudioTaskList({ studioId }: { studioId: string }) {
-  const { modal } = App.useApp();
   const list = useAiStudioTaskList(studioId);
   const [form] = Form.useForm<NameForm>();
   const [creating, setCreating] = useState(false);
@@ -47,17 +46,7 @@ export default function AiStudioTaskList({ studioId }: { studioId: string }) {
   const columns = createTaskColumns({
     onOpen: (item) => list.open(item.id),
     onDelete: (item) => {
-      modal.confirm({
-        title: DELETE_TITLE,
-        content:
-          item.status === 'running'
-            ? `「${item.name}」正在运行，删除会停止它。确定删除？`
-            : `确定删除「${item.name}」？`,
-        okText: '删除',
-        cancelText: '取消',
-        okButtonProps: { danger: true },
-        onOk: () => list.remove(item.id),
-      });
+      void list.remove(item.id);
     },
   });
 

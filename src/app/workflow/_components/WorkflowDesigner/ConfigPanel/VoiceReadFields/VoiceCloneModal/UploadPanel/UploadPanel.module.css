@@ -1,0 +1,53 @@
+.drop,
+.dropActive {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+  padding: 32px 24px;
+  border: 1px dashed var(--fanyu-color-border, #d9d9d9);
+  border-radius: 12px;
+  background: var(--fanyu-color-fill-quaternary, rgba(0, 0, 0, 0.02));
+  text-align: center;
+  cursor: pointer;
+}
+
+.dropActive {
+  border-color: var(--fanyu-color-primary, #1677ff);
+  background: var(--fanyu-color-primary-bg, rgba(22, 119, 255, 0.08));
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--fanyu-color-primary-bg, rgba(22, 119, 255, 0.12));
+  color: var(--fanyu-color-primary, #1677ff);
+  font-size: 24px;
+}
+
+.title {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.size {
+  color: var(--fanyu-color-text-secondary, #8c8c8c);
+}
+
+.type {
+  max-width: 420px;
+  margin: 8px 0 0;
+  color: var(--fanyu-color-text-tertiary, #bfbfbf);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.file {
+  display: none;
+}

@@ -129,7 +129,7 @@ export default function ProviderSettings({ children }: ProviderSettingsProps) {
         open={open}
         destroyOnHidden
         width={900}
-        styles={{ body: { maxHeight: 'calc(100vh - 200px)', overflowY: 'auto' } }}
+        classNames={{ body: styles.body }}
         confirmLoading={saving}
         okButtonProps={{ disabled: loading }}
         onCancel={() => setOpen(false)}
@@ -156,167 +156,169 @@ export default function ProviderSettings({ children }: ProviderSettingsProps) {
           }
         }}
       >
-        <Spin spinning={loading}>
-          <Form form={form} layout="vertical" preserve={false}>
-            <div className={styles.sectionTitle}>{SECTION_PROVIDERS}</div>
-            <Form.List name="providerConfigs">
-              {(fields, { add, remove }) => {
-                const selectedProviders = new Set(
-                  (watched as { provider?: ProviderKind }[])
-                    .map((row) => row?.provider)
-                    .filter((value): value is ProviderKind => Boolean(value)),
-                );
-                const unusedProviders = PROVIDER_KINDS.filter(
-                  (kind) => !selectedProviders.has(kind),
-                );
+        <div className={styles.inset}>
+          <Spin spinning={loading}>
+            <Form form={form} layout="vertical" preserve={false}>
+              <div className={styles.sectionTitle}>{SECTION_PROVIDERS}</div>
+              <Form.List name="providerConfigs">
+                {(fields, { add, remove }) => {
+                  const selectedProviders = new Set(
+                    (watched as { provider?: ProviderKind }[])
+                      .map((row) => row?.provider)
+                      .filter((value): value is ProviderKind => Boolean(value)),
+                  );
+                  const unusedProviders = PROVIDER_KINDS.filter(
+                    (kind) => !selectedProviders.has(kind),
+                  );
 
-                return (
-                  <>
-                    {fields.map(({ key, name, ...restField }, index) => {
-                      const currentProvider = (watched as { provider?: ProviderKind }[])[name]
-                        ?.provider;
-                      const rowOptions = PROVIDER_OPTIONS.map((option) => ({
-                        ...option,
-                        disabled:
-                          option.value !== currentProvider && selectedProviders.has(option.value),
-                      }));
+                  return (
+                    <>
+                      {fields.map(({ key, name, ...restField }, index) => {
+                        const currentProvider = (watched as { provider?: ProviderKind }[])[name]
+                          ?.provider;
+                        const rowOptions = PROVIDER_OPTIONS.map((option) => ({
+                          ...option,
+                          disabled:
+                            option.value !== currentProvider && selectedProviders.has(option.value),
+                        }));
 
-                      return (
-                        <div key={key}>
-                          {index > 0 ? <Divider className={styles.providerDivider} /> : null}
-                          <div className={styles.providerRow}>
-                            <div className={styles.providerFields}>
-                              <Row gutter={[12, 0]} wrap>
-                                <Col xs={24} sm={8} md={6} flex="1 1 160px">
-                                  <Form.Item
-                                    {...restField}
-                                    name={[name, 'provider']}
-                                    label={PROVIDER_FIELD}
-                                    rules={[{ required: true, message: '请选择供应商' }]}
-                                  >
-                                    <Select
-                                      options={rowOptions}
-                                      optionLabelProp="label"
-                                      labelRender={(option) =>
-                                        PROVIDER_LABELS[option.value as ProviderKind] ??
-                                        String(option.value)
-                                      }
-                                    />
-                                  </Form.Item>
-                                </Col>
-                                <Col xs={24} sm={16} md={8} flex="1 1 200px">
-                                  <Form.Item
-                                    {...restField}
-                                    name={[name, 'apiKey']}
-                                    label={API_KEY_FIELD}
-                                    rules={[{ required: true, message: '请填写 API Key' }]}
-                                  >
-                                    <Input.Password autoComplete="off" />
-                                  </Form.Item>
-                                </Col>
-                                <Col xs={24} sm={24} md={10} flex="2 1 240px">
-                                  <Form.Item
-                                    {...restField}
-                                    name={[name, 'baseUrl']}
-                                    label={BASE_URL_FIELD}
-                                    tooltip={
-                                      currentProvider === 'bailian'
-                                        ? BAILIAN_BASE_URL_HINT
-                                        : undefined
-                                    }
-                                    rules={[{ required: true, message: '请填写 Base URL' }]}
-                                  >
-                                    <Input
-                                      placeholder={
+                        return (
+                          <div key={key}>
+                            {index > 0 ? <Divider className={styles.providerDivider} /> : null}
+                            <div className={styles.providerRow}>
+                              <div className={styles.providerFields}>
+                                <Row gutter={[12, 0]} wrap>
+                                  <Col xs={24} sm={8} md={6} flex="1 1 160px">
+                                    <Form.Item
+                                      {...restField}
+                                      name={[name, 'provider']}
+                                      label={PROVIDER_FIELD}
+                                      rules={[{ required: true, message: '请选择供应商' }]}
+                                    >
+                                      <Select
+                                        options={rowOptions}
+                                        optionLabelProp="label"
+                                        labelRender={(option) =>
+                                          PROVIDER_LABELS[option.value as ProviderKind] ??
+                                          String(option.value)
+                                        }
+                                      />
+                                    </Form.Item>
+                                  </Col>
+                                  <Col xs={24} sm={16} md={8} flex="1 1 200px">
+                                    <Form.Item
+                                      {...restField}
+                                      name={[name, 'apiKey']}
+                                      label={API_KEY_FIELD}
+                                      rules={[{ required: true, message: '请填写 API Key' }]}
+                                    >
+                                      <Input.Password autoComplete="off" />
+                                    </Form.Item>
+                                  </Col>
+                                  <Col xs={24} sm={24} md={10} flex="2 1 240px">
+                                    <Form.Item
+                                      {...restField}
+                                      name={[name, 'baseUrl']}
+                                      label={BASE_URL_FIELD}
+                                      tooltip={
                                         currentProvider === 'bailian'
-                                          ? BAILIAN_BASE_URL_PLACEHOLDER
-                                          : currentProvider === 'apiyi'
-                                            ? 'https://api.apiyi.com/v1'
-                                            : undefined
+                                          ? BAILIAN_BASE_URL_HINT
+                                          : undefined
                                       }
-                                    />
-                                  </Form.Item>
-                                </Col>
-                              </Row>
-                            </div>
-                            <div className={styles.deleteCol}>
-                              <Popconfirm
-                                title={DELETE_PROVIDER_CONFIRM}
-                                okText={DELETE_PROVIDER_OK}
-                                cancelText={DELETE_PROVIDER_CANCEL}
-                                okButtonProps={{ danger: true }}
-                                onConfirm={() => remove(name)}
-                              >
-                                <Button
-                                  type="text"
-                                  danger
-                                  shape="circle"
-                                  icon={<DeleteOutlined />}
-                                  aria-label="删除供应商"
-                                />
-                              </Popconfirm>
+                                      rules={[{ required: true, message: '请填写 Base URL' }]}
+                                    >
+                                      <Input
+                                        placeholder={
+                                          currentProvider === 'bailian'
+                                            ? BAILIAN_BASE_URL_PLACEHOLDER
+                                            : currentProvider === 'apiyi'
+                                              ? 'https://api.apiyi.com/v1'
+                                              : undefined
+                                        }
+                                      />
+                                    </Form.Item>
+                                  </Col>
+                                </Row>
+                              </div>
+                              <div className={styles.deleteCol}>
+                                <Popconfirm
+                                  title={DELETE_PROVIDER_CONFIRM}
+                                  okText={DELETE_PROVIDER_OK}
+                                  cancelText={DELETE_PROVIDER_CANCEL}
+                                  okButtonProps={{ danger: true }}
+                                  onConfirm={() => remove(name)}
+                                >
+                                  <Button
+                                    type="text"
+                                    danger
+                                    shape="circle"
+                                    icon={<DeleteOutlined />}
+                                    aria-label="删除供应商"
+                                  />
+                                </Popconfirm>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                    <Button
-                      type="dashed"
-                      disabled={unusedProviders.length === 0}
-                      onClick={() =>
-                        add({
-                          provider: unusedProviders[0] ?? 'deepseek',
-                          apiKey: '',
-                          baseUrl: '',
-                        })
-                      }
-                      block
-                      icon={<PlusOutlined />}
-                    >
-                      {ADD_PROVIDER}
-                    </Button>
-                  </>
-                );
-              }}
-            </Form.List>
-            <div className={styles.localSection}>
-              <div className={styles.sectionTitle}>{SECTION_AMAP}</div>
-              <Typography.Text type="secondary" className={styles.sectionHint}>
-                {SECTION_AMAP_HINT}
-              </Typography.Text>
-              <Form.Item
-                name="amapWebKey"
-                label={AMAP_WEB_KEY_FIELD}
-                tooltip={AMAP_WEB_KEY_EXTRA}
-                rules={[{ required: true, whitespace: true, message: '请填写高德 Key' }]}
-              >
-                <Input.Password autoComplete="off" />
-              </Form.Item>
-            </div>
-            <div className={styles.localSection}>
-              <div className={styles.sectionTitle}>{SECTION_LOCAL}</div>
-              <Typography.Text type="secondary" className={styles.sectionHint}>
-                {SECTION_LOCAL_HINT}
-              </Typography.Text>
-              <Form.Item
-                name="dataDir"
-                label={DATA_DIR_FIELD}
-                tooltip={DATA_DIR_EXTRA}
-                rules={[{ required: true, whitespace: true, message: '请填写数据目录' }]}
-              >
-                <Input placeholder="./data" />
-              </Form.Item>
-              <Form.Item
-                name="remoteDataDir"
-                label={REMOTE_DATA_DIR_FIELD}
-                tooltip={REMOTE_DATA_DIR_EXTRA}
-                rules={[{ required: true, whitespace: true, message: '请填写云盘备份目录' }]}
-              >
-                <Input />
-              </Form.Item>
-            </div>
-          </Form>
-        </Spin>
+                        );
+                      })}
+                      <Button
+                        type="dashed"
+                        disabled={unusedProviders.length === 0}
+                        onClick={() =>
+                          add({
+                            provider: unusedProviders[0] ?? 'deepseek',
+                            apiKey: '',
+                            baseUrl: '',
+                          })
+                        }
+                        block
+                        icon={<PlusOutlined />}
+                      >
+                        {ADD_PROVIDER}
+                      </Button>
+                    </>
+                  );
+                }}
+              </Form.List>
+              <div className={styles.localSection}>
+                <div className={styles.sectionTitle}>{SECTION_AMAP}</div>
+                <Typography.Text type="secondary" className={styles.sectionHint}>
+                  {SECTION_AMAP_HINT}
+                </Typography.Text>
+                <Form.Item
+                  name="amapWebKey"
+                  label={AMAP_WEB_KEY_FIELD}
+                  tooltip={AMAP_WEB_KEY_EXTRA}
+                  rules={[{ required: true, whitespace: true, message: '请填写高德 Key' }]}
+                >
+                  <Input.Password autoComplete="off" />
+                </Form.Item>
+              </div>
+              <div className={styles.localSection}>
+                <div className={styles.sectionTitle}>{SECTION_LOCAL}</div>
+                <Typography.Text type="secondary" className={styles.sectionHint}>
+                  {SECTION_LOCAL_HINT}
+                </Typography.Text>
+                <Form.Item
+                  name="dataDir"
+                  label={DATA_DIR_FIELD}
+                  tooltip={DATA_DIR_EXTRA}
+                  rules={[{ required: true, whitespace: true, message: '请填写数据目录' }]}
+                >
+                  <Input placeholder="./data" />
+                </Form.Item>
+                <Form.Item
+                  name="remoteDataDir"
+                  label={REMOTE_DATA_DIR_FIELD}
+                  tooltip={REMOTE_DATA_DIR_EXTRA}
+                  rules={[{ required: true, whitespace: true, message: '请填写云盘备份目录' }]}
+                >
+                  <Input />
+                </Form.Item>
+              </div>
+            </Form>
+          </Spin>
+        </div>
       </Modal>
     </AppSettingsContextProvider>
   );

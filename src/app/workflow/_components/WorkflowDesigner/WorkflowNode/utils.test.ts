@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { branchHandleStyle, endOutputNames } from './utils';
+import { BAILIAN_SPEECH_MODEL_ID } from '@/app/api/voices/_shared/constants';
+import { branchHandleStyle, endOutputNames, voiceReadModelName } from './utils';
 
 describe('endOutputNames', () => {
   it('多个输出名用英文逗号连接', () => {
@@ -8,6 +9,20 @@ describe('endOutputNames', () => {
 
   it('没有输出时为空', () => {
     expect(endOutputNames([])).toBe('');
+  });
+});
+
+describe('voiceReadModelName', () => {
+  it('展示清单里的模型名称', () => {
+    expect(voiceReadModelName('bailian', BAILIAN_SPEECH_MODEL_ID)).toBe('Qwen-Audio 3.0 TTS Plus');
+  });
+
+  it('清单外回落到模型 ID', () => {
+    expect(voiceReadModelName('bailian', 'custom-model')).toBe('custom-model');
+  });
+
+  it('空白时显示未填写模型', () => {
+    expect(voiceReadModelName('bailian', '  ')).toBe('未填写模型');
   });
 });
 

@@ -57,6 +57,20 @@ export default function RunSteps({ detail, busy, onResume }: RunStepsProps) {
             running={running || busy}
             onResume={onResume}
           />
+        ) : step.audios.length > 0 ? (
+          <div>
+            {step.audios.map((audio) => (
+              <div key={audio.url}>
+                {audio.name ? <div className={styles.output}>{audio.name}</div> : null}
+                <audio controls preload="none" src={audio.url} />
+              </div>
+            ))}
+            {step.markdown && step.text ? (
+              <StepMarkdown content={step.text} streaming={step.streaming} />
+            ) : step.text ? (
+              <p className={styles.output}>{step.text}</p>
+            ) : null}
+          </div>
         ) : step.markdown && step.text ? (
           <StepMarkdown content={step.text} streaming={step.streaming} />
         ) : step.text || step.status === 'process' ? (

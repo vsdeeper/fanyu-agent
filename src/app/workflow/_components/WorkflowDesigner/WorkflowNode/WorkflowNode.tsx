@@ -15,7 +15,7 @@ import { armNodeDelete, subscribeNodeDeleteConfirm } from '../node-delete';
 import { useRunCanvas } from '../run-canvas-context';
 import type { FlowNode } from '../utils';
 import styles from './WorkflowNode.module.css';
-import { branchHandleStyle, endOutputNames } from './utils';
+import { branchHandleStyle, endOutputNames, voiceReadModelName } from './utils';
 
 const PHASE_CLASS = {
   running: styles.running,
@@ -29,6 +29,7 @@ const KIND_LABEL = {
   llm: '大模型',
   condition: '条件',
   confirm: '确认',
+  voiceRead: '声音朗读',
   end: '结束',
 } as const;
 
@@ -39,7 +40,11 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
   const direction = useWorkflowDirection();
   const phase = useRunCanvas().phases[id];
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const removable = data.kind === 'llm' || data.kind === 'condition' || data.kind === 'confirm';
+  const removable =
+    data.kind === 'llm' ||
+    data.kind === 'condition' ||
+    data.kind === 'confirm' ||
+    data.kind === 'voiceRead';
   const targetPosition = direction === 'vertical' ? Position.Top : Position.Left;
   const sourcePosition = direction === 'vertical' ? Position.Bottom : Position.Right;
   const branchCount = data.kind === 'condition' ? data.cases.length + 1 : 0;
@@ -84,6 +89,9 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
       {data.kind === 'llm' ? (
         <div className={styles.meta}>{data.modelId.trim() || '未填写模型'}</div>
       ) : null}
+      {data.kind === 'voiceRead' ? (
+        <div className={styles.meta}>{voiceReadModelName(data.provider, data.modelId)}</div>
+      ) : null}
       {data.kind === 'confirm' ? (
         <div className={styles.meta}>{data.mode === 'choice' ? '选择' : '全文'}</div>
       ) : null}
@@ -125,7 +133,10 @@ export default function WorkflowNode({ id, data, selected }: NodeProps<FlowNode>
           </div>
         </div>
       ) : null}
-      {data.kind === 'start' || data.kind === 'llm' || data.kind === 'confirm' ? (
+      {data.kind === 'start' ||
+      data.kind === 'llm' ||
+      data.kind === 'confirm' ||
+      data.kind === 'voiceRead' ? (
         <Handle type="source" position={sourcePosition} />
       ) : null}
     </div>

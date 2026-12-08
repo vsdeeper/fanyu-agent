@@ -10,6 +10,7 @@ import {
 } from '@/app/api/workflow/_shared/execute';
 import type { NodeOutputMap, WorkflowGraph } from '@/app/api/workflow/_shared/types';
 import { runWorkflowLlm } from '@/app/api/workflow/_server/run-llm';
+import { createWorkflowSpeechRunner } from '@/app/api/workflow/_server/run-speech';
 import {
   abortTaskRun,
   beginTaskRunNode,
@@ -79,6 +80,7 @@ export async function runAiStudioTask(input: {
           signal: controller.signal,
           onDelta: (delta) => noteTaskRunText(taskId, llm.nodeId, delta),
         }),
+      runSpeech: createWorkflowSpeechRunner(input.providerConfigs),
     });
 
     if (controller.signal.aborted) {

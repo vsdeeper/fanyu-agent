@@ -1,5 +1,23 @@
 import { z } from 'zod';
 import {
+  DEFAULT_SPEECH_AUDIO_FORMAT,
+  DEFAULT_SPEECH_BASS_BOOST,
+  DEFAULT_SPEECH_PITCH,
+  DEFAULT_SPEECH_SAMPLE_RATE,
+  DEFAULT_SPEECH_STYLE,
+  SPEECH_AUDIO_FORMATS,
+  SPEECH_MODELS,
+  SPEECH_PITCH_MAX,
+  SPEECH_PITCH_MIN,
+  SPEECH_RATE_MAX,
+  SPEECH_RATE_MIN,
+  SPEECH_STYLE_IDS,
+  SPEECH_VOLUME_MAX,
+  SPEECH_VOLUME_MIN,
+} from '@/app/api/voices/_shared/constants';
+import { isSpeechSampleRate } from '@/app/api/voices/_shared/speech-settings';
+import { SPEECH_PROVIDER_IDS } from '@/app/api/voices/_shared/types';
+import {
   ELSE_HANDLE,
   DUPLICATE_VARIABLE_KEY_MESSAGE,
   GRAPH_CYCLE_MESSAGE,
@@ -90,6 +108,33 @@ const endSchema = z.object({
   outputs: z.array(endOutputSchema).max(20),
 });
 
+const voiceReadSchema = z
+  .object({
+    kind: z.literal('voiceRead'),
+    title: z.string().trim().min(1).max(40),
+    provider: z.enum(SPEECH_PROVIDER_IDS),
+    modelId: z.string().trim().min(1).max(200),
+    voiceId: z.string().trim().max(200),
+    userPrompt: z.string().max(20_000),
+    rate: z.number().min(SPEECH_RATE_MIN).max(SPEECH_RATE_MAX),
+    volume: z.number().int().min(SPEECH_VOLUME_MIN).max(SPEECH_VOLUME_MAX),
+    pitch: z
+      .number()
+      .int()
+      .min(SPEECH_PITCH_MIN)
+      .max(SPEECH_PITCH_MAX)
+      .default(DEFAULT_SPEECH_PITCH),
+    style: z.enum(SPEECH_STYLE_IDS).default(DEFAULT_SPEECH_STYLE),
+    bassBoost: z.boolean().default(DEFAULT_SPEECH_BASS_BOOST),
+    format: z.enum(SPEECH_AUDIO_FORMATS).default(DEFAULT_SPEECH_AUDIO_FORMAT),
+    sampleRate: z.number().refine(isSpeechSampleRate).default(DEFAULT_SPEECH_SAMPLE_RATE),
+  })
+  .superRefine((data, ctx) => {
+    const known = SPEECH_MODELS[data.provider].some((model) => model.id === data.modelId);
+    if (known) return;
+    ctx.addIssue({ code: 'custom', path: ['modelId'], message: '模型不在该供应商的清单里' });
+  });
+
 const nodeSchema = z.object({
   id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
   type: z.literal('workflow'),
@@ -102,6 +147,7 @@ const nodeSchema = z.object({
     llmSchema,
     conditionSchema,
     confirmSchema,
+    voiceReadSchema,
     endSchema,
   ]),
   selected: z.boolean().optional(),

@@ -1,4 +1,7 @@
 import type BetterSqlite3 from 'better-sqlite3';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
@@ -6,6 +9,7 @@ vi.mock('server-only', () => ({}));
 const holders = vi.hoisted(() => ({
   sqlite: null as unknown,
   db: null as unknown,
+  dataDir: '',
 }));
 
 vi.mock('@/lib/db/client', async () => {
@@ -15,14 +19,16 @@ vi.mock('@/lib/db/client', async () => {
     holders.sqlite = memory.sqlite;
     holders.db = memory.db;
   }
-  return { getDb: () => holders.db };
+  return { getDb: () => holders.db, getDataDir: () => holders.dataDir };
 });
 
 import {
   abandonPausedRuns,
+  clearWorkflowRunsAndAudio,
   createWorkflowRun,
   getLatestWorkflowRun,
   getWorkflowRun,
+  removeDiscardedRunAudio,
   updateWorkflowRun,
 } from './runs';
 
@@ -42,6 +48,7 @@ function touch(id: string, updatedAt: string): void {
 }
 
 beforeEach(() => {
+  holders.dataDir = mkdtempSync(join(tmpdir(), 'fanyu-runs-'));
   sqlite().exec('DELETE FROM workflow_runs; DELETE FROM workflows;');
   insertWorkflow('wf-1');
   insertWorkflow('wf-2');
@@ -156,5 +163,49 @@ describe('运行记录 JSON', () => {
       inputs: { topic: '茶' },
       nodeOutputs: { llm: { text: '一' }, end: { result: '好' } },
     });
+  });
+
+  it('clearWorkflowRunsAndAudio 删掉该工作流全部运行与朗读文件', () => {
+    const audioDir = join(holders.dataDir, 'workflow', 'audio');
+    mkdirSync(audioDir, { recursive: true });
+    writeFileSync(join(audioDir, 'a1.wav'), Buffer.from([1]));
+    const run = createWorkflowRun({
+      workflowId: 'wf-1',
+      status: 'done',
+      inputs: {},
+      nodeOutputs: { read: { url: '/api/workflow/audio/a1' } },
+      pausedNodeId: null,
+    });
+    createWorkflowRun({
+      workflowId: 'wf-2',
+      status: 'done',
+      inputs: {},
+      nodeOutputs: {},
+      pausedNodeId: null,
+    });
+
+    clearWorkflowRunsAndAudio('wf-1');
+
+    expect(getWorkflowRun(run.id)).toBeNull();
+    expect(existsSync(join(audioDir, 'a1.wav'))).toBe(false);
+    expect(getLatestWorkflowRun('wf-2')).not.toBeNull();
+  });
+
+  it('removeDiscardedRunAudio 只删不在 kept 里的节点音频', () => {
+    const audioDir = join(holders.dataDir, 'workflow', 'audio');
+    mkdirSync(audioDir, { recursive: true });
+    writeFileSync(join(audioDir, 'keep.wav'), Buffer.from([1]));
+    writeFileSync(join(audioDir, 'drop.wav'), Buffer.from([2]));
+
+    removeDiscardedRunAudio(
+      {
+        keep: { url: '/api/workflow/audio/keep' },
+        drop: { url: '/api/workflow/audio/drop' },
+      },
+      { keep: { url: '/api/workflow/audio/keep' } },
+    );
+
+    expect(existsSync(join(audioDir, 'keep.wav'))).toBe(true);
+    expect(existsSync(join(audioDir, 'drop.wav'))).toBe(false);
   });
 });

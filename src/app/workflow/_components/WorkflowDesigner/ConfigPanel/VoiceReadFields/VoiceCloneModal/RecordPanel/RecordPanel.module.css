@@ -1,0 +1,133 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.device {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--fanyu-color-primary, #1677ff);
+  font-size: 13px;
+}
+
+.card,
+.recordCard {
+  border: 1px solid var(--fanyu-color-border-secondary, #f0f0f0);
+  border-radius: 12px;
+  background: var(--fanyu-color-fill-quaternary, rgba(0, 0, 0, 0.02));
+}
+
+.card {
+  padding: 16px;
+}
+
+.cardHeader {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--fanyu-color-border-secondary, #f0f0f0);
+}
+
+.cardTitle {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+}
+
+.nextScript {
+  height: auto;
+  padding: 0;
+}
+
+.script {
+  margin: 0;
+  line-height: 1.8;
+}
+
+.recordCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 16px 24px;
+}
+
+.recordButton,
+.recordButtonActive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border: none;
+  border-radius: 50%;
+  background: var(--fanyu-color-primary, #1677ff);
+  color: #fff;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px var(--fanyu-color-primary-bg, rgba(22, 119, 255, 0.35));
+}
+
+.recordButton:disabled,
+.recordButtonActive:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.recordButtonActive {
+  position: relative;
+  box-shadow:
+    0 8px 20px var(--fanyu-color-primary-bg, rgba(22, 119, 255, 0.35)),
+    0 0 0 6px var(--fanyu-color-primary-bg, rgba(22, 119, 255, 0.2));
+}
+
+/* 静止光晕像描边。两圈错开向外扩开再淡出，录音状态才看得出来。 */
+.recordButtonActive::before,
+.recordButtonActive::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--fanyu-color-primary, #1677ff);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: recordRipple 1.6s ease-out infinite;
+}
+
+.recordButtonActive::after {
+  animation-delay: 0.8s;
+}
+
+@keyframes recordRipple {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recordButtonActive::before,
+  .recordButtonActive::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+.recordTitle {
+  margin-top: 28px;
+  font-weight: 600;
+}
+
+.recordHint {
+  color: var(--fanyu-color-text-tertiary, #bfbfbf);
+  font-size: 12px;
+}

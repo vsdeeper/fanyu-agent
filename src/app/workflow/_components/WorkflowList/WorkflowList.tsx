@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ReloadOutlined } from '@ant-design/icons';
-import { App, Button, Card, Empty, Form, Input, Layout, Modal, Table, Typography } from 'antd';
+import { Button, Card, Empty, Form, Input, Layout, Modal, Table, Typography } from 'antd';
 import HeaderActions from '@/components/AppLayout/HeaderActions';
 import type { WorkflowListItem } from '@/app/api/workflow/_shared/types';
 import { createWorkflowColumns } from './columns';
@@ -24,7 +24,6 @@ type NameForm = { name: string };
 
 /** 工作流列表：按名称区分多条流程，点开进入各自的画布。 */
 export default function WorkflowList() {
-  const { modal } = App.useApp();
   const list = useWorkflowList();
   const [form] = Form.useForm<NameForm>();
   const [searchForm] = Form.useForm<{ name?: string }>();
@@ -62,14 +61,7 @@ export default function WorkflowList() {
       setEditing(item);
     },
     onDelete: (item) => {
-      modal.confirm({
-        title: '删除工作流',
-        content: `确定删除「${item.name}」？`,
-        okText: '删除',
-        cancelText: '取消',
-        okButtonProps: { danger: true },
-        onOk: () => list.remove(item.id),
-      });
+      void list.remove(item.id);
     },
   });
 
@@ -170,7 +162,7 @@ export default function WorkflowList() {
             label={NAME_LABEL}
             rules={[{ required: true, whitespace: true, message: '请填写名称' }]}
           >
-            <Input maxLength={40} placeholder="未命名工作流" />
+            <Input maxLength={40} placeholder="请输入" />
           </Form.Item>
         </Form>
       </Modal>

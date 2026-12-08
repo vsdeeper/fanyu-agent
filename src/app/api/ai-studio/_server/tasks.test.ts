@@ -1,4 +1,7 @@
 import type BetterSqlite3 from 'better-sqlite3';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
@@ -10,6 +13,7 @@ vi.mock('@/lib/server/stop-on-signal', () => ({
 const holders = vi.hoisted(() => ({
   sqlite: null as unknown,
   db: null as unknown,
+  dataDir: '',
 }));
 
 vi.mock('@/lib/db/client', async () => {
@@ -19,7 +23,7 @@ vi.mock('@/lib/db/client', async () => {
     holders.sqlite = memory.sqlite;
     holders.db = memory.db;
   }
-  return { getDb: () => holders.db };
+  return { getDb: () => holders.db, getDataDir: () => holders.dataDir };
 });
 
 import { AI_STUDIO_INTERRUPTED_MESSAGE } from '@/app/api/ai-studio/_shared/constants';
@@ -67,6 +71,7 @@ function insertStudio(id: string, workflowId: string): void {
 }
 
 beforeEach(() => {
+  holders.dataDir = mkdtempSync(join(tmpdir(), 'fanyu-task-'));
   clearLiveRuns();
   sqlite().exec('DELETE FROM ai_studio_tasks; DELETE FROM ai_studios; DELETE FROM workflows;');
   insertWorkflow('wf-1');
@@ -115,6 +120,30 @@ describe('任务列表与草稿', () => {
     expect(deleteTask(task.id)).toBe(true);
     expect(deleteTask(task.id)).toBe(false);
     expect(getTask(task.id)).toBeNull();
+  });
+
+  it('从头跑会删掉不再保留的朗读文件，删任务时清掉剩余音频', () => {
+    const task = createTask('studio-1', '甲');
+    const audioDir = join(holders.dataDir, 'workflow', 'audio');
+    mkdirSync(audioDir, { recursive: true });
+    writeFileSync(join(audioDir, 'old.wav'), Buffer.from([1]));
+    writeFileSync(join(audioDir, 'keep.wav'), Buffer.from([2]));
+    beginTaskRun(task.id, {
+      nodeOutputs: {
+        a: { url: '/api/workflow/audio/old' },
+        b: { url: '/api/workflow/audio/keep' },
+      },
+    });
+    expect(tryRegisterTaskRun(task.id)).toBeInstanceOf(AbortController);
+    expect(
+      beginTaskRun(task.id, {
+        nodeOutputs: { b: { url: '/api/workflow/audio/keep' } },
+      }),
+    ).toBe(true);
+    expect(existsSync(join(audioDir, 'old.wav'))).toBe(false);
+    expect(existsSync(join(audioDir, 'keep.wav'))).toBe(true);
+    expect(deleteTask(task.id)).toBe(true);
+    expect(existsSync(join(audioDir, 'keep.wav'))).toBe(false);
   });
 });
 

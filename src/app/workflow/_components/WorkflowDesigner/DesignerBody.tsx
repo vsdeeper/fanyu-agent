@@ -21,6 +21,7 @@ import {
   createConditionNode,
   createConfirmNode,
   createLlmNode,
+  createVoiceReadNode,
 } from '@/app/api/workflow/_shared/create-node';
 import { parseWorkflowGraph, parseWorkflowName } from '@/app/api/workflow/_shared/parse-graph';
 import { workflowContentSnapshot } from '@/app/api/workflow/_shared/content-snapshot';
@@ -42,6 +43,7 @@ import { apiGet, apiPut } from '@/lib/client/api-client';
 import { getUserLocation } from '@/lib/client/user-location';
 import { useChatSettingsStore } from '@/stores/chat-settings';
 import ConfigPanel from './ConfigPanel/ConfigPanel';
+import { resolveSpeechVariableText } from './ConfigPanel/VoiceReadFields/resolve-variable-text';
 import { DESIGNER_BACK_LABEL, FLOW_CONTROL_LABELS, PALETTE_MIME, SAVE_OK } from './constants';
 import { WorkflowDirectionProvider } from './direction';
 import LayoutDirectionButton from './LayoutDirectionButton/LayoutDirectionButton';
@@ -91,6 +93,7 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [configError, setConfigError] = useState<{ nodeId: string; token: number } | null>(null);
   const [starting, setStarting] = useState(false);
+  const [voiceUsageRevision, setVoiceUsageRevision] = useState(0);
   const startingRef = useRef(false);
   const saveLockRef = useRef(false);
   const boundRef = useRef(false);
@@ -253,6 +256,15 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
     () => (selected ? upstreamOptions(graph, selected.id) : []),
     [graph, selected],
   );
+  // 朗读插入变量时展开成正文：开始看运行输入，其它看已完成产出。
+  const variableTexts = useMemo(() => {
+    const startId = start?.id ?? null;
+    const map: Record<string, string> = {};
+    for (const option of upstream) {
+      map[option.value] = resolveSpeechVariableText(option.value, startId, inputs, runner.entries);
+    }
+    return map;
+  }, [inputs, runner.entries, start?.id, upstream]);
 
   const isValidConnection = useCallback(
     (connection: Connection | Edge) => {
@@ -294,7 +306,9 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           ? createLlmNode(position)
           : kind === 'condition'
             ? createConditionNode(position)
-            : createConfirmNode(position);
+            : kind === 'voiceRead'
+              ? createVoiceReadNode(position)
+              : createConfirmNode(position);
       setNodes((current) => [...current, toFlowNode(created)]);
     },
     [nodes.length, setNodes],
@@ -371,6 +385,8 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
         if (saved.graph.panel) setSide(saved.graph.panel);
       }
       rememberRef.current(stored);
+      // 草稿里的音色 id 保存前后经常一样，工作流列要按刚写入的图重算。
+      setVoiceUsageRevision((current) => current + 1);
       if (mode === 'manual') message.success(SAVE_OK);
       return stored;
     } catch {
@@ -566,7 +582,14 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
             event.preventDefault();
             const kind = event.dataTransfer.getData(PALETTE_MIME);
             if (boundRef.current) return;
-            if (kind !== 'llm' && kind !== 'condition' && kind !== 'confirm') return;
+            if (
+              kind !== 'llm' &&
+              kind !== 'condition' &&
+              kind !== 'confirm' &&
+              kind !== 'voiceRead'
+            ) {
+              return;
+            }
             addNode(kind, screenToFlowPosition({ x: event.clientX, y: event.clientY }));
           }}
         >
@@ -636,6 +659,14 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           onChange={updateSelected}
           errorToken={configError && configError.nodeId === selected?.id ? configError.token : 0}
           locked={bound}
+          draftVoiceIds={nodes.flatMap((node) =>
+            node.data.kind === 'voiceRead' && node.data.voiceId.trim()
+              ? [node.data.voiceId.trim()]
+              : [],
+          )}
+          workflowId={workflowId}
+          voiceUsageRevision={voiceUsageRevision}
+          variableTexts={variableTexts}
           run={
             <RunPanel
               variables={variables}

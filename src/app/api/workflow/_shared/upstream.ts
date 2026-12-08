@@ -1,4 +1,4 @@
-import { LLM_OUTPUT_FIELD } from './constants';
+import { LLM_OUTPUT_FIELD, VOICE_READ_AUDIO_FIELD, VOICE_READ_AUDIO_LABEL } from './constants';
 import { TEXT_FIELD_LABEL } from './template';
 import type { WorkflowGraph } from './types';
 import { getStartVariableLabel } from './variable-label';
@@ -45,6 +45,14 @@ export function listUpstreamFields(graph: WorkflowGraph, nodeId: string): Upstre
           fieldLabel: getStartVariableLabel(variable),
         });
       }
+    } else if (node.data.kind === 'voiceRead') {
+      // 音色是节点配置，不是产出。下游只能选合成出的音频。
+      fields.push({
+        nodeId: node.id,
+        nodeTitle: node.data.title,
+        field: VOICE_READ_AUDIO_FIELD,
+        fieldLabel: VOICE_READ_AUDIO_LABEL,
+      });
     } else if (node.data.kind === 'llm' || node.data.kind === 'confirm') {
       fields.push({
         nodeId: node.id,

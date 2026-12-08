@@ -1,3 +1,14 @@
+/* 高出视口时在框内滚动，标题和底部按钮留在视口里。 */
+.body {
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+}
+
+/* 间隔写在内容上。antd 给 .ant-modal-body 的 padding: 0 会盖掉 body 上的 padding-inline-end。 */
+.inset {
+  padding-inline-end: 16px;
+}
+
 .providerDivider {
   margin: 4px 0 16px;
 }

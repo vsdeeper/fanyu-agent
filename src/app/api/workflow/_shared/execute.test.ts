@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { BAILIAN_SPEECH_MODEL_ID } from '@/app/api/voices/_shared/constants';
 import { createDefaultGraph } from './default-graph';
 import {
   executeWorkflow,
@@ -6,7 +7,13 @@ import {
   WorkflowExecutionError,
   type ExecuteWorkflowResult,
 } from './execute';
-import { DUPLICATE_OUTPUT_NAME_MESSAGE, EMPTY_OUTPUT_NAME_MESSAGE } from './constants';
+import {
+  DUPLICATE_OUTPUT_NAME_MESSAGE,
+  EMPTY_OUTPUT_NAME_MESSAGE,
+  EMPTY_SPEECH_TEXT_MESSAGE,
+  EMPTY_VOICE_MESSAGE,
+  VOICE_READ_AUDIO_FIELD,
+} from './constants';
 import { parseWorkflowGraph } from './parse-graph';
 import { displayPromptTokens, interpolateTemplate, storePromptTokens } from './template';
 import type { ConfirmMode, WorkflowGraph, WorkflowNode } from './types';
@@ -131,6 +138,10 @@ describe('parseWorkflowGraph', () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.graph.direction).toBeUndefined();
+    const start = parsed.graph.nodes.find((node) => node.data.kind === 'start');
+    expect(start?.data.kind === 'start' ? start.data.variables : []).toEqual([
+      { key: 'input', name: '提示词', required: true },
+    ]);
   });
 
   it('接受排布方向，缺省保持横向', () => {
@@ -247,7 +258,7 @@ describe('parseWorkflowGraph', () => {
     const graph = createDefaultGraph();
     const end = graph.nodes.find((node) => node.id === 'end');
     if (!end || end.data.kind !== 'end') throw new Error('missing end');
-    end.data.outputs.push({ ...end.data.outputs[0]!, name: 'result' });
+    end.data.outputs.push({ ...end.data.outputs[0]! });
     const parsed = parseWorkflowGraph(graph);
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) expect(parsed.message).toBe(DUPLICATE_OUTPUT_NAME_MESSAGE);
@@ -481,7 +492,7 @@ describe('executeWorkflow', () => {
       inputs: { input: '你好' },
       runLlm: async () => ({ text: '答完', sources: [] }),
     });
-    expect(expectDone(result).outputs.result).toBe('答完');
+    expect(expectDone(result).outputs.成果).toBe('答完');
   });
 
   it('大模型节点有参考来源时写入 sourcesJson', async () => {
@@ -579,6 +590,111 @@ describe('executeWorkflow', () => {
     });
     expect(calls).toEqual(['plan:全文稿']);
     expect(expectDone(result).outputs).toEqual({ result: '成稿' });
+  });
+});
+
+describe('executeWorkflow 声音朗读', () => {
+  function voiceGraph(voiceId = 'voice-1', userPrompt = '{{start.topic}}'): WorkflowGraph {
+    return {
+      nodes: [
+        {
+          id: 'start',
+          type: 'workflow',
+          position: { x: 0, y: 0 },
+          data: {
+            kind: 'start',
+            title: '开始',
+            variables: [{ key: 'topic', name: '主题', required: true }],
+          },
+        },
+        {
+          id: 'read',
+          type: 'workflow',
+          position: { x: 1, y: 0 },
+          data: {
+            kind: 'voiceRead',
+            title: '声音朗读',
+            provider: 'bailian',
+            modelId: BAILIAN_SPEECH_MODEL_ID,
+            voiceId,
+            userPrompt,
+            rate: 1.2,
+            volume: 60,
+            pitch: 3,
+            style: 'gentle',
+            bassBoost: true,
+            format: 'mp3',
+            sampleRate: 16000,
+          },
+        },
+        {
+          id: 'end',
+          type: 'workflow',
+          position: { x: 2, y: 0 },
+          data: {
+            kind: 'end',
+            title: '结束',
+            outputs: [{ name: '成片', sourceNodeId: 'read', sourceField: 'url' }],
+          },
+        },
+      ],
+      edges: [
+        { id: 'e1', source: 'start', target: 'read' },
+        { id: 'e2', source: 'read', target: 'end' },
+      ],
+    };
+  }
+
+  it('用上游文本合成，并写出本地音频地址', async () => {
+    const calls: { text: string; voiceId: string; pitch: number; style: string; format: string }[] =
+      [];
+    const result = await executeWorkflow({
+      graph: voiceGraph(),
+      inputs: { topic: '早上好' },
+      runLlm: async () => ({ text: '', sources: [] }),
+      runSpeech: async (args) => {
+        calls.push({
+          text: args.text,
+          voiceId: args.voiceId,
+          pitch: args.pitch,
+          style: args.style,
+          format: args.format,
+        });
+        return { url: '/api/workflow/audio/asset-1', voiceId: args.voiceId };
+      },
+    });
+    expect(calls).toEqual([
+      { text: '早上好', voiceId: 'voice-1', pitch: 3, style: 'gentle', format: 'mp3' },
+    ]);
+    const done = expectDone(result);
+    expect(done.nodeOutputs.read).toEqual({
+      [VOICE_READ_AUDIO_FIELD]: '/api/workflow/audio/asset-1',
+      voiceId: 'voice-1',
+    });
+    expect(done.outputs).toEqual({ 成片: '/api/workflow/audio/asset-1' });
+  });
+
+  it('没有音色或不调用合成时失败，且不会去复刻', async () => {
+    const speech = vi.fn();
+    await expect(
+      executeWorkflow({
+        graph: voiceGraph(''),
+        inputs: { topic: '早上好' },
+        runLlm: async () => ({ text: '', sources: [] }),
+        runSpeech: speech,
+      }),
+    ).rejects.toThrow(EMPTY_VOICE_MESSAGE);
+    expect(speech).not.toHaveBeenCalled();
+
+    await expect(
+      executeWorkflow({
+        graph: voiceGraph('voice-1', '   '),
+        inputs: { topic: '早上好' },
+        runLlm: async () => ({ text: '', sources: [] }),
+        runSpeech: speech,
+      }),
+    ).rejects.toThrow(EMPTY_SPEECH_TEXT_MESSAGE);
+    expect(speech).not.toHaveBeenCalled();
   });
 });
 

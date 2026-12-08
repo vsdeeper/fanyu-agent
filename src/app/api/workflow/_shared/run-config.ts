@@ -1,4 +1,9 @@
-import { EMPTY_MODEL_MESSAGE, EMPTY_USER_PROMPT_MESSAGE } from './constants';
+import {
+  EMPTY_MODEL_MESSAGE,
+  EMPTY_SPEECH_TEXT_MESSAGE,
+  EMPTY_USER_PROMPT_MESSAGE,
+  EMPTY_VOICE_MESSAGE,
+} from './constants';
 import type { WorkflowNodeData } from './types';
 
 export type RunConfigIssue = {
@@ -40,7 +45,7 @@ function reachableFromStart(nodes: readonly GraphNode[], edges: readonly GraphEd
 /**
  * 运行前要补齐的节点配置。
  * 模型和用户提示词可以先保存，点运行时才拦。
- * 只检查从开始节点走得到的大模型，没连上的空节点不挡运行。
+ * 只检查从开始节点走得到的大模型和声音朗读，没连上的空节点不挡运行。
  */
 export function findRunConfigIssue(
   nodes: readonly GraphNode[],
@@ -48,12 +53,22 @@ export function findRunConfigIssue(
 ): RunConfigIssue | null {
   const reachable = reachableFromStart(nodes, edges);
   for (const node of nodes) {
-    if (!reachable.has(node.id) || node.data.kind !== 'llm') continue;
-    if (!node.data.modelId.trim()) {
-      return { nodeId: node.id, message: EMPTY_MODEL_MESSAGE };
+    if (!reachable.has(node.id)) continue;
+    if (node.data.kind === 'llm') {
+      if (!node.data.modelId.trim()) {
+        return { nodeId: node.id, message: EMPTY_MODEL_MESSAGE };
+      }
+      if (!node.data.userPrompt.trim()) {
+        return { nodeId: node.id, message: EMPTY_USER_PROMPT_MESSAGE };
+      }
     }
-    if (!node.data.userPrompt.trim()) {
-      return { nodeId: node.id, message: EMPTY_USER_PROMPT_MESSAGE };
+    if (node.data.kind === 'voiceRead') {
+      if (!node.data.voiceId.trim()) {
+        return { nodeId: node.id, message: EMPTY_VOICE_MESSAGE };
+      }
+      if (!node.data.userPrompt.trim()) {
+        return { nodeId: node.id, message: EMPTY_SPEECH_TEXT_MESSAGE };
+      }
     }
   }
   return null;

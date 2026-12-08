@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BAILIAN_SPEECH_MODEL_ID } from '@/app/api/voices/_shared/constants';
 import {
   DUPLICATE_VARIABLE_KEY_MESSAGE,
   VARIABLE_KEY_INVALID_MESSAGE,
@@ -103,5 +104,85 @@ describe('parseWorkflowGraph 开始变量归一化', () => {
       startEndGraph([{ key: 'input', name: '提示词', required: true }]),
     );
     expect(parsed.ok).toBe(true);
+  });
+});
+
+describe('parseWorkflowGraph 声音朗读', () => {
+  it('可以保存声音朗读节点', () => {
+    const graph = startEndGraph([{ key: 'input', name: '提示词', required: true }]);
+    const input: unknown = {
+      nodes: [
+        graph.nodes[0],
+        {
+          id: 'read',
+          type: 'workflow',
+          position: { x: 1, y: 0 },
+          data: {
+            kind: 'voiceRead',
+            title: '声音朗读',
+            provider: 'bailian',
+            modelId: BAILIAN_SPEECH_MODEL_ID,
+            voiceId: 'voice-1',
+            userPrompt: '{{start.input}}',
+            rate: 1,
+            volume: 50,
+            pitch: 0,
+            style: 'default',
+            bassBoost: false,
+            format: 'wav',
+            sampleRate: 24000,
+          },
+        },
+        graph.nodes[1],
+      ],
+      edges: [
+        { id: 'e1', source: 'start', target: 'read' },
+        { id: 'e2', source: 'read', target: 'end' },
+      ],
+    };
+    const parsed = parseWorkflowGraph(input);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.graph.nodes.some((node) => node.data.kind === 'voiceRead')).toBe(true);
+  });
+
+  it('旧图没有音调和输出字段时用默认值', () => {
+    const graph = startEndGraph([{ key: 'input', name: '提示词', required: true }]);
+    const input: unknown = {
+      nodes: [
+        graph.nodes[0],
+        {
+          id: 'read',
+          type: 'workflow',
+          position: { x: 1, y: 0 },
+          data: {
+            kind: 'voiceRead',
+            title: '声音朗读',
+            provider: 'bailian',
+            modelId: BAILIAN_SPEECH_MODEL_ID,
+            voiceId: 'voice-1',
+            userPrompt: '{{start.input}}',
+            rate: 1,
+            volume: 50,
+          },
+        },
+        graph.nodes[1],
+      ],
+      edges: [
+        { id: 'e1', source: 'start', target: 'read' },
+        { id: 'e2', source: 'read', target: 'end' },
+      ],
+    };
+    const parsed = parseWorkflowGraph(input);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    const voice = parsed.graph.nodes.find((node) => node.data.kind === 'voiceRead');
+    expect(voice?.data).toMatchObject({
+      pitch: 0,
+      style: 'default',
+      bassBoost: true,
+      format: 'wav',
+      sampleRate: 44100,
+    });
   });
 });

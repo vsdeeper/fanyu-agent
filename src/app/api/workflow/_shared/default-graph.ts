@@ -1,4 +1,8 @@
-import { LLM_OUTPUT_FIELD } from './constants';
+import {
+  DEFAULT_END_OUTPUT_NAME,
+  DEFAULT_START_VARIABLE_NAME,
+  LLM_OUTPUT_FIELD,
+} from './constants';
 import type { WorkflowGraph } from './types';
 
 /**
@@ -16,8 +20,7 @@ export function createDefaultGraph(): WorkflowGraph {
         data: {
           kind: 'start',
           title: '开始',
-          // 提示词占位展示变量名。新建时变量名与 key 相同，两边先都是 input。
-          variables: [{ key: 'input', name: 'input', required: true }],
+          variables: [{ key: 'input', name: DEFAULT_START_VARIABLE_NAME, required: true }],
         },
       },
       {
@@ -43,7 +46,9 @@ export function createDefaultGraph(): WorkflowGraph {
         data: {
           kind: 'end',
           title: '结束',
-          outputs: [{ name: 'result', sourceNodeId: 'llm', sourceField: LLM_OUTPUT_FIELD }],
+          outputs: [
+            { name: DEFAULT_END_OUTPUT_NAME, sourceNodeId: 'llm', sourceField: LLM_OUTPUT_FIELD },
+          ],
         },
       },
     ],

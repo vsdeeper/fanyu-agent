@@ -1,0 +1,4 @@
+/* link 按钮默认有左右内边距，去掉第一个的左侧，和表头「操作」对齐。 */
+.actions :global(.ant-btn:first-child) {
+  padding-inline-start: 0;
+}

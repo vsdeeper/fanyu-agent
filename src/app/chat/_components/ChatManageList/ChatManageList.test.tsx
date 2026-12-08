@@ -23,6 +23,11 @@ vi.mock('@/lib/client/api-client', () => ({
   apiDelete: (...args: unknown[]) => api.apiDelete(...args),
 }));
 
+// 顶栏含 AppSettingsButton，本用例只测列表批删，不挂 ProviderSettings。
+vi.mock('@/components/AppLayout/HeaderActions', () => ({
+  default: () => null,
+}));
+
 beforeEach(() => {
   api.apiGet.mockReset();
   api.apiPost.mockReset();
