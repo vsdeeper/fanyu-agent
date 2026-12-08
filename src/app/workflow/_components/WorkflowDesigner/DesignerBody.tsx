@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import {
   Background,
   Controls,
+  Panel,
   ReactFlow,
   addEdge,
   useEdgesState,
@@ -568,16 +569,6 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
           </Typography.Text>
         ) : null
       }
-      actions={
-        <>
-          <Button loading={saving} disabled={bound} onClick={() => void persist('manual')}>
-            保存
-          </Button>
-          <Button type="primary" onClick={() => chooseSide('run')}>
-            运行
-          </Button>
-        </>
-      }
     >
       <NodePalette disabled={bound} onAdd={(kind) => addNode(kind)} />
       <div
@@ -642,6 +633,14 @@ export default function DesignerBody({ workflowId }: DesignerBodyProps) {
               deleteKeyCode={bound ? null : ['Backspace', 'Delete']}
             >
               <Background />
+              <Panel position="top-right" className={styles.canvasActions}>
+                <Button loading={saving} disabled={bound} onClick={() => void persist('manual')}>
+                  保存
+                </Button>
+                <Button type="primary" onClick={() => chooseSide('run')}>
+                  运行
+                </Button>
+              </Panel>
               <Controls
                 onInteractiveChange={(value) => {
                   if (boundRef.current) return;

@@ -27,6 +27,12 @@
   min-height: 0;
 }
 
+.canvasActions {
+  display: flex;
+  gap: 8px;
+  margin: 12px;
+}
+
 .canvas :global(.react-flow) {
   width: 100%;
   height: 100%;
