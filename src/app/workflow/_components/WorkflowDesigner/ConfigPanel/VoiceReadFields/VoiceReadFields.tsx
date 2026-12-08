@@ -54,7 +54,7 @@ export default function VoiceReadFields({
   const [manageOpen, setManageOpen] = useState(false);
   const providerConfigs = useChatSettingsStore((state) => state.providerConfigs);
   const hydrate = useChatSettingsStore((state) => state.hydrate);
-  const voices = useVoices({
+  const { voices, reload, create, rename, remove, preview } = useVoices({
     providerConfigs,
     draftVoiceIds,
     workflowId,
@@ -73,11 +73,11 @@ export default function VoiceReadFields({
   // 打开管理弹窗时按当前草稿重拉。保存前后草稿 id 一样时，列表里的使用中会停在旧结果。
   useEffect(() => {
     if (!manageOpen) return;
-    void voices.reload();
-  }, [manageOpen, voices.reload]);
+    void reload();
+  }, [manageOpen, reload]);
 
   const models = SPEECH_MODELS[data.provider];
-  const voiceOptions = voices.voices
+  const voiceOptions = voices
     .filter((voice) => voice.provider === data.provider && voice.modelId === data.modelId)
     .map((voice) => ({ value: voice.voiceId, label: voice.name }));
   const knownVoice = voiceOptions.some((item) => item.value === data.voiceId);
@@ -155,7 +155,7 @@ export default function VoiceReadFields({
               <ReadSettings
                 value={toVoiceReadForm(data)}
                 voiceId={
-                  voices.voices.find(
+                  voices.find(
                     (voice) =>
                       voice.provider === data.provider &&
                       voice.modelId === data.modelId &&
@@ -184,7 +184,7 @@ export default function VoiceReadFields({
         open={cloneOpen}
         onClose={() => setCloneOpen(false)}
         onCreate={async (audio) => {
-          const created = await voices.create(data.provider, data.modelId, audio);
+          const created = await create(data.provider, data.modelId, audio);
           applyVoice(created);
           return created;
         }}
@@ -193,15 +193,15 @@ export default function VoiceReadFields({
         open={manageOpen}
         provider={data.provider}
         modelId={data.modelId}
-        voices={voices.voices}
+        voices={voices}
         onClose={() => setManageOpen(false)}
         onRename={async (id, name) => {
-          await voices.rename(id, name);
+          await rename(id, name);
         }}
-        onRemove={(id) => voices.remove(id)}
+        onRemove={(id) => remove(id)}
         onPreview={async (voice) => {
           if (voice.previewUrl) return voice.previewUrl;
-          const updated = await voices.preview(voice.id);
+          const updated = await preview(voice.id);
           return updated.previewUrl;
         }}
         onSelect={(voice) => {
